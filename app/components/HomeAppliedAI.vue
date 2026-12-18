@@ -17,10 +17,26 @@
     </div>
     <fieldset>
       <legend>How retrieval works</legend>
-      <p class="sample">Illustrative example</p>
-      <div class="stack" aria-hidden="true">
-        <div class="papers">
-          <i v-for="i in 3" :key="i"><b /><b /><b /><b /></i>
+      <p class="sample">Select a stage to follow a sample question.</p>
+      <div class="stack" aria-hidden="true" @pointermove="tilt" @pointerleave="reset" @pointercancel="reset" @pointerup="reset">
+        <div class="assembly">
+          <div v-for="(step, i) in steps" :key="step.title" class="plate">
+            <svg viewBox="0 0 176 124" fill="none" stroke="currentColor" stroke-width="1.4">
+              <g opacity=".6">
+                <path d="M0 30H25L42 47H62M0 48H22L32 58H62M0 90H36L54 72H62M176 78H149L135 64H114M176 34H153L136 51H114M176 96H145L124 75H114"/>
+                <path d="M45 0V16L70 41M133 0V16L108 41M54 124V103L72 85M123 124V99L107 83"/>
+                <circle v-for="x in [11,165]" :key="x" :cx="x" cy="11" r="3"/>
+              </g>
+              <rect x="61" y="36" width="54" height="51" rx="7" stroke-width="2"/>
+              <g stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                <path v-if="i === 0" d="M74 49H102V68H86L78 75V68H74ZM83 58H93"/>
+                <g v-else-if="i === 1"><circle cx="85" cy="58" r="10"/><path d="M93 66L102 75"/></g>
+                <path v-else d="M77 61L85 69L100 53"/>
+              </g>
+              <path class="signal" d="M0 48H22L32 58H60M116 64H135L149 78H176" stroke-width="3"/>
+              <text x="9" y="112" stroke="none" fill="currentColor" font-size="13" font-family="monospace">0{{ i + 1 }}</text>
+            </svg>
+          </div>
         </div>
       </div>
       <div class="steps">
@@ -37,6 +53,20 @@
 </template>
 
 <script setup lang="ts">
+function tilt(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const surface = event.currentTarget as HTMLElement
+  const rect = surface.getBoundingClientRect()
+  surface.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * 18 + 'deg')
+  surface.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * 10 + 'deg')
+}
+
+function reset(event: PointerEvent) {
+  const surface = event.currentTarget as HTMLElement
+  surface.style.removeProperty('--yaw')
+  surface.style.removeProperty('--pitch')
+}
+
 const steps = [
   { title: 'Ask', description: '“How do I undo a release?” The assistant converts the question into an embedding that represents its meaning.' },
   { title: 'Retrieve', description: 'Semantic search finds a guide called “Rollback”. The passage says to select the previous stable version and redeploy it.' },
@@ -63,10 +93,10 @@ a:hover { color: var(--paper); }
 fieldset {
   min-width: 0;
   align-self: center;
-  background: #181818;
+  background: #171f1e;
   padding: clamp(16px, 2vw, 32px);
   border: 1px solid #393939;
-  border-radius: 18px;
+  border-radius: 6px;
 }
 legend { float: left; width: 100%; font-size: 1.22rem; font-weight: 600; margin: 0; }
 .sample { clear: both; font-size: .92rem; }
@@ -77,7 +107,7 @@ strong { color: var(--brand); }
   .steps { display: flex; gap: 6px; }
   label { flex: 1; margin: 0; position: relative; }
   input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-  label span { display: grid; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 8px; font-size: .9rem; }
+  label span { display: grid; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 3px; font-size: .9rem; }
   input:checked + span { background: var(--brand); border-color: var(--brand); color: #111; font-weight: 600; }
   input:focus-visible + span { outline: 3px solid white; outline-offset: 2px; }
   .example { min-height: 6.5em; }
@@ -90,49 +120,57 @@ strong { color: var(--brand); }
   .stack {
     display: grid;
     place-items: center;
-    height: 240px;
-    perspective: 850px;
-    background: radial-gradient(ellipse, #ff812d19, transparent 68%);
+    height: 276px;
+    perspective: 820px;
+    overflow: hidden;
+    background: radial-gradient(#41514d .8px, transparent 1px) center / 16px 16px;
   }
-  .papers {
-    width: 132px;
-    height: 154px;
+  .assembly {
+    width: 162px;
+    height: 114px;
     transform-style: preserve-3d;
-    transform: rotateX(57deg) rotateZ(-34deg);
+    transform: rotateX(calc(57deg + var(--pitch, 0deg))) rotateZ(calc(var(--bearing, -32deg) + var(--yaw, 0deg)));
   }
-  i {
+  .plate {
     position: absolute;
     inset: 0;
-    padding: 20px;
-    border: 1px solid #999;
-    border-radius: 12px;
-    background: linear-gradient(120deg, #565656, #292929);
-    box-shadow: 0 5px #151515, 0 15px 25px #0006;
-    transform: translateZ(var(--z));
+    border: 1px solid #8da39c;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #415551, #1e302f 60%, #30413c);
+    color: #c5ddd4;
+    box-shadow: 0 2px #526d68, 0 5px #243530, 0 7px #0c1211, 0 21px 22px #03070680;
+    transform: translateZ(var(--depth));
   }
-  i:first-child { --z: -50px; }
-  i:nth-child(2) { --z: 0px; }
-  i:last-child { --z: 50px; }
-  b { display: block; height: 5px; background: #fff6; margin-top: 10px; border-radius: 4px; }
-  b:first-child { width: 32%; height: 12px; margin: 0 0 20px; }
-  b:last-child { width: 64%; }
-  fieldset:has(label:first-child input:checked) i:first-child,
-  fieldset:has(label:nth-child(2) input:checked) i:nth-child(2),
-  fieldset:has(label:last-child input:checked) i:last-child {
-    border-color: #ffc297;
-    background: linear-gradient(120deg, #ffaf71, #ff781d);
-    transform: translate3d(-22px, -10px, calc(var(--z) + 10px));
-    box-shadow: 0 5px #b34d0d, 0 10px 30px #ff812d44;
+  .plate:first-child { --depth: 72px; }
+  .plate:nth-child(2) { --depth: 0px; }
+  .plate:last-child { --depth: -72px; }
+  .signal { opacity: 0; }
+  fieldset:has(label:nth-child(2) input:checked) .assembly { --bearing: -19deg; }
+  fieldset:has(label:last-child input:checked) .assembly { --bearing: -9deg; }
+  fieldset:has(label:first-child input:checked) .plate:first-child,
+  fieldset:has(label:nth-child(2) input:checked) .plate:nth-child(2),
+  fieldset:has(label:last-child input:checked) .plate:last-child {
+    background: linear-gradient(120deg, #ffd4a8, #ff914e 60%, #ffb467);
+    color: #4b240d;
+    border-color: #ffe2af;
+    box-shadow: 0 2px #fa8741, 0 6px #a44a20, 0 7px #612709, 0 18px 28px #0007;
+    transform: translate3d(-28px, 12px, var(--depth));
+    --pulse: trace;
   }
-  fieldset:has(label:nth-child(2) input:checked) .papers { transform: rotateX(57deg) rotateZ(-22deg); }
-  fieldset:has(label:last-child input:checked) .papers { transform: rotateX(51deg) rotateZ(-12deg); }
   @media (prefers-reduced-motion: no-preference) {
-    i, .papers { transition: transform .32s ease-out; }
+    .plate, .assembly { transition: transform .45s cubic-bezier(.18,.78,.26,1); }
+    .signal { animation: var(--pulse, none) .74s ease-out; stroke-dasharray: 24 140; }
+    @keyframes trace {
+      0% { stroke-dashoffset: 24; opacity: 1; }
+      80% { opacity: 1; }
+      100% { stroke-dashoffset: -140; opacity: 0; }
+    }
   }
 }
 @media(max-width: 800px) { section { grid-template-columns: minmax(0, 1fr); } }
 @media(max-width: 400px) {
-  .papers { scale: .86; }
+  .assembly { scale: .8; }
+  .stack { height: 234px; }
   label span { font-size: .8rem; }
   .example { min-height: 8em; }
 }

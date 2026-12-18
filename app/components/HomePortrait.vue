@@ -96,4 +96,8 @@ useHead(() => {
   .silhouette .frame { inset: 7%; border-radius: 50%; mask-image: none; }
   .silhouette .portrait-image { transform: translateY(4%); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .portrait::before { animation: print-disc .68s cubic-bezier(.2,.75,.25,1); }
+  @keyframes print-disc { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+}
 </style>

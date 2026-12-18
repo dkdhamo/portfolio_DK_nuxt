@@ -72,4 +72,8 @@ p { margin: 16px 0 0; color: #d4d3d0; font: 400 1rem/1.65 'Open Sans', sans-seri
   details:last-child { padding-bottom: 0; }
   .number { margin-bottom: 10px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .number::after { transform-origin: left; transition: transform .24s ease; }
+  details[open] .number::after { transform: scaleX(1.8); }
+}
 </style>

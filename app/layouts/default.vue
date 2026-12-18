@@ -44,6 +44,11 @@
 }
 .public-site main:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference) {
+  .public-site :is(.actions a, .resume-link, .menu-button):active { translate: 0 2px; }
+  .public-site .read { transition: translate .23s ease; }
+  .public-site .pf-card:is(:hover, :focus-visible) .read { translate: 5px; }
+  .public-site .study-cover img { transition: transform .42s ease; }
+  .public-site .pf-card:is(:hover, :focus-visible) img { transform: scale(1.035); }
   .public-site .page-fade-enter-active { transition: opacity .16s ease-out, transform .16s ease-out; }
   .public-site .page-fade-enter-from { transform: translateY(5px); }
   .public-site .page-fade-leave-active { transition: opacity .09s ease-in; }
@@ -80,4 +85,11 @@
 .public-site .contactform :is(input, textarea).form-control:focus { border-color: var(--brand); outline: 1px solid var(--brand); }
 .public-site .site-footer { background: #101515; font-size: .875rem; }
 .public-site .skill-tag { border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .public-site *, .public-site *::before, .public-site *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
