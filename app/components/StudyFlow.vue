@@ -58,4 +58,9 @@ li + li::after { content: ''; position: absolute; top: 25px; right: calc(50% + 3
 .flow[data-source="Assistant"] li:nth-child(2) svg { background: var(--brand); color: #151515; }
 .flow[data-source="React"] svg { border-radius: 3px; border-top-width: 6px; background: #27272d; }
 .flow[data-source="React"] li::before { background: transparent; border-top: 1px dashed var(--brand); }
+@media (prefers-reduced-motion: no-preference) {
+  .flow:hover li + li::before { animation: transmit .58s var(--motion); }
+  .flow:hover li:last-child::before { animation-delay: .12s; }
+  @keyframes transmit { from { clip-path: inset(0 95% 0 0); } to { clip-path: inset(0); } }
+}
 </style>

@@ -41,7 +41,7 @@ let last=0
 let yaw=0
 let hover=0
 let pitch=0
-let pulse=1
+let pulse=0
 let drag: {id:number; x:number; y:number; start:number; tilt:number} | undefined
 
 // Critically damped camera, integrated analytically for uneven frame intervals.
@@ -61,7 +61,7 @@ function axis(value:number) {
     return value
   }
 }
-const spin=axis(0), elevation=axis(.95), distance=axis(.37), focus=axis(0)
+const spin=axis(-.84), elevation=axis(1.23), distance=axis(.67), focus=axis(0)
 
 function request(){
   if(!visible || document.hidden || !device || frame) return
@@ -70,7 +70,7 @@ function request(){
 function tick(now:number){
   frame=0
   if(!visible || document.hidden || !device) return
-  const dt=Math.min(.065,(now-last)/1000)
+  const dt=last ? Math.min(.065,(now-last)/1000) : 0
   last=now
   const still=motion.matches
   const targetYaw=yaw+(still?0:-props.stage*1.37+hover)
@@ -168,4 +168,9 @@ canvas:active { cursor: grabbing; }
 .tools button[aria-label] { font-size: 21px; }
 .tools button:hover, .tools button[aria-pressed=true] { color: var(--brand); }
 .explode { width: 88px; }
+@media (prefers-reduced-motion: no-preference) {
+  .readout { transition: color .2s ease; }
+  .stack:hover .readout { color: #ffe1bc; }
+  .available button:hover { text-decoration: underline; text-underline-offset: .28em; }
+}
 </style>

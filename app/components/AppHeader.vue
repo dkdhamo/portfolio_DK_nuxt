@@ -158,4 +158,10 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   .nav-item-link { min-height: 49px; }
   .resume-link { margin-top: 14px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .menu-button svg { transition: transform .22s var(--motion); }
+  .menu-button[aria-expanded=true] svg { transform: rotate(90deg); }
+  .expanded { animation: open-menu .26s var(--motion); }
+  @keyframes open-menu { from { clip-path: inset(0 0 95%); } to { clip-path: inset(0); } }
+}
 </style>

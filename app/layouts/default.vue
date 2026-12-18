@@ -44,13 +44,42 @@
 }
 .public-site main:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .public-site :is(.actions a, .resume-link, .menu-button):active { translate: 0 2px; }
+  .public-site { --motion: cubic-bezier(.2,.72,.24,1); }
+  .public-site :is(.actions a, .resume-link, .menu-button, .btn, .work nav a, .tools button) {
+    transition: translate .18s var(--motion), background-color .18s, color .18s, border-color .18s;
+  }
+  .public-site :is(.actions a, .resume-link, .menu-button, .work nav a, .tools button, .btn):active { translate: 0 2px; }
+  .public-site :is(.resume-link, .tools button, .social a) svg { transition: translate .24s var(--motion); }
+  .public-site .resume-link:is(:hover,:focus-visible) svg { animation: retrieval-download .48s var(--motion); }
+  @keyframes retrieval-download { 42% { translate: 0 4px; } 65% { translate: 0 -2px; } }
+  .public-site .social a:hover svg { translate: 0 -2px; }
+  .public-site .contactform .form-control { transition: border-color .2s, background .2s; }
+  .public-site .contactform .field-error { animation: mark-error .32s var(--motion); }
+  @keyframes mark-error { from { color: #fff; } }
+  .public-site .study .outcome { animation: outcome-stroke .65s var(--motion); }
+  @keyframes outcome-stroke { from { border-left-color: transparent; } }
+  .public-site .work nav a.chosen { animation: select-category .29s var(--motion); }
+  @keyframes select-category { from { box-shadow: inset 0 -4px #ffdea1; } }
+  .public-site .stories a span, .public-site .background a span { display:inline-block; transition: translate .26s var(--motion); }
+  .public-site :is(.stories, .background) a:is(:hover,:focus-visible) span { translate: 5px; }
+  @supports (animation-timeline: view()) {
+    .public-site .background ol li:not(:last-child)::before {
+      background: linear-gradient(var(--brand),var(--brand)) no-repeat;
+      width: 1px;
+      border: none;
+      background-color: var(--rule);
+      animation: career-progress linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 56%;
+    }
+    @keyframes career-progress { from { background-size: 100% 0%; } to { background-size: 100% 100%; } }
+  }
   .public-site .read { transition: translate .23s ease; }
   .public-site .pf-card:is(:hover, :focus-visible) .read { translate: 5px; }
   .public-site .study-cover img { transition: transform .42s ease; }
   .public-site .pf-card:is(:hover, :focus-visible) img { transform: scale(1.035); }
-  .public-site .page-fade-enter-active { transition: opacity .16s ease-out, transform .16s ease-out; }
-  .public-site .page-fade-enter-from { transform: translateY(5px); }
+  .public-site .page-fade-enter-active { transition: opacity .16s ease-out, transform .22s var(--motion); }
+  .public-site .page-fade-enter-from { transform: translateY(2px); }
   .public-site .page-fade-leave-active { transition: opacity .09s ease-in; }
   .public-site .pf-card .flow svg { transition: border-color .18s ease, transform .18s ease; }
   .public-site .pf-card:is(:hover, :focus-visible) .flow svg {

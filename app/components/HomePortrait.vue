@@ -2,8 +2,10 @@
   <div class="portrait" :class="{ silhouette: useCutout }">
     <svg class="scale" viewBox="0 0 400 400" aria-hidden="true">
       <circle cx="200" cy="200" r="182" fill="none" stroke="#c2d4c9" stroke-width="7" stroke-dasharray="1 9" />
+      <g class="needle">
       <path d="M200 18A182 182 0 0 1 382 200" fill="none" stroke="var(--brand)" stroke-width="3"/>
       <path d="M373 203h18l-9 12Z" fill="var(--brand)"/>
+      </g>
     </svg>
     <!-- This outline follows the bundled photograph only. Custom CMS photos use a round frame. -->
     <svg v-if="useCutout" width="0" height="0" aria-hidden="true" focusable="false">
@@ -65,6 +67,7 @@ useHead(() => {
 .portrait {
   position: relative;
   isolation: isolate;
+  overflow: clip;
   width: 100%;
   aspect-ratio: 1;
 }
@@ -103,7 +106,19 @@ useHead(() => {
   .silhouette .portrait-image { transform: translateY(4%); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .portrait::before { animation: print-disc .68s cubic-bezier(.2,.75,.25,1); }
+  .needle { transform-origin: center; animation: calibrate .95s var(--motion); }
+  @keyframes calibrate { from { transform: rotate(-112deg); } }
+  .scale circle { animation: register .72s var(--motion); }
+  @keyframes register { from { stroke-dashoffset: 54; stroke-width: 1; } }
+  @supports (animation-timeline: view()) {
+    .scale {
+      animation: track linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 96%;
+    }
+    @keyframes track { to { rotate: 68deg; } }
+  }
+  .portrait::before { animation: print-disc .54s cubic-bezier(.2,.75,.25,1); }
   @keyframes print-disc { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
 }
 </style>
