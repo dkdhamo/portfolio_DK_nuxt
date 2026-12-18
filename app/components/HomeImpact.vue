@@ -5,7 +5,7 @@
       <details v-for="(item, i) in outcomes" :key="item.title">
         <summary>
           <span class="number" aria-hidden="true">0{{ i + 1 }}</span>
-          <span>{{ item.title }} <span class="indicator" aria-hidden="true">+</span></span>
+          <span class="result">{{ item.title }} <span class="indicator" aria-hidden="true">+</span></span>
         </summary>
         <p>{{ item.detail }}</p>
       </details>
@@ -16,16 +16,16 @@
 <script setup lang="ts">
 const outcomes = [
   {
-    title: 'Migrated event processing services',
+    title: 'Made event workers easier to recover',
     detail: 'I led a migration that gave background workers more control over how they pause, resume and recover from interruptions.',
   },
   {
-    title: 'Built an AI investigation tool',
+    title: 'Brought test results and logs into one AI tool',
     detail: 'I built a read-only assistant that brings together test results, logs and metrics to help explain performance regressions.',
   },
   {
-    title: 'Scaled bulk document search',
-    detail: 'I fixed a query limit that prevented people from searching large groups of values in a single request.',
+    title: 'Removed a limit on bulk searches',
+    detail: 'I fixed an Elasticsearch query limit so people could search large groups of values in one production request.',
   },
 ]
 </script>
@@ -61,7 +61,8 @@ summary::-webkit-details-marker { display: none; }
   font-variant-numeric: tabular-nums;
 }
 .number::after { content: ''; width: 44px; height: 2px; background: var(--brand); }
-.indicator { color: var(--brand); display: inline-block; transition: transform .18s ease; }
+.result { display: flex; justify-content: space-between; gap: 10px; }
+.indicator { align-self: start; color: var(--brand); display: inline-block; transition: transform .18s ease; }
 details[open] .indicator { transform: rotate(45deg); }
 summary:hover .number, summary:focus-visible .number { color: var(--brand); }
 p { margin: 16px 0 0; color: #d4d3d0; font: 400 1rem/1.65 'Open Sans', sans-serif; }

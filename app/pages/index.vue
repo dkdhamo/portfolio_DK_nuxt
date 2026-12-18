@@ -6,6 +6,10 @@
         <p class="role">{{ role }}</p>
         <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
         <p class="tagline">{{ tagline }}</p>
+        <ul class="tools" aria-label="Selected technologies">
+          <li>ASP.NET Core</li><li>Elasticsearch</li><li>React</li>
+          <li><a href="#applied-ai">Applied AI ↓</a></li>
+        </ul>
         <div class="actions">
           <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
             Explore My Work
@@ -123,12 +127,24 @@ h1 span, .connect span { color: var(--brand); }
   font-size: 1.0625rem;
   line-height: 1.44;
   color: #e3e1de;
-  margin: 1em 0 1.6em;
+  margin: 1em 0;
   font-weight: 400;
   letter-spacing: -.017em;
   max-width: 49ch;
   text-wrap: pretty;
 }
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font: .84rem/1.6 ui-monospace, Consolas, monospace;
+  color: #c1cfca;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+}
+.tools a { color: var(--brand); padding-block: 6px; }
+.tools a:hover { text-decoration: underline; }
 .actions, .connect, .connect div {
   display: flex;
   align-items: center;

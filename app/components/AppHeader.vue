@@ -1,6 +1,7 @@
 <template>
   <header class="masthead site-width" @keydown.esc="closeMenu(true)" @focusout="onFocusOut">
     <NuxtLink prefetch-on="interaction" class="wordmark" to="/" aria-label="DK home" @click="closeMenu()">DK<span>.</span></NuxtLink>
+    <a class="quick-resume" :href="resumeUrl(profile?.info?.cvUrl)" target="_blank" rel="noopener">Resume ↗</a>
     <nav ref="navigation" aria-label="Main navigation">
       <button
         ref="toggle"
@@ -22,7 +23,7 @@
             :to="item.to"
             class="nav-item-link"
             :class="{ current: route.path === item.to || (item.to === '/portfolio' && route.path.startsWith('/portfolio/')) }"
-            @click="closeMenu()"
+            @click="closeMenu(route.path === item.to)"
           >{{ item.label }}</NuxtLink>
         </li>
         <li>
@@ -115,7 +116,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   transition: background .18s ease;
 }
 .resume-link:hover { background: #ff812d1a; }
-.menu-button { display: none; }
+.menu-button, .quick-resume { display: none; }
 @media (max-width: 760px) {
   .masthead { flex-wrap: wrap; min-height: 68px; }
   nav { width: 100%; }
@@ -123,6 +124,8 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   .resume-link { font-size: .95rem; }
 }
 @media (max-width: 760px) and (scripting: enabled) {
+  .quick-resume { display: flex; align-items: center; min-height: 44px; margin-left: auto; margin-right: 18px; font-size: .94rem; color: var(--brand); }
+  li:has(.resume-link) { display: none; }
   nav { width: auto; }
   .menu-button {
     display: grid;

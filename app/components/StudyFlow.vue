@@ -1,5 +1,5 @@
 <template>
-  <ol class="flow" aria-label="Simplified workflow">
+  <ol class="flow" :data-source="steps[0]" aria-label="Simplified workflow">
     <li v-for="step in steps" :key="step">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path :d="icons[step]" />
@@ -32,7 +32,7 @@ const icons: Record<string, string> = {
   margin: 0;
   align-items: center;
   justify-content: center;
-  min-height: 185px;
+  min-height: 144px;
   height: 100%;
   background: radial-gradient(#ffffff13 1px, transparent 1px) center/16px 16px, #151515;
   container-type: inline-size;
@@ -41,4 +41,14 @@ li { width: 33.333%; text-align: center; color: var(--paper); font-size: clamp(.
 svg { display: block; margin: 0 auto 12px; padding: 13px; width: 56px; height: 56px; color: var(--brand); background: #241b15; border: 1px solid #8a512d; border-radius: 16px; }
 li + li::before { content: ''; position: absolute; top: 28px; left: calc(-50% + 31px); width: calc(100% - 62px); height: 1px; background: var(--brand); }
 li + li::after { content: ''; position: absolute; top: 25px; right: calc(50% + 31px); width: 7px; height: 7px; border: solid var(--brand); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.flow[data-source="Documents"] svg {
+  border-radius: 5px;
+  background: #172b29;
+  border-color: #669088;
+  color: #c7ede1;
+  box-shadow: -3px 3px #38544f, -6px 6px #243b38;
+}
+.flow[data-source="Assistant"] li:nth-child(2) svg { background: var(--brand); color: #151515; }
+.flow[data-source="React"] svg { border-radius: 3px; border-top-width: 6px; background: #27272d; }
+.flow[data-source="React"] li::before { background: transparent; border-top: 1px dashed var(--brand); }
 </style>

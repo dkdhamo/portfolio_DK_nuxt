@@ -17,7 +17,7 @@
     </div>
     <fieldset>
       <legend>How retrieval works</legend>
-      <p class="sample">Select a stage to follow a sample question.</p>
+      <p class="sample">Sample question · “How do I undo a release?”</p>
       <div class="stack" aria-hidden="true" @pointermove="tilt" @pointerleave="reset" @pointercancel="reset" @pointerup="reset">
         <div class="assembly">
           <div v-for="(step, i) in steps" :key="step.title" class="plate">
@@ -34,7 +34,6 @@
                 <path v-else d="M77 61L85 69L100 53"/>
               </g>
               <path class="signal" d="M0 48H22L32 58H60M116 64H135L149 78H176" stroke-width="3"/>
-              <text x="9" y="112" stroke="none" fill="currentColor" font-size="13" font-family="monospace">0{{ i + 1 }}</text>
             </svg>
           </div>
         </div>
@@ -42,7 +41,7 @@
       <div class="steps">
         <label v-for="(step, i) in steps" :key="step.title">
           <input type="radio" name="rag-step" :checked="i === 0" :aria-describedby="'step-' + i" />
-          <span>{{ step.title }}</span>
+          <span><b aria-hidden="true">0{{ i + 1 }}</b>{{ step.title }}</span>
         </label>
       </div>
       <p v-for="(step, i) in steps" :id="'step-' + i" :key="i" class="example">
@@ -68,7 +67,7 @@ function reset(event: PointerEvent) {
 }
 
 const steps = [
-  { title: 'Ask', description: '“How do I undo a release?” The assistant converts the question into an embedding that represents its meaning.' },
+  { title: 'Ask', description: 'The assistant converts the question into an embedding that represents its meaning.' },
   { title: 'Retrieve', description: 'Semantic search finds a guide called “Rollback”. The passage says to select the previous stable version and redeploy it.' },
   { title: 'Answer', description: 'Using that passage, the assistant replies, “Select the previous stable version and redeploy it.”' },
 ]
@@ -107,7 +106,9 @@ strong { color: var(--brand); }
   .steps { display: flex; gap: 6px; }
   label { flex: 1; margin: 0; position: relative; }
   input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-  label span { display: grid; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 3px; font-size: .9rem; }
+  label b { font: 12px/1 monospace; }
+  input:checked + span b::after { content: ' ✓'; }
+  label span { display: grid; padding: 6px 0; gap: 3px; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 3px; font-size: .9rem; }
   input:checked + span { background: var(--brand); border-color: var(--brand); color: #111; font-weight: 600; }
   input:focus-visible + span { outline: 3px solid white; outline-offset: 2px; }
   .example { min-height: 6.5em; }
@@ -171,7 +172,11 @@ strong { color: var(--brand); }
 @media(max-width: 400px) {
   .assembly { scale: .8; }
   .stack { height: 234px; }
-  label span { font-size: .8rem; }
+  label span { font-size: .875rem; }
   .example { min-height: 8em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  fieldset .stack .assembly { transform: rotateX(57deg) rotateZ(-24deg); }
+  fieldset .stack .assembly .plate { transform: translateZ(var(--depth)) !important; }
 }
 </style>

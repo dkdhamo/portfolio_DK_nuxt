@@ -1,6 +1,6 @@
 <template>
   <article class="site-width study">
-    <NuxtLink class="cs-back" to="/portfolio">← All work</NuxtLink>
+    <NuxtLink class="cs-back" :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
     <header>
       <strong>{{ study.context }}</strong>
       <h1>{{ project.title }}</h1>
@@ -20,6 +20,14 @@
           <h2>Outcome</h2>
           <p>{{ project.outcome }}</p>
         </section>
+        <section v-if="slug === 'azure-devops-mcp-server'">
+          <h2>Example build lookup</h2>
+          <p>“Did the build pass?” The assistant calls the MCP server, which requests the build status from Azure DevOps. A sample reply might be “The build is still running.”</p>
+        </section>
+        <section v-else-if="slug === 'rag-knowledge-assistant'">
+          <h2>How a passage becomes an answer</h2>
+          <p>In the <NuxtLink to="/#applied-ai">interactive retrieval example</NuxtLink>, compare the passage about rolling back a release with the answer it supports.</p>
+        </section>
       </div>
       <aside aria-label="Project details">
         <StudyFlow v-if="study.steps" :steps="study.steps" />
@@ -36,8 +44,8 @@
         :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
     </div>
     <footer v-if="nextProject">
-      <span>Next project</span>
-      <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">{{ nextProject.title }} →</NuxtLink>
+      <NuxtLink :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
+      <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">Next · {{ nextProject.title }}&nbsp;→</NuxtLink>
     </footer>
   </article>
 </template>
@@ -64,6 +72,8 @@ if (error.value || !data.value) {
 
 const project = computed(() => data.value!)
 const study = computed(() => studyInfo(project.value.slug, project.value.projectType))
+const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
+const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
 
 // Only treat previewUrl as a live demo when it points at a site, not an image file.
 const isLiveLink = computed(() => {
@@ -183,7 +193,7 @@ aside a { margin: 0 24px 16px; }
 .gallery, footer { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
 .gallery img { width: calc(50% - 10px); height: auto; object-fit: contain; }
 footer { border-top: 1px solid var(--rule); padding-top: 30px; align-items: center; justify-content: space-between; }
-footer a { color: var(--brand); }
+section a, footer a { color: var(--brand); }
 @media(max-width: 850px) {
   .columns { grid-template-columns: 100%; gap: 24px; }
   .gallery img { width: 100%; }

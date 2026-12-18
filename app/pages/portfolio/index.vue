@@ -17,7 +17,7 @@
       <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
       <ul>
         <li v-for="(item, index) in filtered" :key="item.id">
-          <NuxtLink prefetch-on="interaction" class="pf-card" :to="'/portfolio/' + item.slug" :data-track="'case_study:' + item.slug">
+          <NuxtLink prefetch-on="interaction" class="pf-card" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
             <div v-if="item.steps || item.thumbnailUrl" class="study-cover" aria-hidden="true">
               <StudyFlow v-if="item.steps" :steps="item.steps" />
               <AppProjectImage v-else-if="item.thumbnailUrl" :src="item.thumbnailUrl" alt="" :width="720" :height="360" :loading="index < 2 ? 'eager' : 'lazy'" />
