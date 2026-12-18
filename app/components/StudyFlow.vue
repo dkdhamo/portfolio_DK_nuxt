@@ -41,6 +41,13 @@ li { width: 33.333%; text-align: center; color: var(--paper); font-size: clamp(.
 svg { display: block; margin: 0 auto 12px; padding: 13px; width: 56px; height: 56px; color: var(--brand); background: #241b15; border: 1px solid #8a512d; border-radius: 16px; }
 li + li::before { content: ''; position: absolute; top: 28px; left: calc(-50% + 31px); width: calc(100% - 62px); height: 1px; background: var(--brand); }
 li + li::after { content: ''; position: absolute; top: 25px; right: calc(50% + 31px); width: 7px; height: 7px; border: solid var(--brand); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.flow[data-source="Documents"] li:nth-child(2) svg {
+  border-radius: 50%;
+  outline: 2px dotted #aabeb7;
+  outline-offset: 3px;
+  color: var(--brand);
+  box-shadow: inset 0 0 0 4px #172421, inset 0 0 0 5px #a46338;
+}
 .flow[data-source="Documents"] svg {
   border-radius: 5px;
   background: #172b29;

@@ -1,5 +1,10 @@
 <template>
   <div class="portrait" :class="{ silhouette: useCutout }">
+    <svg class="scale" viewBox="0 0 400 400" aria-hidden="true">
+      <circle cx="200" cy="200" r="182" fill="none" stroke="#c2d4c9" stroke-width="7" stroke-dasharray="1 9" />
+      <path d="M200 18A182 182 0 0 1 382 200" fill="none" stroke="var(--brand)" stroke-width="3"/>
+      <path d="M373 203h18l-9 12Z" fill="var(--brand)"/>
+    </svg>
     <!-- This outline follows the bundled photograph only. Custom CMS photos use a round frame. -->
     <svg v-if="useCutout" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
@@ -63,6 +68,7 @@ useHead(() => {
   width: 100%;
   aspect-ratio: 1;
 }
+.scale { width: 100%; height: 100%; opacity: .72; z-index: -1; }
 .portrait > svg { position: absolute; }
 .portrait::before, .portrait::after {
   content: '';
