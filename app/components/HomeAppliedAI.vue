@@ -36,9 +36,9 @@
 const active = ref(0)
 
 const steps = [
-  { title: 'Ask', description: 'The assistant converts the question into an embedding that represents its meaning.' },
-  { title: 'Retrieve', description: 'Semantic search finds a guide called “Rollback”. The passage says to select the previous stable version and redeploy it.' },
-  { title: 'Answer', description: 'Using that passage, the assistant replies, “Select the previous stable version and redeploy it.”' },
+  { title: 'Ask', description: 'The encoder turns the question into a vector. The index holds vectors for passages from the release guide.' },
+  { title: 'Retrieve', description: 'The closest matching passage comes from “Rollback”. It says “Redeploy the last stable version.”' },
+  { title: 'Answer', description: 'The model receives the question and the passage together. Its answer is “Select the previous stable version and redeploy it.”' },
 ]
 </script>
 

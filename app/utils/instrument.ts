@@ -57,8 +57,8 @@ function machine(segments: number) {
   rim(.22,.32,-.1,.246,1)
   rim(.34,.80,.071,.024,4)
   repeat(24,(a,i)=>{
-    rim(.53,.94,-.086,.198,i%6===0?1:4,a,.209)
-    rim(.82,.923,.111,.018,0,a+.02,.16)
+    rim(.53,.94,-.086,.198,i===0?6:i%6===0?1:4,a,.209)
+    rim(.82,.923,.111,.018,i===0?7:0,a+.02,.16)
   })
   rim(.944,.96,-.034,.049,3)
   // Output drum, heat sink and three brass standoffs.
@@ -88,10 +88,14 @@ void main(){
   float a=pose.x+part.y*.34;
   float t=pose.y;
   vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy;
+  // Lift the matching slot out of the index when a passage is found.
+  float matchWeight=max(0.,1.-abs(pose.w-1.));
+  if(part.x>=6.)
+    p*=1.+matchWeight*.15;
   float h=position.z+(1.-part.y)*pose.z;
   world=vec3(p.x,p.y*cos(t)+h*sin(t),-p.y*sin(t)+h*cos(t));
   float w=1.-world.z*.105;
-  gl_Position=vec4(world.xy*vec2(1./aspect,1.)*min(.79,aspect*.87),-world.z*.29,w);
+  gl_Position=vec4(world.xy*vec2(1./aspect,1.)*min(.82,aspect*.82)/(1.+max(0.,pose.z-.39)*.53),-world.z*.29,w);
 }`
 
 const fragment = `#version 300 es
@@ -100,12 +104,13 @@ in vec3 world;
 in vec3 local;
 flat in vec2 tag;
 uniform vec4 pose;
+uniform float pulse;
 out vec4 color;
 void main(){
   vec3 n=normalize(cross(dFdx(world),dFdy(world)));
   vec3 v=normalize(vec3(0.,0.,9.5)-world);
   vec3 r=reflect(-v,n);
-  float m=tag.x;
+  float m=tag.x==6.?1.:tag.x==7.?0.:tag.x;
   float radius=length(local.xy);
   float selected=max(0.,1.-abs(tag.y-pose.w));
   vec3 copper=vec3(.98,.47,.185);
@@ -131,6 +136,12 @@ void main(){
     surface+=vec3(.5,.8,.74)*smoothstep(.93,1.,dot(radial,vec2(-.68,.73)))*lens;
   }
     if(m==3.||m==5.) surface=mix(surface,vec3(1.,.59,.23),selected*(m==3.?1.:smoothstep(.045,.23,radius)));
+  float sweep=abs(fract(atan(local.y,local.x)*.159155-pulse+.5)-.5);
+  float band=smoothstep(.87,.95,radius);
+  float signal=(1.-smoothstep(.01,.14,sweep))*sin(3.14159*pulse);
+  surface+=selected*band*(vec3(.38,.155,.035)+signal*vec3(.92,.76,.55));
+  if(tag.x>=6.)
+    surface+=selected*vec3(.77,.41,.16);
   surface=surface/(.99+.28*surface);
   color=vec4(surface,1.);
 }`
@@ -166,14 +177,16 @@ export function instrument(canvas: HTMLCanvasElement) {
   gl.enableVertexAttribArray(1)
   gl.enable(gl.DEPTH_TEST)
   const pose=gl.getUniformLocation(program,'pose')
+  const pulse=gl.getUniformLocation(program,'pulse')
   const aspect=gl.getUniformLocation(program,'aspect')
-  return {dispose,draw(angle:number,tilt:number,spread:number,stage:number){
+  return {dispose,draw(angle:number,tilt:number,spread:number,stage:number,progress:number){
     const d=Math.min(devicePixelRatio,1.75)
     const w=Math.round(canvas.clientWidth*d), h=Math.round(canvas.clientHeight*d)
     if(!w || !h) return
     if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h}
     gl.viewport(0,0,w,h)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.uniform1f(pulse,progress)
     gl.uniform4f(pose,angle,tilt,spread,stage)
     gl.uniform1f(aspect,w/h)
     gl.drawArrays(gl.TRIANGLES,0,count)
