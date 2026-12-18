@@ -116,9 +116,9 @@ useHead({
 h1 {
   color: var(--paper);
   font-size: clamp(2.3rem, 5vw, 3.5rem);
-  font-weight: 800;
-  letter-spacing: -.05em;
-  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -.037em;
+  line-height: 1.1;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -161,7 +161,7 @@ h1 span, .connect span { color: var(--brand); }
   min-height: 46px;
   gap: .6em;
   line-height: 1.3;
-  padding: .82em 1em;
+  padding: .65em 1em;
   border: 1.5px solid #a6a5a3;
   border-radius: 4px;
   transition: background .18s ease, border-color .18s ease;
@@ -195,7 +195,14 @@ h1 span, .connect span { color: var(--brand); }
   .connect { gap: 0 20px; }
   .connect div { gap: 20px; }
 }
-@media (max-width: 370px) {
-  .actions a { width: 100%; }
+@media (max-width: 470px) {
+  .tools { display: grid; grid-template-columns: auto 1fr; gap: 5px 24px; margin-bottom: 18px; }
+  .intro { gap: 14px; padding-bottom: 28px; }
+  .actions { gap: 9px; }
+  .actions a { font-size: .9rem; padding-inline: .8em; }
+}
+@media (max-width: 360px) {
+  .actions .primary svg { display: none; }
+  .actions a { padding-inline: .64em; }
 }
 </style>

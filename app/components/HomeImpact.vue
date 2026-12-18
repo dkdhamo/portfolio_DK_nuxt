@@ -16,11 +16,11 @@
 <script setup lang="ts">
 const outcomes = [
   {
-    title: 'Made event workers easier to recover',
+    title: 'Improved recovery for event workers',
     detail: 'I led a migration that gave background workers more control over how they pause, resume and recover from interruptions.',
   },
   {
-    title: 'Brought test results and logs into one AI tool',
+    title: 'Connected logs and tests in one AI tool',
     detail: 'I built a read-only assistant that brings together test results, logs and metrics to help explain performance regressions.',
   },
   {

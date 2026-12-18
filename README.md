@@ -262,3 +262,13 @@ which is what connects those queries to this person.
 since 2009 and Bing treats it as a spam signal. Keyword coverage now lives in
 titles, descriptions, headings, body copy and structured data, which are the
 things that actually get read.
+
+## Portfolio redesign after Phase 16
+
+The public layout owns the content measure, focus styles, reduced motion rules and shared palette. Keep the admin layout separate. The name, role and focus sentence still use personal content with the existing fallback. The technology list and anonymized impact summaries are editorial copy in the home components. Review them separately when updating the CMS.
+
+- The header exposes the resume directly on narrow screens. Keep the same URL resolver on About.
+- Project category filters travel to a case study as a query parameter. Canonical URLs stay on the original project paths.
+- HomeAppliedAI uses native radio buttons and CSS perspective. The example is illustrative. It does not query a model or an employer service. Keep the descriptions in HTML so they remain available without scripting or 3D support.
+- Test keyboard navigation, touch, reduced motion and the no-script fallback. Check 320px, 768px and 1440px at normal zoom as well as enlarged text. Use a local fixture with outgoing email disabled. Keep browser captures and local reports outside the build and repository.
+- No new runtime packages are required. With the documented local environment, run `node --import tsx --test tests/phase7.test.ts tests/intro.test.ts` and `npm run build` before review.

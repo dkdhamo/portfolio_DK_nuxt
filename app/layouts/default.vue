@@ -83,6 +83,7 @@
 .public-site .contactform .field-label { font-size: .875rem; margin-bottom: 6px; }
 .public-site .contactform :is(input, textarea).form-control { border-radius: 4px; border: 1px solid #697976; background: #181f1e; font-size: 1rem; }
 .public-site .contactform :is(input, textarea).form-control:focus { border-color: var(--brand); outline: 1px solid var(--brand); }
+.public-site .site-footer__inner { color: #c3cdc9; }
 .public-site .site-footer { background: #101515; font-size: .875rem; }
 .public-site .skill-tag { border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) {

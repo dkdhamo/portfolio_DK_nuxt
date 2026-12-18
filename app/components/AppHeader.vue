@@ -68,7 +68,10 @@ function outside(event: PointerEvent) {
   if (event.target instanceof Node && !navigation.value?.contains(event.target)) closeMenu()
 }
 
-watch(() => route.fullPath, () => closeMenu())
+watch(() => route.fullPath, () => {
+  closeMenu()
+  if (!route.hash) document.getElementById('main')?.focus({ preventScroll: true })
+}, { flush: 'post' })
 onMounted(() => document.addEventListener('pointerdown', outside))
 onUnmounted(() => document.removeEventListener('pointerdown', outside))
 </script>
@@ -135,7 +138,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
     border: 0;
     width: 46px;
     height: 46px;
-    margin-right: -9px;
+    margin-right: 0;
     cursor: pointer;
   }
   ul {

@@ -194,6 +194,7 @@ aside a { margin: 0 24px 16px; }
 .gallery img { width: calc(50% - 10px); height: auto; object-fit: contain; }
 footer { border-top: 1px solid var(--rule); padding-top: 30px; align-items: center; justify-content: space-between; }
 section a, footer a { color: var(--brand); }
+section p a { text-decoration: underline; text-underline-offset: .2em; }
 @media(max-width: 850px) {
   .columns { grid-template-columns: 100%; gap: 24px; }
   .gallery img { width: 100%; }

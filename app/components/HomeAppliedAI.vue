@@ -142,6 +142,7 @@ strong { color: var(--brand); }
     box-shadow: 0 2px #526d68, 0 5px #243530, 0 7px #0c1211, 0 21px 22px #03070680;
     transform: translateZ(var(--depth));
   }
+  .plate svg { display: block; width: 100%; height: 100%; }
   .plate:first-child { --depth: 72px; }
   .plate:nth-child(2) { --depth: 0px; }
   .plate:last-child { --depth: -72px; }
