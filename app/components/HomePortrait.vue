@@ -67,18 +67,18 @@ useHead(() => {
 .portrait::before, .portrait::after {
   content: '';
   position: absolute;
-  inset: 7% 7% 7%;
+  inset: 8%;
   border-radius: 50%;
   z-index: -1;
 }
-.portrait::before { background: var(--brand); }
+.portrait::before { background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 5px), var(--brand); }
 .portrait::after {
   border: 1px solid #ff812db3;
   transform: translate(4%, -6%);
   transition: transform .5s cubic-bezier(.2,.75,.3,1);
 }
 .frame { position: absolute; inset: 10% 8% 6%; overflow: hidden; border-radius: 50%; }
-.portrait-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait-image { filter: grayscale(1); width: 100%; height: 100%; object-fit: cover; display: block; }
 .silhouette .portrait-image { clip-path: url(#dk-photo); }
 .silhouette .frame {
   inset: 0;
@@ -92,7 +92,7 @@ useHead(() => {
   .portrait:hover::after { transform: translate(6%, -4%); }
 }
 @media (max-width: 760px) {
-  .portrait { width: clamp(166px, 53vw, 260px); margin-inline: auto; }
+  .portrait { width: clamp(132px, 41vw, 205px); margin-inline: auto; }
   .silhouette .frame { inset: 7%; border-radius: 50%; mask-image: none; }
   .silhouette .portrait-image { transform: translateY(4%); }
 }

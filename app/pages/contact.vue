@@ -2,7 +2,7 @@
   <div>
     <!-- Page Title -->
     <section class="title-section text-left text-sm-center reveal">
-      <h1>get in <span>touch</span></h1>
+      <h1>Get in <span>touch</span></h1>
     </section>
 
     <!-- Main Content -->
@@ -47,7 +47,7 @@
             <form class="contactform" novalidate @submit.prevent="submitForm">
               <div class="row">
                 <div class="col-12 col-sm-6">
-                  <label for="contact-name" class="sr-only">Your Name</label>
+                  <label for="contact-name" class="field-label">Your Name</label>
                   <input
                     id="contact-name"
                     v-model="form.name"
@@ -56,7 +56,6 @@
                     :maxlength="contactLimits.name"
                     @input="errors.name = ''"
                     :class="['form-control', { 'has-error': errors.name }]"
-                    placeholder="YOUR NAME"
                     autocomplete="name"
                     :aria-describedby="errors.name ? 'contact-name-error' : undefined"
                     :aria-invalid="errors.name ? 'true' : undefined"
@@ -65,7 +64,7 @@
                   <span v-if="errors.name" id="contact-name-error" class="field-error" role="alert">{{ errors.name }}</span>
                 </div>
                 <div class="col-12 col-sm-6 mt-3 mt-sm-0">
-                  <label for="contact-email" class="sr-only">Your Email</label>
+                  <label for="contact-email" class="field-label">Your Email</label>
                   <input
                     id="contact-email"
                     v-model="form.email"
@@ -74,7 +73,6 @@
                     :maxlength="contactLimits.email"
                     @input="errors.email = ''"
                     :class="['form-control', { 'has-error': errors.email }]"
-                    placeholder="YOUR EMAIL"
                     autocomplete="email"
                     :aria-describedby="errors.email ? 'contact-email-error' : undefined"
                     :aria-invalid="errors.email ? 'true' : undefined"
@@ -83,7 +81,7 @@
                   <span v-if="errors.email" id="contact-email-error" class="field-error" role="alert">{{ errors.email }}</span>
                 </div>
                 <div class="col-12 mt-3">
-                  <label for="contact-subject" class="sr-only">Subject</label>
+                  <label for="contact-subject" class="field-label">Subject</label>
                   <input
                     id="contact-subject"
                     v-model="form.subject"
@@ -95,13 +93,12 @@
                     :aria-describedby="errors.subject ? 'contact-subject-error' : undefined"
                     :aria-invalid="errors.subject ? 'true' : undefined"
                     @blur="validateField('subject')"
-                    placeholder="YOUR SUBJECT"
                     autocomplete="off"
                   />
                   <span v-if="errors.subject" id="contact-subject-error" class="field-error" role="alert">{{ errors.subject }}</span>
                 </div>
                 <div class="col-12 mt-3">
-                  <label for="contact-message" class="sr-only">Your Message</label>
+                  <label for="contact-message" class="field-label">Your Message</label>
                   <textarea
                     id="contact-message"
                     v-model="form.message"
@@ -109,7 +106,6 @@
                     :maxlength="contactLimits.message"
                     @input="errors.message = ''"
                     :class="['form-control', { 'has-error': errors.message }]"
-                    placeholder="YOUR MESSAGE"
                     rows="4"
                     :aria-describedby="errors.message ? 'contact-message-error' : undefined"
                     :aria-invalid="errors.message ? 'true' : undefined"

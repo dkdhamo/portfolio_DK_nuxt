@@ -49,14 +49,14 @@ section {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(30px, 6vw, 90px);
-  padding-block: clamp(40px, 5vw, 76px);
+  padding-block: clamp(28px, 4vw, 48px);
   border-bottom: 1px solid var(--rule);
   scroll-margin-top: 20px;
 }
-h2 { font-size: clamp(1.65rem, 3vw, 2.7rem); letter-spacing: -.045em; font-weight: 800; }
+h2 { font: 600 clamp(1.55rem, 3vw, 2.125rem)/1.22 Poppins, sans-serif; letter-spacing: -.045em; margin: 0 0 24px; }
 article { margin-top: 24px; }
 small, a { color: var(--brand); font-weight: 600; font-size: .94rem; }
-h3 { font-size: clamp(1.2rem, 1.65vw, 1.5rem); font-weight: 600; margin: 6px 0; }
+h3 { font-size: 1.2rem; font-weight: 600; margin: 6px 0; }
 p { font: 1.04rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; margin: 0; }
 a { display: inline-block; padding-block: 10px; min-height: 44px; }
 a:hover { color: var(--paper); }

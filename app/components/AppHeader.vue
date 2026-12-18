@@ -81,18 +81,18 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
   position: relative;
   z-index: 20;
   justify-content: space-between;
-  min-height: clamp(78px, 7.2vw, 102px);
+  min-height: 74px; border-bottom: 1px solid var(--rule);
 }
 a { color: inherit; text-decoration: none; }
 .wordmark {
-  font-size: clamp(35px, 3.6vw, 51px);
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -.065em;
 }
 .wordmark span, .resume-link svg { color: var(--brand); }
 ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
-.nav-item-link, .resume-link { min-height: 44px; font-size: clamp(1rem, 1.35vw, 1.125rem); }
+.nav-item-link, .resume-link { min-height: 44px; font-size: .9375rem; }
 .nav-item-link { position: relative; width: fit-content; }
 .nav-item-link::after {
   content: '';
@@ -110,7 +110,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   gap: 10px;
   padding: 0 19px;
   border: 1.5px solid var(--brand);
-  border-radius: 8px;
+  border-radius: 4px;
   font-weight: 600;
   transition: background .18s ease;
 }

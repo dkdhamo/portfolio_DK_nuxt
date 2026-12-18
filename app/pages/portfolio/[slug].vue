@@ -168,14 +168,14 @@ useHead({
 .cs-back, aside a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-size: .98rem; text-transform: none; letter-spacing: 0; }
 header { padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
 strong, dt { color: var(--brand); font-weight: 600; }
-h1 { font-size: clamp(2rem, 4.1vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; margin: 10px 0 16px; }
-p, dd { font: 1.06rem/1.7 'Open Sans', sans-serif; color: #dfdedc; max-width: 68ch; }
+h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; margin: 10px 0 16px; }
+p, dd { font: 1rem/1.7 'Open Sans', sans-serif; color: #dfdedc; max-width: 68ch; }
 header p { font-size: 1.18rem; }
 .columns { display: grid; grid-template-columns: 1.6fr minmax(340px, 1fr); gap: 6%; padding-block: 40px; align-items: start; }
 section + section { margin-top: 32px; }
 h2 { font-size: 1.45rem; font-weight: 600; letter-spacing: -.025em; }
 .outcome { border-left: 3px solid var(--brand); padding-left: 20px; }
-aside { background: #1b1b1b; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+aside { background: #1b1b1b; border-radius: 5px; overflow: hidden; border: 1px solid var(--rule); }
 dl { padding: 24px; margin: 0; }
 dd { margin: 6px 0 16px; }
 dd:last-child { margin: 6px 0 0; }

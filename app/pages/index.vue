@@ -96,22 +96,22 @@ useHead({
 <style scoped>
 .intro {
   display: grid;
-  grid-template-columns: 46% minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 40%;
   align-items: center;
   gap: 4%;
   padding-block: clamp(14px, 2.5vw, 48px) clamp(18px, 2vw, 32px);
 }
-.copy { padding-bottom: 3%; }
+.copy { grid-area: 1 / 1; }
 .role {
   color: var(--brand);
   font-weight: 600;
   letter-spacing: -.038em;
-  font-size: clamp(1.08rem, 2.1vw, 1.95rem);
+  font-size: 1rem;
   margin: 0 0 .48em;
 }
 h1 {
   color: var(--paper);
-  font-size: clamp(2.7rem, 5.85vw, 5.14rem);
+  font-size: clamp(2.3rem, 5vw, 3.5rem);
   font-weight: 800;
   letter-spacing: -.05em;
   line-height: 1.05;
@@ -120,13 +120,13 @@ h1 {
 }
 h1 span, .connect span { color: var(--brand); }
 .tagline {
-  font-size: clamp(1.05rem, 1.72vw, 1.55rem);
+  font-size: 1.0625rem;
   line-height: 1.44;
   color: #e3e1de;
   margin: 1em 0 1.6em;
   font-weight: 400;
   letter-spacing: -.017em;
-  max-width: 39ch;
+  max-width: 49ch;
   text-wrap: pretty;
 }
 .actions, .connect, .connect div {
@@ -141,13 +141,13 @@ h1 span, .connect span { color: var(--brand); }
   justify-content: center;
   color: inherit;
   font-weight: 600;
-  font-size: clamp(1rem, 1.53vw, 1.35rem);
-  min-height: 52px;
+  font-size: .9375rem;
+  min-height: 46px;
   gap: .6em;
   line-height: 1.3;
-  padding: .82em 1.35em;
+  padding: .82em 1em;
   border: 1.5px solid #a6a5a3;
-  border-radius: 9px;
+  border-radius: 4px;
   transition: background .18s ease, border-color .18s ease;
   text-decoration: none;
 }
@@ -167,19 +167,19 @@ h1 span, .connect span { color: var(--brand); }
 .connect > a { font-size: clamp(1.3rem, 2.3vw, 2rem); font-weight: 600; letter-spacing: -.04em; }
 .connect a:hover { color: var(--brand); }
 @media (min-width: 761px) and (max-width: 940px) {
-  .intro { grid-template-columns: 40% minmax(0,1fr); padding-block: 40px; }
+  .intro { grid-template-columns: minmax(0,1fr) 37%; padding-block: 40px; }
   .actions a { padding-inline: .8em; }
 }
 @media (max-width: 760px) {
   .intro { grid-template-columns: 1fr; gap: 24px; padding-block: 10px 40px; }
-  .copy { padding: 0; }
-  h1 { font-size: clamp(2.15rem, 10.2vw, 4.25rem); }
-  .role { font-size: clamp(1rem, 4.65vw, 1.45rem); }
-  .tagline { margin-bottom: 1.25em; }
+  .copy { grid-area: auto; }
+  h1 { font-size: clamp(2rem, 9.6vw, 2.65rem); }
+  .role { font-size: .9375rem; }
+  .tagline { font-size: 1rem; margin-bottom: 1.25em; }
   .connect { gap: 0 20px; }
   .connect div { gap: 20px; }
 }
-@media (max-width: 490px) {
+@media (max-width: 370px) {
   .actions a { width: 100%; }
 }
 </style>

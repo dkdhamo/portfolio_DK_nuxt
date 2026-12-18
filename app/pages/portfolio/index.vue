@@ -110,21 +110,33 @@ useHead({
 
 <style scoped>
 .work { padding-block: 44px 80px; overflow-wrap: anywhere; }
-h1 { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; }
+h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; }
 span, small { color: var(--brand); }
 nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 32px; }
-nav a, button { border: 1px solid #666; border-radius: 30px; padding: 10px 20px; font-size: .95rem; color: inherit; }
+nav a, button { border: 1px solid #666; border-radius: 4px; padding: 10px 16px; font-size: .95rem; color: inherit; }
 nav a:hover { border-color: var(--brand); }
 nav .chosen, button { color: #101010; background: var(--brand); border-color: var(--brand); }
-ul { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px; list-style: none; padding: 0; }
-.pf-card { border-color: #393939; border-radius: 16px; background: #191919; color: var(--paper); }
-.pf-card:is(:hover,:focus-visible) { border-color: var(--brand); }
-.study-cover { height: clamp(188px, 16vw, 250px); border-bottom: 1px solid #393939; }
+ul { list-style: none; padding: 0; }
+.work .pf-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  color: var(--paper);
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  padding: 22px 0;
+  gap: 4%;
+}
+.work .pf-card:is(:hover,:focus-visible) h2 { color: var(--brand); }
+.study-cover { width: 38%; height: 176px; overflow: hidden; }
 .study-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.copy { padding: clamp(20px, 2.1vw, 32px); display: flex; flex-direction: column; flex: 1; }
+.copy { padding: 0; display: flex; flex-direction: column; flex: 1; }
 small { font-weight: 600; font-size: .88rem; }
-h2 { font-size: clamp(1.25rem, 2vw, 1.7rem); letter-spacing: -.03em; font-weight: 600; margin: 10px 0; }
-p { font: 1.04rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
+h2 { font-size: 1.32rem; letter-spacing: -.03em; font-weight: 600; margin: 10px 0; }
+p { font: 1rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
 .read { margin-top: auto; padding-top: 8px; font-weight: 600; }
-@media(max-width: 760px) { ul { grid-template-columns: minmax(0,1fr); } nav a { padding-inline: 14px; } }
+@media(max-width: 760px) { .work .pf-card { flex-direction: column; align-items: stretch; gap: 14px; }
+  .study-cover { width: 100%; height: 150px; } nav a { padding-inline: 14px; } }
 </style>

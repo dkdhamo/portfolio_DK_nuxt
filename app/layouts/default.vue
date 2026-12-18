@@ -13,13 +13,13 @@
 
 <style>
 .public-site {
-  --brand: #ff812d;
+  --brand: #ff914e;
   --paper: #fbf9f5;
-  --rule: #474747;
-  --measure: 1272px;
+  --rule: #394442;
+  --measure: 1104px;
   --gutter: clamp(20px, 4.5vw, 80px);
   min-height: 100svh;
-  background: #111;
+  background: #101515;
   color: var(--paper);
 }
 .public-site .site-width {
@@ -64,4 +64,20 @@
   .public-site .btn.btn-download::before { content: '↓'; font-family: system-ui, sans-serif; }
   .public-site .btn.btn-contact::before { content: '↗'; font-family: system-ui, sans-serif; }
 }
+.public-site .container, .public-site .site-footer__inner {
+  width: min(var(--measure), 100% - 2 * var(--gutter));
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.public-site .title-section { padding: 40px var(--gutter) 32px; text-align: left !important; max-width: calc(var(--measure) + 2 * var(--gutter)); margin: auto; }
+.public-site .title-section h1 { line-height: 1.18; font-size: clamp(1.9rem, 3.8vw, 2.65rem); letter-spacing: -.04em; text-transform: none; font-weight: 600; }
+.public-site .custom-title { font-size: 1.35rem; text-transform: none !important; text-align: left !important; }
+.public-site hr.separator { margin: 38px auto; max-width: none; border-color: var(--rule); }
+.public-site .btn { font-size: .9375rem; letter-spacing: 0; text-transform: none; border-radius: 4px; }
+.public-site .contactform .field-label { font-size: .875rem; margin-bottom: 6px; }
+.public-site .contactform :is(input, textarea).form-control { border-radius: 4px; border: 1px solid #697976; background: #181f1e; font-size: 1rem; }
+.public-site .contactform :is(input, textarea).form-control:focus { border-color: var(--brand); outline: 1px solid var(--brand); }
+.public-site .site-footer { background: #101515; font-size: .875rem; }
+.public-site .skill-tag { border-radius: 3px; }
 </style>

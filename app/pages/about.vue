@@ -2,7 +2,7 @@
   <div>
     <!-- Page Title -->
     <section class="title-section text-left text-sm-center reveal">
-      <h1>ABOUT <span>ME</span></h1>
+      <h1>About <span>me</span></h1>
     </section>
 
     <!-- Main Content -->

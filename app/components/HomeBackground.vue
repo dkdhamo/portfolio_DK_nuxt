@@ -50,14 +50,14 @@ const areas = computed(() => [
 .background {
   display: grid;
   grid-template-columns: 42% 1fr;
-  gap: clamp(42px, 6vw, 92px);
-  padding-block: clamp(40px, 5vw, 76px);
+  gap: clamp(42px, 5vw, 68px);
+  padding-block: clamp(28px, 4vw, 48px);
   border-bottom: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }
-h2 { font-size: clamp(1.65rem, 3vw, 2.7rem); letter-spacing: -.045em; font-weight: 800; margin: 0 0 32px; }
+h2 { font: 600 clamp(1.55rem, 3vw, 2.125rem)/1.22 Poppins, sans-serif; letter-spacing: -.045em; margin: 0 0 24px; }
 ul, ol { list-style: none; padding: 0; margin: 0; }
-h3 { font-size: clamp(1.14rem, 1.55vw, 1.42rem); letter-spacing: -.025em; font-weight: 600; margin: 0; }
+h3 { font-size: 1.2rem; letter-spacing: -.025em; font-weight: 600; margin: 0; }
 p { margin: 6px 0 0; font: 400 1.04rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
 ul li + li { border-top: 1px solid var(--rule); padding-top: 20px; margin-top: 12px; }
 a, small { color: var(--brand); font-size: .94rem; font-weight: 600; }

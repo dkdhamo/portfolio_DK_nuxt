@@ -32,24 +32,19 @@ const outcomes = [
 
 <style scoped>
 .impact {
-  padding-block: clamp(32px, 4.2vw, 68px) clamp(44px, 6vw, 92px);
+  padding-block: clamp(28px, 4vw, 48px);
   border-block: 1px solid var(--rule);
 }
-h2 {
-  font-size: clamp(1.7rem, 3.7vw, 3.3rem);
-  font-weight: 800;
-  letter-spacing: -.045em;
-  margin: 0 0 clamp(24px, 3.3vw, 48px);
-}
+h2 { font: 600 clamp(1.55rem, 3vw, 2.125rem)/1.22 Poppins, sans-serif; letter-spacing: -.045em; margin: 0 0 24px; }
 .outcomes { display: grid; grid-template-columns: repeat(3, 1fr); }
-details { padding-inline: 3.2vw; border-left: 1px solid var(--rule); }
+details { padding-inline: min(2vw, 28px); border-left: 1px solid var(--rule); }
 details:first-child { padding-left: 0; border: none; }
 details:last-child { padding-right: 0; }
 summary {
   display: block;
   cursor: pointer;
   list-style: none;
-  font-size: clamp(1.2rem, 2vw, 1.75rem);
+  font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.32;
   letter-spacing: -.028em;
@@ -62,7 +57,7 @@ summary::-webkit-details-marker { display: none; }
   gap: 16px;
   margin-bottom: 18px;
   color: #b3b1ae;
-  font-size: .76em;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .number::after { content: ''; width: 44px; height: 2px; background: var(--brand); }
