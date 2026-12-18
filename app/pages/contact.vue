@@ -19,11 +19,11 @@
             <div class="contactinfo open-sans-font">
               <ul class="list-unstyled">
                 <li class="media">
-                  <i class="fa fa-envelope-open align-self-start mr-3" aria-hidden="true"></i>
+                  <AppGlyph name="envelope-open" class="align-self-start mr-3" />
                   <span class="media-body">{{ info?.contactEmail || 'webtechians.dev@gmail.com' }}</span>
                 </li>
-                <li class="media mt-2">
-                  <i class="fa fa-phone-square align-self-start mr-3" aria-hidden="true"></i>
+                <li v-if="info?.phone" class="media mt-2">
+                  <AppGlyph name="phone-square" class="align-self-start mr-3" />
                   <span class="media-body">{{ info?.phone }}</span>
                 </li>
               </ul>
@@ -31,12 +31,12 @@
             <ul class="social list-unstyled pt-1 mb-5">
               <li v-if="info?.linkedinUrl">
                 <a :href="info.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn profile">
-                  <i class="fa fa-linkedin" aria-hidden="true"></i>
+                  <AppGlyph name="linkedin" />
                 </a>
               </li>
               <li v-if="info?.githubUrl">
                 <a :href="info.githubUrl" target="_blank" rel="noopener" aria-label="GitHub profile">
-                  <i class="fa fa-github" aria-hidden="true"></i>
+                  <AppGlyph name="github" />
                 </a>
               </li>
             </ul>
@@ -53,6 +53,8 @@
                     v-model="form.name"
                     type="text"
                     name="name"
+                    :maxlength="contactLimits.name"
+                    @input="errors.name = ''"
                     :class="['form-control', { 'has-error': errors.name }]"
                     placeholder="YOUR NAME"
                     autocomplete="name"
@@ -69,6 +71,8 @@
                     v-model="form.email"
                     type="email"
                     name="email"
+                    :maxlength="contactLimits.email"
+                    @input="errors.email = ''"
                     :class="['form-control', { 'has-error': errors.email }]"
                     placeholder="YOUR EMAIL"
                     autocomplete="email"
@@ -85,10 +89,16 @@
                     v-model="form.subject"
                     type="text"
                     name="subject"
-                    class="form-control"
+                    :maxlength="contactLimits.subject"
+                    @input="errors.subject = ''"
+                    :class="['form-control', { 'has-error': errors.subject }]"
+                    :aria-describedby="errors.subject ? 'contact-subject-error' : undefined"
+                    :aria-invalid="errors.subject ? 'true' : undefined"
+                    @blur="validateField('subject')"
                     placeholder="YOUR SUBJECT"
                     autocomplete="off"
                   />
+                  <span v-if="errors.subject" id="contact-subject-error" class="field-error" role="alert">{{ errors.subject }}</span>
                 </div>
                 <div class="col-12 mt-3">
                   <label for="contact-message" class="sr-only">Your Message</label>
@@ -96,6 +106,8 @@
                     id="contact-message"
                     v-model="form.message"
                     name="message"
+                    :maxlength="contactLimits.message"
+                    @input="errors.message = ''"
                     :class="['form-control', { 'has-error': errors.message }]"
                     placeholder="YOUR MESSAGE"
                     rows="4"
@@ -120,6 +132,8 @@
 </template>
 
 <script setup lang="ts">
+import { contactError, contactLimits, type ContactField } from '#shared/contact'
+
 const BASE = SITE_URL
 
 const { data } = await useFetch('/api/content/personal')
@@ -183,33 +197,20 @@ useHead({
 })
 
 const form = reactive({ name: '', email: '', subject: '', message: '' })
-const errors = reactive({ name: '', email: '', message: '' })
+const errors = reactive({ name: '', email: '', subject: '', message: '' })
 const sending = ref(false)
 
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function validateField(field: 'name' | 'email' | 'message') {
-  if (field === 'name') {
-    errors.name = form.name.trim().length < 2 ? 'Name must be at least 2 characters.' : ''
-  } else if (field === 'email') {
-    errors.email = !emailRe.test(form.email) ? 'Please enter a valid email address.' : ''
-  } else if (field === 'message') {
-    errors.message = form.message.trim().length < 10 ? 'Message must be at least 10 characters.' : ''
-  }
+function validateField(field: ContactField) {
+  errors[field] = contactError(field, form[field])
 }
 
-function validateAll() {
-  validateField('name')
-  validateField('email')
-  validateField('message')
-}
-
-const hasErrors = computed(() => !!(errors.name || errors.email || errors.message))
+const hasErrors = computed(() => Object.values(errors).some(Boolean))
 
 const { show: showToast } = useToast()
 
 async function submitForm() {
-  validateAll()
+  if (sending.value) return
+  for (const field of Object.keys(form) as ContactField[]) validateField(field)
   if (hasErrors.value) return
   sending.value = true
   try {
@@ -221,9 +222,12 @@ async function submitForm() {
     form.message = ''
     errors.name = ''
     errors.email = ''
+    errors.subject = ''
     errors.message = ''
-  } catch {
-    showToast('Something went wrong. Please try again.', 'error')
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode
+    showToast(status === 429 ? 'Too many messages. Please wait a few minutes and try again.'
+      : 'Unable to send your message. Please try again.', 'error')
   } finally {
     sending.value = false
   }

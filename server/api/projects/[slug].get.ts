@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     .select({ slug: projects.slug, title: projects.title })
     .from(projects)
     .where(eq(projects.active, true))
-    .orderBy(asc(projects.sortOrder))
+    .orderBy(asc(projects.sortOrder), asc(projects.id))
 
   const idx = nav.findIndex((p) => p.slug === slug)
   const next = nav.length > 1 && idx !== -1 ? nav[(idx + 1) % nav.length] : null

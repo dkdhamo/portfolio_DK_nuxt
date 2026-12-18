@@ -56,10 +56,10 @@ Paste both into `.env` as `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
 npm run db:push
 ```
 
-### 6. Seed with your portfolio data
-```bash
-npm run db:seed
-```
+### 6. Manage portfolio content
+
+Use the authenticated admin panel for existing databases. Sample initialization
+only works on an empty local file and never reads a remote connection string.
 
 ### 7. Run locally
 ```bash
@@ -118,7 +118,7 @@ To update the resume PDF:
 npm run dev          # Start dev server
 npm run build        # Build for production
 npm run db:push      # Sync schema to Turso
-npm run db:seed      # Seed database with portfolio data
+npm run db:seed:local  # Initialize an empty local content database
 npm run db:studio    # Open Drizzle Studio (DB GUI)
 ```
 
@@ -158,23 +158,28 @@ optimiser rejects SVG; raster screenshots still go through `@nuxt/image`.
 
 ---
 
-## Local database (try schema changes before touching production)
+## Local database
 
-`npm run db:push` and `npm run db:seed` read `.env`, which points at **production
-Turso**. To work against a throwaway SQLite file instead:
+Keep `db:push` away from remote data during local work. Use a separate
+`.env.local` containing `TURSO_DATABASE_URL=file:.data/local.db` and a unique
+local session password. Leave cloud credentials and email keys unset.
+`db:push:local` targets the local schema. `db:seed:local` initializes empty
+content tables in one transaction. It refuses existing records. The old
+`db:seed` command fails closed. Back up any existing file before changing it.
 
-```bash
-npm run db:push:local   # apply the schema to .data/local.db
-npm run db:seed:local   # fill it with the seed content
-npm run dev:local       # run the dev server against it
-```
+Run `npm run dev:local -- --host 127.0.0.1` for loopback development.
+GitHub login is the default. Optional `LOCAL_ADMIN_LOGIN=true` only works
+in development with a direct loopback request, the exact local database
+and no database token or email key. Clear the local session and rotate the
+local session password when turning off this shortcut.
 
-`.env.local` is a copy of `.env` with the database URL swapped for
-`file:.data/local.db`; both it and `.data/` are gitignored. In dev the
-`server/middleware/dev-auth.ts` middleware signs you in automatically, so
-`/admin` works locally without the GitHub OAuth round trip.
+## Contact form
 
-To reset, delete `.data/local.db` and run the two db commands again.
+The JSON request limit is 32 KiB. Shared form checks live in `shared/contact.ts`.
+The API allows five valid submissions per IP address per ten minutes per
+process. A restart resets this counter. Use a shared platform rule if you
+need a global quota across serverless instances. Notifications are plain
+text and failures are logged separately after saving the message.
 
 ---
 

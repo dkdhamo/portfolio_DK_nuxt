@@ -3,21 +3,21 @@
     <h1 class="admin-title">Resume / CV</h1>
     <div class="admin-card">
       <p style="font-size:14px;color:#666;margin-bottom:20px;">
-        The resume PDF is already bundled in the app at <code>/assets/resume/DK_resume_new_temp.pdf</code>.
+        The resume PDF is already bundled in the app at <code>{{ bundledResume }}</code>.
         You can change the download link below to point to a Google Drive, Dropbox, or any other URL — or keep the default bundled file.
       </p>
       <div class="admin-form-group">
         <label class="admin-label">CV / Resume URL</label>
-        <input v-model="cvUrl" class="admin-input" placeholder="/assets/resume/DK_resume_new_temp.pdf" />
+        <input v-model="cvUrl" class="admin-input" :placeholder="bundledResume" />
         <p style="font-size:12px;color:#aaa;margin-top:4px;">
-          Use <code>/assets/resume/DK_resume_new_temp.pdf</code> for the bundled file, or paste any external URL.
+          Use <code>{{ bundledResume }}</code> for the bundled file, or paste an HTTP or HTTPS link.
         </p>
       </div>
       <div class="d-flex align-items-center gap-3">
         <button @click="save" :disabled="saving" class="admin-btn admin-btn-primary">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
-        <a :href="cvUrl" target="_blank" class="admin-btn admin-btn-secondary">Preview Current CV</a>
+        <a :href="resumeUrl(cvUrl)" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary">Preview Current CV</a>
         <span v-if="saved" class="admin-alert-success" style="display:inline-block;">Saved!</span>
       </div>
     </div>
@@ -25,6 +25,8 @@
 </template>
 
 <script setup lang="ts">
+import { bundledResume, resumeUrl } from '#shared/resume'
+
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Resume – Admin' })
 
@@ -34,8 +36,7 @@ const saving = ref(false)
 const saved = ref(false)
 
 watchEffect(() => {
-  const d = data.value as any
-  if (d?.info?.cvUrl) cvUrl.value = d.info.cvUrl
+  cvUrl.value = resumeUrl(data.value?.info?.cvUrl)
 })
 
 async function save() {
@@ -43,7 +44,7 @@ async function save() {
   saved.value = false
   const d = data.value as any
   try {
-    await $fetch('/api/content/personal', { method: 'PUT', body: { ...d.info, cvUrl: cvUrl.value } })
+    await $fetch('/api/content/personal', { method: 'PUT', body: { ...d.info, cvUrl: resumeUrl(cvUrl.value) } })
     saved.value = true
     refresh()
     setTimeout(() => { saved.value = false }, 3000)

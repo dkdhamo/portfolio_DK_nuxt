@@ -178,7 +178,7 @@ const { data } = await useFetch(() => `/api/admin/analytics?days=${days.value}`,
   watch: [days],
 })
 
-const series = computed(() => (data.value as any)?.series ?? [])
+const series = computed<{ day: string; views: number; visitors: number }[]>(() => (data.value as any)?.series ?? [])
 const totals = computed(() => (data.value as any)?.totals ?? { views: 0, clicks: 0, visitors: 0, avgLoadMs: null })
 const breakdowns = computed(() => (data.value as any)?.breakdowns ?? {})
 const recent = computed(() => (data.value as any)?.recent ?? [])

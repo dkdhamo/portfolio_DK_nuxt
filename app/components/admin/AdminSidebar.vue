@@ -60,7 +60,7 @@
     </ul>
     <div class="admin-sidebar-footer">
       <a :href="user?.avatar" class="admin-user-info" v-if="user">
-        <img :src="user.avatar" :alt="user.name" class="admin-avatar" />
+        <img v-if="user.avatar" :src="user.avatar" alt="" class="admin-avatar" />
         <span>{{ user.name || user.login }}</span>
       </a>
       <a href="/auth/logout" class="admin-logout">

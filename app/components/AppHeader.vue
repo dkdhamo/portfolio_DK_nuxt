@@ -1,74 +1,155 @@
 <template>
-  <header class="header" id="navbar-collapse-toggle">
-    <!-- Desktop Navigation -->
-    <nav aria-label="Main navigation" class="d-none d-lg-block">
-      <ul class="icon-menu reveal">
-        <li class="icon-box" :class="{ active: route.path === '/' }">
-          <i class="fa fa-home" aria-hidden="true"></i>
-          <NuxtLink to="/" :aria-current="route.path === '/' ? 'page' : undefined">
-            <span class="nav-label">Home</span>
-          </NuxtLink>
+  <header class="masthead site-width" @keydown.esc="closeMenu(true)" @focusout="onFocusOut">
+    <NuxtLink prefetch-on="interaction" class="wordmark" to="/" aria-label="DK home" @click="closeMenu()">DK<span>.</span></NuxtLink>
+    <nav ref="navigation" aria-label="Main navigation">
+      <button
+        ref="toggle"
+        class="menu-button"
+        type="button"
+        aria-controls="main-links"
+        :aria-expanded="open"
+        :aria-label="open ? 'Close menu' : 'Open menu'"
+        @click="open = !open"
+      >
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path :d="open ? 'M5 5L19 19M19 5L5 19' : 'M2 5H22M2 12H22M2 19H22'" />
+        </svg>
+      </button>
+      <ul id="main-links" :class="{ expanded: open }">
+        <li v-for="item in links" :key="item.to">
+          <NuxtLink
+            prefetch-on="interaction"
+            :to="item.to"
+            class="nav-item-link"
+            :class="{ current: route.path === item.to || (item.to === '/portfolio' && route.path.startsWith('/portfolio/')) }"
+            @click="closeMenu()"
+          >{{ item.label }}</NuxtLink>
         </li>
-        <li class="icon-box" :class="{ active: route.path === '/about' }">
-          <i class="fa fa-user" aria-hidden="true"></i>
-          <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined">
-            <span class="nav-label">About</span>
-          </NuxtLink>
-        </li>
-        <li class="icon-box" :class="{ active: route.path === '/portfolio' }">
-          <i class="fa fa-briefcase" aria-hidden="true"></i>
-          <NuxtLink to="/portfolio" :aria-current="route.path === '/portfolio' ? 'page' : undefined">
-            <span class="nav-label">Portfolio</span>
-          </NuxtLink>
-        </li>
-        <li class="icon-box" :class="{ active: route.path === '/contact' }">
-          <i class="fa fa-envelope-open" aria-hidden="true"></i>
-          <NuxtLink to="/contact" :aria-current="route.path === '/contact' ? 'page' : undefined">
-            <span class="nav-label">Contact</span>
-          </NuxtLink>
+        <li>
+          <a class="resume-link" :href="resumeUrl(profile?.info?.cvUrl)" target="_blank" rel="noopener" @click="closeMenu(true)">
+            Resume
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v15m-6-6 6 6 6-6M4 21h16" />
+            </svg>
+          </a>
         </li>
       </ul>
-    </nav>
-
-    <!-- Mobile Navigation -->
-    <nav role="navigation" aria-label="Mobile navigation" class="d-block d-lg-none">
-      <div id="menuToggle">
-        <input ref="menuCheckbox" type="checkbox" aria-label="Toggle navigation menu" />
-        <span aria-hidden="true"></span>
-        <span aria-hidden="true"></span>
-        <span aria-hidden="true"></span>
-        <ul class="list-unstyled" id="menu">
-          <li :class="{ active: route.path === '/' }">
-            <NuxtLink to="/" :aria-current="route.path === '/' ? 'page' : undefined">
-              <i class="fa fa-home" aria-hidden="true"></i><span>Home</span>
-            </NuxtLink>
-          </li>
-          <li :class="{ active: route.path === '/about' }">
-            <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined">
-              <i class="fa fa-user" aria-hidden="true"></i><span>About</span>
-            </NuxtLink>
-          </li>
-          <li :class="{ active: route.path === '/portfolio' }">
-            <NuxtLink to="/portfolio" :aria-current="route.path === '/portfolio' ? 'page' : undefined">
-              <i class="fa fa-folder-open" aria-hidden="true"></i><span>Portfolio</span>
-            </NuxtLink>
-          </li>
-          <li :class="{ active: route.path === '/contact' }">
-            <NuxtLink to="/contact" :aria-current="route.path === '/contact' ? 'page' : undefined">
-              <i class="fa fa-envelope-open" aria-hidden="true"></i><span>Contact</span>
-            </NuxtLink>
-          </li>
-        </ul>
-      </div>
     </nav>
   </header>
 </template>
 
 <script setup lang="ts">
-const route = useRoute()
-const menuCheckbox = ref<HTMLInputElement | null>(null)
+import { resumeUrl } from '#shared/resume'
 
-watch(() => route.path, () => {
-  if (menuCheckbox.value) menuCheckbox.value.checked = false
-})
+const links = [
+  { label: 'Home', to: '/' },
+  { label: 'About', to: '/about' },
+  { label: 'Portfolio', to: '/portfolio' },
+  { label: 'Contact', to: '/contact' },
+]
+const route = useRoute()
+const { data: profile } = await useFetch('/api/content/personal')
+const open = ref(false)
+const toggle = ref<HTMLButtonElement>()
+const navigation = ref<HTMLElement>()
+
+function closeMenu(restoreFocus = false) {
+  if (!open.value) return
+  open.value = false
+  if (restoreFocus) toggle.value?.focus()
+}
+
+function onFocusOut(event: FocusEvent) {
+  if (event.relatedTarget instanceof Node && !navigation.value?.contains(event.relatedTarget)) closeMenu()
+}
+
+function outside(event: PointerEvent) {
+  if (event.target instanceof Node && !navigation.value?.contains(event.target)) closeMenu()
+}
+
+watch(() => route.fullPath, () => closeMenu())
+onMounted(() => document.addEventListener('pointerdown', outside))
+onUnmounted(() => document.removeEventListener('pointerdown', outside))
 </script>
+
+<style scoped>
+.masthead, ul, .resume-link, .nav-item-link {
+  display: flex;
+  align-items: center;
+}
+.masthead {
+  position: relative;
+  z-index: 20;
+  justify-content: space-between;
+  min-height: clamp(78px, 7.2vw, 102px);
+}
+a { color: inherit; text-decoration: none; }
+.wordmark {
+  font-size: clamp(35px, 3.6vw, 51px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.065em;
+}
+.wordmark span, .resume-link svg { color: var(--brand); }
+ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
+.nav-item-link, .resume-link { min-height: 44px; font-size: clamp(1rem, 1.35vw, 1.125rem); }
+.nav-item-link { position: relative; width: fit-content; }
+.nav-item-link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 2px;
+  height: 2px;
+  background: var(--brand);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform .18s ease;
+}
+.nav-item-link:is(.current, :hover, :focus-visible)::after { transform: scaleX(1); }
+.resume-link {
+  justify-content: center;
+  gap: 10px;
+  padding: 0 19px;
+  border: 1.5px solid var(--brand);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background .18s ease;
+}
+.resume-link:hover { background: #ff812d1a; }
+.menu-button { display: none; }
+@media (max-width: 760px) {
+  .masthead { flex-wrap: wrap; min-height: 68px; }
+  nav { width: 100%; }
+  ul { flex-wrap: wrap; gap: 4px 20px; }
+  .resume-link { font-size: .95rem; }
+}
+@media (max-width: 760px) and (scripting: enabled) {
+  nav { width: auto; }
+  .menu-button {
+    display: grid;
+    place-items: center;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    width: 46px;
+    height: 46px;
+    margin-right: -9px;
+    cursor: pointer;
+  }
+  ul {
+    display: none;
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    background: #1a1a1a;
+    padding: 12px 22px 22px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px #0009;
+    max-height: calc(100dvh - 86px);
+    overflow-y: auto;
+  }
+  .expanded { display: block; }
+  .nav-item-link { min-height: 49px; }
+  .resume-link { margin-top: 14px; }
+}
+</style>

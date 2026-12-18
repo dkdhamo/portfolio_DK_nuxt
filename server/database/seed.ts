@@ -1,25 +1,12 @@
-import { config } from 'dotenv'
-
-// `--local` seeds the SQLite file used by `npm run dev:local`; without it the
-// seed targets whatever .env points at (production Turso).
-config({ path: process.argv.includes('--local') ? '.env.local' : '.env' })
-
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { personalInfo, highlights, skills, experience, projects } from './schema'
+import { localSeedUrl, assertEmptyContent } from './seed-guards'
 
-const client = createClient({
-  url: process.env.TURSO_DATABASE_URL!,
-  authToken: process.env.TURSO_AUTH_TOKEN,
-})
-const db = drizzle(client)
+const client = createClient({ url: localSeedUrl(process.argv.slice(2)) })
+const database = drizzle(client)
 
-// Dates here match the resumes (Codingmart from May 2024). Keep the site,
-// the CV, and LinkedIn saying the same thing — this is the first place a
-// recruiter cross-checks.
-async function seed() {
-  console.log('Seeding database...')
-
+async function insertSamples(db: Pick<typeof database, 'insert'>) {
   const info = {
     firstName: 'Dhamodhara',
     lastName: 'Kannan',
@@ -40,10 +27,8 @@ async function seed() {
   }
 
   await db.insert(personalInfo).values({ id: 1, ...info })
-    .onConflictDoUpdate({ target: personalInfo.id, set: info })
 
   // Impact metrics, not vanity counts.
-  await db.delete(highlights)
   await db.insert(highlights).values([
     { value: '40% → 85%', label: 'Test coverage on a high-traffic enterprise product, via Jest and Playwright suites', sortOrder: 1 },
     { value: '850ms → <200ms', label: 'Search response time, using Elasticsearch with Redis caching', sortOrder: 2 },
@@ -51,7 +36,6 @@ async function seed() {
     { value: '30+ components', label: 'Shared Material UI design system adopted across three client applications', sortOrder: 4 },
   ])
 
-  await db.delete(skills)
   await db.insert(skills).values([
     { name: 'C# / .NET', category: 'Backend', sortOrder: 1 },
     { name: 'ASP.NET Core', category: 'Backend', sortOrder: 2 },
@@ -90,7 +74,6 @@ async function seed() {
     { name: 'LLM APIs', category: 'AI Engineering', sortOrder: 31 },
   ])
 
-  await db.delete(experience)
   await db.insert(experience).values([
     {
       year: 'May 2025 – Present',
@@ -118,7 +101,6 @@ async function seed() {
     },
   ])
 
-  await db.delete(projects)
   await db.insert(projects).values([
     {
       slug: 'azure-devops-mcp-server',
@@ -211,12 +193,17 @@ async function seed() {
       active: true,
     },
   ])
-
-  console.log('Database seeded successfully.')
-  process.exit(0)
 }
 
-seed().catch((err) => {
-  console.error('Seed failed:', err)
-  process.exit(1)
-})
+async function seed() {
+  await database.transaction(async (tx) => {
+    await assertEmptyContent(tx)
+    await insertSamples(tx)
+  })
+  console.log('Local database initialized.')
+}
+
+seed().catch(() => {
+  console.error('Local initialization refused or failed. Check for existing content and verify the schema.')
+  process.exitCode = 1
+}).finally(() => client.close())

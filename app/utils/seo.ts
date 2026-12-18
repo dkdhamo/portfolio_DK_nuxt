@@ -39,7 +39,7 @@ type Info = Record<string, any> | null | undefined
  * rather than hardcoded, so it stays true after content edits.
  *
  * This is the part that matters for name searches — `alternateName`,
- * `sameAs`, `worksFor` and `alumniOf` are how a search engine works out that
+ * `sameAs`, and `alumniOf` are how a search engine works out that
  * "DK", "dkthecoder" and "Dhamodhara Kannan" are one person, and which one.
  */
 export function personSchema(opts: {
@@ -53,7 +53,6 @@ export function personSchema(opts: {
   const fullName =
     [info?.firstName, info?.lastName].filter(Boolean).join(' ') || 'Dhamodhara Kannan'
 
-  const currentJob = experience.find((e) => e.type === 'work')
   const education = experience.find((e) => e.type === 'education')
 
   // "TransPerfect, Chennai" → "TransPerfect"
@@ -84,9 +83,6 @@ export function personSchema(opts: {
     }
   }
 
-  if (currentJob?.company) {
-    schema.worksFor = { '@type': 'Organization', name: orgName(currentJob.company) }
-  }
   if (education?.company) {
     schema.alumniOf = { '@type': 'CollegeOrUniversity', name: orgName(education.company) }
   }
@@ -124,17 +120,17 @@ export function breadcrumbSchema(trail: { name: string; path: string }[]) {
 }
 
 /** Shared og/twitter fields so every page carries the same site identity. */
-export function socialMeta(opts: { title: string; description: string; url: string; image: string; type?: string }) {
+export function socialMeta(opts: { title: string; description: string; url: string; image: string; type?: 'profile' | 'article' | 'website' }) {
   return {
     ogTitle: opts.title,
     ogDescription: opts.description,
     ogUrl: opts.url,
     ogImage: opts.image,
     ogImageAlt: 'Dhamodhara Kannan (DK), full stack engineer',
-    ogType: opts.type || 'website',
+    ogType: opts.type ?? ('website' as const),
     ogSiteName: SITE_NAME,
     ogLocale: 'en_US',
-    twitterCard: 'summary_large_image',
+    twitterCard: 'summary_large_image' as const,
     twitterTitle: opts.title,
     twitterDescription: opts.description,
     twitterImage: opts.image,

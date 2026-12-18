@@ -9,11 +9,7 @@
           :class="toast.type"
           @click="remove(toast.id)"
         >
-          <span class="toast-icon">
-            <i v-if="toast.type === 'success'" class="fa fa-check-circle" />
-            <i v-else-if="toast.type === 'error'" class="fa fa-times-circle" />
-            <i v-else class="fa fa-info-circle" />
-          </span>
+          <span class="toast-icon" aria-hidden="true">{{ toast.type === 'success' ? '✓' : toast.type === 'error' ? '×' : 'ⓘ' }}</span>
           {{ toast.message }}
         </div>
       </TransitionGroup>

@@ -17,7 +17,13 @@
             </template>
             <template v-else>
               <div class="d-block d-sm-none mb-4">
-                <NuxtImg :src="info?.profileImageUrl || '/img/blog/edited_pp.jpg'" class="img-fluid main-img-mobile" alt="Dhamodhara Kannan (DK), full stack engineer" width="270" height="270" format="webp" quality="85" loading="lazy" />
+                <picture>
+                  <!-- Match the Bootstrap visibility breakpoint without a desktop download. -->
+                  <source media="(min-width: 576px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+                  <NuxtImg :src="photo" class="img-fluid main-img-mobile"
+                    alt="Dhamodhara Kannan (DK), full stack engineer"
+                    width="210" height="210" format="webp" quality="76" loading="eager" fetchpriority="high" />
+                </picture>
               </div>
 
               <p v-if="info?.currentRole" class="about-role open-sans-font">{{ info.currentRole }}</p>
@@ -26,24 +32,24 @@
 
               <ul class="about-meta list-unstyled open-sans-font">
                 <li v-if="info?.city">
-                  <i class="fa fa-map-marker" aria-hidden="true"></i> {{ info.city }}
+                  <AppGlyph name="map-marker" /> {{ info.city }}
                 </li>
                 <li v-if="info?.email">
-                  <i class="fa fa-envelope-open" aria-hidden="true"></i>
+                  <AppGlyph name="envelope-open" />
                   <a :href="'mailto:' + info.email">{{ info.email }}</a>
                 </li>
                 <li v-if="info?.linkedinUrl">
-                  <i class="fa fa-linkedin" aria-hidden="true"></i>
+                  <AppGlyph name="linkedin" />
                   <a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a>
                 </li>
                 <li v-if="info?.githubUrl">
-                  <i class="fa fa-github" aria-hidden="true"></i>
+                  <AppGlyph name="github" />
                   <a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a>
                 </li>
               </ul>
 
               <div class="about-actions">
-                <a :href="info?.cvUrl || '/assets/resume/DK_resume.pdf'" target="_blank" rel="noopener" class="btn btn-download">Download CV</a>
+                <a :href="resumeUrl(info?.cvUrl)" target="_blank" rel="noopener" class="btn btn-download">Download CV</a>
                 <NuxtLink to="/contact" class="about-secondary-link" data-track="cta_get_in_touch">Get in touch</NuxtLink>
               </div>
             </template>
@@ -95,12 +101,12 @@
 
           <div class="col-12 col-lg-6">
             <h3 class="resume-col-title text-uppercase open-sans-font mb-4">
-              <i class="fa fa-briefcase mr-2" aria-hidden="true"></i> Work Experience
+              <AppGlyph name="briefcase" class="mr-2" /> Work Experience
             </h3>
             <div class="resume-box">
               <ul>
                 <li v-for="exp in workList" :key="exp.id">
-                  <div class="icon"><i class="fa fa-briefcase" aria-hidden="true"></i></div>
+                  <div class="icon"><AppGlyph name="briefcase" /></div>
                   <span class="time open-sans-font text-uppercase">{{ exp.year }}</span>
                   <h4 class="poppins-font text-uppercase">{{ exp.title }}</h4>
                   <p class="open-sans-font mb-1">{{ exp.company }}</p>
@@ -112,12 +118,12 @@
 
           <div class="col-12 col-lg-6 mt-5 mt-lg-0">
             <h3 class="resume-col-title text-uppercase open-sans-font mb-4">
-              <i class="fa fa-graduation-cap mr-2" aria-hidden="true"></i> Education
+              <AppGlyph name="graduation-cap" class="mr-2" /> Education
             </h3>
             <div class="resume-box">
               <ul>
                 <li v-for="exp in eduList" :key="exp.id">
-                  <div class="icon"><i class="fa fa-graduation-cap" aria-hidden="true"></i></div>
+                  <div class="icon"><AppGlyph name="graduation-cap" /></div>
                   <span class="time open-sans-font text-uppercase">{{ exp.year }}</span>
                   <h4 class="poppins-font text-uppercase">{{ exp.title }}</h4>
                   <p class="open-sans-font mb-1">{{ exp.company }}</p>
@@ -134,6 +140,8 @@
 </template>
 
 <script setup lang="ts">
+import { resumeUrl } from '#shared/resume'
+
 const BASE = SITE_URL
 
 const [personalData, skillsFetch, experienceFetch] = await Promise.all([
@@ -143,6 +151,16 @@ const [personalData, skillsFetch, experienceFetch] = await Promise.all([
 ])
 
 const info = computed(() => (personalData.data.value as any)?.info)
+const photo = computed(() => info.value?.profileImageUrl || '/img/blog/edited_pp.jpg')
+const image = useImage()
+useHead(() => ({
+  link: [{
+    rel: 'preload', as: 'image', media: '(max-width: 575.98px)', fetchpriority: 'high',
+    imagesrcset: image.getSizes(photo.value, {
+      modifiers: { width: 210, height: 210, format: 'webp', quality: 76 },
+    }).srcset,
+  }],
+}))
 const highlightList = computed(() => (personalData.data.value as any)?.highlights || [])
 const skillsList = computed(() => (skillsFetch.data.value as any[]) || [])
 const experienceList = computed(() => (experienceFetch.data.value as any[]) || [])

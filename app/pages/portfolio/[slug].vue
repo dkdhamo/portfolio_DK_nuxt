@@ -1,108 +1,69 @@
 <template>
-  <div>
-    <section class="title-section title-section--case-study text-left text-sm-center reveal">
+  <article class="site-width study">
+    <NuxtLink class="cs-back" to="/portfolio">← All work</NuxtLink>
+    <header>
+      <strong>{{ study.context }}</strong>
       <h1>{{ project.title }}</h1>
-    </section>
-
-    <section class="main-content reveal">
-      <div class="container">
-        <NuxtLink to="/portfolio" class="cs-back open-sans-font">
-          <span aria-hidden="true">&larr;</span> All work
-        </NuxtLink>
-
-        <div class="row">
-          <!-- Case study body -->
-          <div class="col-12 col-lg-8">
-            <p v-if="project.summary" class="cs-summary open-sans-font">{{ project.summary }}</p>
-
-            <template v-if="project.problem">
-              <h2 class="cs-heading text-uppercase custom-title ft-wt-600">The problem</h2>
-              <p class="open-sans-font cs-body">{{ project.problem }}</p>
-            </template>
-
-            <template v-if="project.approach">
-              <h2 class="cs-heading text-uppercase custom-title ft-wt-600">What I built</h2>
-              <p class="open-sans-font cs-body">{{ project.approach }}</p>
-            </template>
-
-            <template v-if="project.outcome">
-              <h2 class="cs-heading text-uppercase custom-title ft-wt-600">Outcome</h2>
-              <p class="open-sans-font cs-body cs-body--outcome">{{ project.outcome }}</p>
-            </template>
-          </div>
-
-          <!-- Fact sheet -->
-          <aside class="col-12 col-lg-4 mt-4 mt-lg-0">
-            <div class="cs-facts open-sans-font">
-              <dl>
-                <div class="cs-fact">
-                  <dt>Type</dt>
-                  <dd>{{ project.projectType }}</dd>
-                </div>
-                <div v-if="project.client" class="cs-fact">
-                  <dt>Context</dt>
-                  <dd>{{ project.client }}</dd>
-                </div>
-                <div v-if="project.year" class="cs-fact">
-                  <dt>Year</dt>
-                  <dd>{{ project.year }}</dd>
-                </div>
-                <div v-if="project.tools" class="cs-fact">
-                  <dt>Stack</dt>
-                  <dd>{{ project.tools }}</dd>
-                </div>
-              </dl>
-
-              <div v-if="isLiveLink || project.repoUrl" class="cs-links">
-                <a v-if="isLiveLink" :href="project.previewUrl" target="_blank" rel="noopener" class="btn btn-download" :data-track="`live_demo:${slug}`">
-                  View live
-                </a>
-                <a v-if="project.repoUrl" :href="project.repoUrl" target="_blank" rel="noopener" class="cs-repo" :data-track="`repo:${slug}`">
-                  <i class="fa fa-github" aria-hidden="true"></i> Source code
-                </a>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        <!-- Gallery -->
-        <div v-if="gallery.length" class="cs-gallery">
-          <figure v-for="(img, i) in gallery" :key="img" class="cs-gallery__item">
-            <AppProjectImage
-              :src="img"
-              :alt="`${project.title} — screen ${i + 1}`"
-              :width="1000"
-              :height="620"
-              :quality="82"
-              :loading="i === 0 ? 'eager' : 'lazy'"
-            />
-          </figure>
-        </div>
-
-        <!-- Next project -->
-        <div v-if="nextProject" class="cs-next">
-          <span class="open-sans-font cs-next__label">Next</span>
-          <NuxtLink :to="`/portfolio/${nextProject.slug}`" class="cs-next__link poppins-font">
-            {{ nextProject.title }} <span aria-hidden="true">&rarr;</span>
-          </NuxtLink>
-        </div>
+      <p>{{ project.summary }}</p>
+    </header>
+    <div class="columns">
+      <div>
+        <section v-if="project.problem">
+          <h2>The problem</h2>
+          <p>{{ project.problem }}</p>
+        </section>
+        <section v-if="project.approach">
+          <h2>What I built</h2>
+          <p>{{ project.approach }}</p>
+        </section>
+        <section v-if="project.outcome" class="outcome">
+          <h2>Outcome</h2>
+          <p>{{ project.outcome }}</p>
+        </section>
       </div>
-    </section>
-  </div>
+      <aside aria-label="Project details">
+        <StudyFlow v-if="study.steps" :steps="study.steps" />
+        <dl>
+          <template v-if="project.tools"><dt>Tools</dt><dd>{{ project.tools }}</dd></template>
+          <template v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></template>
+        </dl>
+        <a v-if="isLiveLink && project.previewUrl" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live ↗</a>
+        <a v-if="project.repoUrl && /^https?:\/\//.test(project.repoUrl)" :href="project.repoUrl" target="_blank" rel="noopener" :data-track="'repo:' + slug">Source code ↗</a>
+      </aside>
+    </div>
+    <div v-if="gallery.length" class="gallery">
+      <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
+        :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
+    </div>
+    <footer v-if="nextProject">
+      <span>Next project</span>
+      <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">{{ nextProject.title }} →</NuxtLink>
+    </footer>
+  </article>
 </template>
 
 <script setup lang="ts">
+import { studyInfo } from '~/utils/studyInfo'
+
 const BASE = SITE_URL
+definePageMeta({ key: route => route.path })
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
 const { data, error } = await useFetch(() => `/api/projects/${slug.value}`)
 
 if (error.value || !data.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Project not found', fatal: true })
+  const status = error.value?.statusCode ?? error.value?.status
+  const statusCode = status === 404 ? 404 : status && status >= 500 && status <= 599 ? status : 503
+  throw createError({
+    statusCode,
+    statusMessage: statusCode === 404 ? 'Project not found' : 'Project temporarily unavailable',
+    fatal: true,
+  })
 }
 
-const project = computed(() => data.value as any)
+const project = computed(() => data.value!)
+const study = computed(() => studyInfo(project.value.slug, project.value.projectType))
 
 // Only treat previewUrl as a live demo when it points at a site, not an image file.
 const isLiveLink = computed(() => {
@@ -113,7 +74,7 @@ const isLiveLink = computed(() => {
 const gallery = computed((): string[] => {
   try {
     const parsed = JSON.parse(project.value?.images ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter(Boolean) : []
+    return Array.isArray(parsed) ? parsed.filter((url): url is string => typeof url === 'string' && /^(?:https?:\/\/|\/(?!\/))/.test(url)) : []
   } catch {
     return []
   }
@@ -125,8 +86,8 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = project.value?.thumbnailUrl || '/img/blog/edited_pp.jpg'
-  return img.startsWith('http') ? img : `${BASE}${img}`
+  const img = (!study.value.steps && project.value?.thumbnailUrl) || '/img/blog/edited_pp.jpg'
+  return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
 // Title reads "<Project> — <Type> Case Study by Dhamodhara Kannan (DK)":
@@ -201,3 +162,30 @@ useHead({
   ],
 })
 </script>
+
+<style scoped>
+.study { padding-block: 32px 60px; overflow-wrap: anywhere; }
+.cs-back, aside a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-size: .98rem; text-transform: none; letter-spacing: 0; }
+header { padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
+strong, dt { color: var(--brand); font-weight: 600; }
+h1 { font-size: clamp(2rem, 4.1vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; margin: 10px 0 16px; }
+p, dd { font: 1.06rem/1.7 'Open Sans', sans-serif; color: #dfdedc; max-width: 68ch; }
+header p { font-size: 1.18rem; }
+.columns { display: grid; grid-template-columns: 1.6fr minmax(340px, 1fr); gap: 6%; padding-block: 40px; align-items: start; }
+section + section { margin-top: 32px; }
+h2 { font-size: 1.45rem; font-weight: 600; letter-spacing: -.025em; }
+.outcome { border-left: 3px solid var(--brand); padding-left: 20px; }
+aside { background: #1b1b1b; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+dl { padding: 24px; margin: 0; }
+dd { margin: 6px 0 16px; }
+dd:last-child { margin: 6px 0 0; }
+aside a { margin: 0 24px 16px; }
+.gallery, footer { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
+.gallery img { width: calc(50% - 10px); height: auto; object-fit: contain; }
+footer { border-top: 1px solid var(--rule); padding-top: 30px; align-items: center; justify-content: space-between; }
+footer a { color: var(--brand); }
+@media(max-width: 850px) {
+  .columns { grid-template-columns: 100%; gap: 24px; }
+  .gallery img { width: 100%; }
+}
+</style>

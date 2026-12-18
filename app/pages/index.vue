@@ -1,97 +1,57 @@
 <template>
-  <section class="container-fluid main-container container-home p-0">
-    <div class="home-mesh"></div>
-    <div class="color-block d-none d-lg-block"></div>
-    <div class="row home-details-container align-items-center">
-      <div class="col-lg-4 bg position-fixed d-none d-lg-block" :style="{ backgroundImage: `url(${bgImageUrl})` }"></div>
-      <div class="col-12 col-lg-8 offset-lg-4 home-details text-left text-sm-center text-lg-left reveal">
-        <div>
-          <NuxtImg
-            :src="info?.profileImageUrl || '/img/blog/edited_pp.jpg'"
-            class="img-fluid main-img-mobile d-sm-block d-lg-none"
-            alt="Dhamodhara Kannan (DK), full stack engineer"
-            fetchpriority="high"
-            loading="eager"
-            width="400"
-            height="400"
-            format="webp"
-            quality="85"
-          />
-          <h6 class="text-uppercase open-sans-font mb-0 d-block d-sm-none d-lg-block">hi there !</h6>
-          <h1 class="text-uppercase poppins-font">
-            <span>I'm</span> {{ info?.firstName ? info.firstName.split(' ')[0] : 'DK' }}
-            <span class="hero-alias">(DK)</span>
-          </h1>
-          <div class="typewriter-line open-sans-font">
-            <span>{{ twDisplay }}</span><span class="typewriter-cursor"></span>
-          </div>
-          <p class="open-sans-font mt-2">{{ heroTagline }}</p>
-
-          <div class="home-social">
-            <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn" data-track="social:linkedin">
-              <i class="fa fa-linkedin"></i>
-            </a>
-            <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener" aria-label="GitHub" data-track="social:github">
-              <i class="fa fa-github"></i>
-            </a>
-          </div>
-
-          <NuxtLink to="/about" class="btn btn-about mt-3" data-track="cta_more_about_me">more about me</NuxtLink>
+  <div class="landing site-width">
+    <section class="intro" aria-labelledby="intro-name">
+      <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
+      <div class="copy">
+        <p class="role">{{ role }}</p>
+        <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
+        <p class="tagline">{{ tagline }}</p>
+        <div class="actions">
+          <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
+            Explore My Work
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M2 12h19m-8-8 8 8-8 8" />
+            </svg>
+          </NuxtLink>
+          <NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">Get in Touch</NuxtLink>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <HomeImpact />
+    <HomeAppliedAI />
+    <HomeBackground :entries="experienceFetch.data.value ?? []" />
+
+    <section class="connect" aria-label="More about DK">
+      <NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">More about me <span aria-hidden="true">→</span></NuxtLink>
+      <div>
+        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn</a>
+        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub</a>
+        <NuxtLink prefetch-on="interaction" to="/contact">Contact</NuxtLink>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
-const BASE = SITE_URL
+import { homepageIntro } from '#shared/intro'
 
+const BASE = SITE_URL
 const [{ data }, skillsFetch, experienceFetch] = await Promise.all([
   useFetch('/api/content/personal'),
   useFetch('/api/content/skills'),
   useFetch('/api/content/experience'),
 ])
-const info = computed(() => (data.value as any)?.info)
-const skillsList = computed(() => (skillsFetch.data.value as any[]) || [])
-const experienceList = computed(() => (experienceFetch.data.value as any[]) || [])
-
-// The desktop hero panel (.bg, ~col-lg-4 wide) was a plain CSS
-// background-image pointed straight at the raw source file — 900KB at
-// 2252x2252 for what renders as an ~500px-wide panel, bypassing image
-// optimization entirely and landing as the page's LCP element. Route it
-// through the same optimizer NuxtImg already uses for the mobile photo.
-const $img = useImage()
-const bgImageUrl = computed(() => {
-  const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
-  return $img(src, { width: 900, quality: 80, format: 'webp' })
-})
-
-const ogImage = computed(() => {
-  const img = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
-  return img.startsWith('http') ? img : `${BASE}${img}`
-})
-
-const fullName = computed(() => {
-  const parts = [info.value?.firstName, info.value?.lastName].filter(Boolean)
-  return parts.length ? parts.join(' ') : 'Dhamodhara Kannan'
-})
-
-const heroTagline = computed(() => {
-  const bio = info.value?.bio || ''
-  if (!bio) return "I'm a full-stack developer focused on crafting clean & user‑friendly experiences."
-  const firstSentence = bio.match(/^.*?[.!?](?=\s|$)/)?.[0]
-  return firstSentence || bio.slice(0, 140)
-})
-
-const seoTitle = computed(
-  () => `${fullName.value} (DK) — Full Stack Engineer | .NET, Node & React`,
-)
-const seoDescription = computed(() =>
-  metaDescription(
-    info.value?.bio ||
-      'Dhamodhara Kannan (DK) is a full-stack software engineer in Chennai, India, building products across .NET, Node.js, React and TypeScript.',
-  ),
-)
+const info = computed(() => data.value?.info)
+const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')
+const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
+const fullName = computed(() => [firstName.value, lastName.value].join(' '))
+const intro = computed(() => homepageIntro(info.value))
+const role = computed(() => intro.value.role)
+const tagline = computed(() => intro.value.tagline)
+const ogImage = computed(() => absoluteUrl(info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'))
+const seoTitle = computed(() => `${fullName.value} (DK) — ${role.value}`)
+const seoDescription = computed(() => metaDescription(`${fullName.value} (DK) — ${role.value}. ${tagline.value}`))
 
 useSeoMeta({
   title: seoTitle,
@@ -109,11 +69,6 @@ useHead({
   bodyAttrs: { class: 'home' },
   link: [
     { rel: 'canonical', href: `${BASE}/` },
-    // CSS background-images are only discovered once styles are computed,
-    // well after the HTML preload scanner has already run — preload it
-    // explicitly so the desktop LCP image starts fetching immediately.
-    // Scoped to the same breakpoint that shows the .bg panel (d-lg-block).
-    { rel: 'preload', as: 'image', href: bgImageUrl.value, media: '(min-width: 992px)' },
   ],
   script: [
     {
@@ -121,9 +76,9 @@ useHead({
       innerHTML: computed(() =>
         JSON.stringify(
           personSchema({
-            info: info.value,
-            skills: skillsList.value,
-            experience: experienceList.value,
+            info: { ...info.value, title: role.value, firstName: firstName.value, lastName: lastName.value },
+            skills: skillsFetch.data.value ?? [],
+            experience: experienceFetch.data.value ?? [],
             image: ogImage.value,
           }),
         ),
@@ -136,11 +91,95 @@ useHead({
   ],
 })
 
-const phrases = computed<string[]>(() => {
-  const title: string = info.value?.title || ''
-  if (!title) return ['Full Stack Developer']
-  return title.includes(',') ? title.split(',').map((s: string) => s.trim()) : [title]
-})
-
-const { display: twDisplay } = useTypewriter(phrases)
 </script>
+
+<style scoped>
+.intro {
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  align-items: center;
+  gap: 4%;
+  padding-block: clamp(14px, 2.5vw, 48px) clamp(18px, 2vw, 32px);
+}
+.copy { padding-bottom: 3%; }
+.role {
+  color: var(--brand);
+  font-weight: 600;
+  letter-spacing: -.038em;
+  font-size: clamp(1.08rem, 2.1vw, 1.95rem);
+  margin: 0 0 .48em;
+}
+h1 {
+  color: var(--paper);
+  font-size: clamp(2.7rem, 5.85vw, 5.14rem);
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1.05;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+h1 span, .connect span { color: var(--brand); }
+.tagline {
+  font-size: clamp(1.05rem, 1.72vw, 1.55rem);
+  line-height: 1.44;
+  color: #e3e1de;
+  margin: 1em 0 1.6em;
+  font-weight: 400;
+  letter-spacing: -.017em;
+  max-width: 39ch;
+  text-wrap: pretty;
+}
+.actions, .connect, .connect div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.5vw, 24px);
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  font-weight: 600;
+  font-size: clamp(1rem, 1.53vw, 1.35rem);
+  min-height: 52px;
+  gap: .6em;
+  line-height: 1.3;
+  padding: .82em 1.35em;
+  border: 1.5px solid #a6a5a3;
+  border-radius: 9px;
+  transition: background .18s ease, border-color .18s ease;
+  text-decoration: none;
+}
+.actions .primary {
+  color: #101010;
+  border-color: var(--brand);
+  background: var(--brand);
+}
+.actions a:hover { border-color: var(--brand); }
+.actions .primary:hover { background: #ff9d59; border-color: #ff9d59; }
+.actions svg { transition: transform .18s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .actions .primary:is(:hover,:focus-visible) svg { transform: translateX(3px); }
+}
+.connect { justify-content: space-between; padding-block: clamp(32px, 4vw, 60px); }
+.connect a { color: var(--paper); padding-block: 10px; font-size: 1rem; }
+.connect > a { font-size: clamp(1.3rem, 2.3vw, 2rem); font-weight: 600; letter-spacing: -.04em; }
+.connect a:hover { color: var(--brand); }
+@media (min-width: 761px) and (max-width: 940px) {
+  .intro { grid-template-columns: 40% minmax(0,1fr); padding-block: 40px; }
+  .actions a { padding-inline: .8em; }
+}
+@media (max-width: 760px) {
+  .intro { grid-template-columns: 1fr; gap: 24px; padding-block: 10px 40px; }
+  .copy { padding: 0; }
+  h1 { font-size: clamp(2.15rem, 10.2vw, 4.25rem); }
+  .role { font-size: clamp(1rem, 4.65vw, 1.45rem); }
+  .tagline { margin-bottom: 1.25em; }
+  .connect { gap: 0 20px; }
+  .connect div { gap: 20px; }
+}
+@media (max-width: 490px) {
+  .actions a { width: 100%; }
+}
+</style>

@@ -1,6 +1,8 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   future: { compatibilityVersion: 4 },
+  // Cache component styles as compressed assets across page visits.
+  features: { inlineStyles: false },
 
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {
@@ -35,9 +37,10 @@ export default defineNuxtConfig({
 
   // @nuxt/fonts: auto-detects Poppins + Open Sans from style.css, serves them locally
   fonts: {
-    defaults: {
-      preload: true,  // inject <link rel="preload"> for font files
-    },
+    defaults: { preload: false },
+    families: [
+      { name: 'Poppins', weights: [400, 600, 800], styles: ['normal'] },
+    ],
   },
 
   // @nuxt/image: quality + formats; Vercel provider auto-selected via nitro preset
@@ -67,7 +70,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#fa5b0f' },
+        { name: 'theme-color', content: '#111111' },
       ],
     },
   },
@@ -103,6 +106,7 @@ export default defineNuxtConfig({
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },
       // Every hit is a distinct write — a cached response would silently
       // swallow events.
+      '/api/contact': { headers: { 'cache-control': 'no-store' } },
       '/api/track': { headers: { 'cache-control': 'no-store' } },
 
       // Public pages: ISR on Vercel. Every request currently re-queries Turso
