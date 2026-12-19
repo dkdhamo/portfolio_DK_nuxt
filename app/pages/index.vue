@@ -143,7 +143,7 @@ h1 span, .connect span { color: var(--brand); }
   padding: 0;
   margin: 0 0 24px;
 }
-.tools a { color: var(--brand); padding-block: 6px; }
+.tools a { text-decoration: underline; text-underline-offset: 4px; color: var(--brand); padding-block: 6px; }
 .tools a:hover { text-decoration: underline; }
 .actions, .connect, .connect div {
   display: flex;

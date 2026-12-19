@@ -269,6 +269,8 @@ The public layout owns the content measure, focus styles, reduced motion rules a
 
 - The header exposes the resume directly on narrow screens. Keep the same URL resolver on About.
 - Project category filters travel to a case study as a query parameter. Canonical URLs stay on the original project paths.
-- HomeAppliedAI uses native radio buttons and CSS perspective. The example is illustrative. It does not query a model or an employer service. Keep the descriptions in HTML so they remain available without scripting or 3D support.
+- HomeAppliedAI keeps the illustrative example and native steps in server-rendered HTML. RetrievalInstrument starts with an SVG. It imports the WebGL 2 renderer from app/utils/instrument.ts only when the canvas enters view. No model service or employer system receives these questions.
+- The encoder, index and answer drum share one vertex buffer and shader pair. The mesh uses 48, 72 or 96 angular segments. Check the canvas data-quality attribute for the chosen profile. The low profile skips multisampling and grain, caps density at 1 and schedules draws at about 30 Hz during interaction. Balanced and high cap density at 1.5 and 2.
+- Check all three steps, horizontal drag, native vertical scrolling, keyboard rotation, Expand and Reset. In reduced motion the camera should settle immediately. Disable WebGL to verify the illustration and explanation remain usable. After navigation away, the observer, frame request, program and buffer should be released.
 - Test keyboard navigation, touch, reduced motion and the no-script fallback. Check 320px, 768px and 1440px at normal zoom as well as enlarged text. Use a local fixture with outgoing email disabled. Keep browser captures and local reports outside the build and repository.
 - No new runtime packages are required. With the documented local environment, run `node --import tsx --test tests/phase7.test.ts tests/intro.test.ts` and `npm run build` before review.
