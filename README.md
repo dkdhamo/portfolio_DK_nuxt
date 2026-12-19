@@ -282,3 +282,13 @@ Run `npm ci` and `npm test` with Node 24. The database tests use temporary or in
 For browser checks, start the local preview with the sample MCP and RAG projects, email disabled and a local database. Install Chromium with `npx playwright-core install chromium` or set `CHROME_PATH` to an installed Chrome executable. Run `npm run test:browser`. The default preview is http://127.0.0.1:3011. Set `PORTFOLIO_URL` for another local port.
 
 The suite blocks external requests, skips analytics and checks keyboard search, WebGL controls, server-rendered metadata, script-free navigation and the build example. The retrieval example ranks three fixed passages in the browser using binary word vectors. It quotes the best match or reports no matching passage.
+
+## Homepage publishing
+
+Apply `migrations/homepage.sql` to the intended SQLite database before using the editor. It adds one empty table and leaves existing data unchanged. The public page uses the bundled copy until the first publish. The editor at `/admin/home` requires the configured GitHub owner. The local production preview does not enable automatic admin sign-in.
+
+The editor supports three featured technologies, three impact stories, two AI projects, four expertise groups, three search passages and three illustrative build responses. These counts match the layout and 3D controls. Sections can be hidden or reordered. Hiding content is a presentation setting. The public API still returns the published content, so keep all entries public-safe.
+
+Each publish appends a revision and checks the previously loaded revision number. The editor lists the latest ten. Loading one replaces the editor draft. Publish again to make that version current. An older open tab must reload after a conflicting publish. Copy unsaved edits before reloading. The preview shows the text and order. Public page caches may take a minute to reflect edits.
+
+The browser tests expect a signed-out local preview. Contact form success is simulated in the browser to avoid sending email or inserting messages.

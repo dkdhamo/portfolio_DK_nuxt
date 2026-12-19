@@ -1,0 +1,130 @@
+export const defaults = {
+  "sections": [
+    "Impact",
+    "Applied AI",
+    "Background"
+  ],
+  "hidden": [] as string[],
+  "technologies": [
+    "ASP.NET Core",
+    "Elasticsearch",
+    "React"
+  ],
+  "impact": [
+    {
+      "area": "Event processing",
+      "title": "Improved recovery for event workers",
+      "detail": "I led a migration that gave background workers more control over how they pause, resume and recover from interruptions."
+    },
+    {
+      "area": "Diagnostics",
+      "title": "Connected logs and tests in one AI tool",
+      "detail": "I built a read-only assistant that brings together test results, logs and metrics to help explain performance regressions."
+    },
+    {
+      "area": "Search",
+      "title": "Enabled larger Elasticsearch queries",
+      "detail": "I fixed an Elasticsearch query limit so people could search large groups of values in one production request."
+    }
+  ],
+  "stories": [
+    {
+      "context": "Professional work",
+      "title": "Azure DevOps assistant",
+      "description": "I built a Model Context Protocol (MCP) server in TypeScript so developers can ask an assistant about a build without leaving their workflow.",
+      "to": "/portfolio/azure-devops-mcp-server",
+      "link": "Explore the Azure DevOps integration"
+    },
+    {
+      "context": "Academic project",
+      "title": "Document search with RAG",
+      "description": "I used retrieval-augmented generation (RAG) to answer questions from technical documents. Pinecone finds relevant passages and a React interface streams the answer.",
+      "to": "/portfolio/rag-knowledge-assistant",
+      "link": "Explore the knowledge assistant"
+    }
+  ],
+  "expertise": [
+    {
+      "name": "Backend & search",
+      "stack": "C#, ASP.NET Core, Elasticsearch, Redis",
+      "link": "Search in production",
+      "to": "role:Software Engineer"
+    },
+    {
+      "name": "Applied AI",
+      "stack": "Node.js, TypeScript, Model Context Protocol",
+      "link": "Azure DevOps MCP server",
+      "to": "/portfolio/azure-devops-mcp-server"
+    },
+    {
+      "name": "Full-stack development",
+      "stack": "React, Material UI, .NET, SQL Server",
+      "link": "Shared UI components",
+      "to": "role:Full Stack Engineer"
+    },
+    {
+      "name": "Retrieval & semantic search",
+      "stack": "Embeddings, Pinecone, React, TypeScript",
+      "link": "Academic RAG assistant",
+      "to": "/portfolio/rag-knowledge-assistant"
+    }
+  ],
+  "passages": [
+    {
+      "title": "Rollback",
+      "question": "How do I undo a release?",
+      "text": "To undo a release, redeploy the last stable version."
+    },
+    {
+      "title": "Build status",
+      "question": "Where can I check a build?",
+      "text": "Check the build status in the pipeline run summary."
+    },
+    {
+      "title": "Test failures",
+      "question": "Why did a test fail?",
+      "text": "When a test fails, compare its expected and actual results in the test log."
+    }
+  ],
+  "builds": [
+    {
+      "state": "In progress",
+      "answer": "Build 42 is still running. There’s no result yet."
+    },
+    {
+      "state": "Completed · Failed",
+      "answer": "Build 42 failed. The status alone doesn’t identify the cause."
+    },
+    {
+      "state": "Completed · Succeeded",
+      "answer": "Build 42 passed. This confirms the build succeeded, but doesn’t confirm deployment."
+    }
+  ]
+}
+
+export type Homepage = typeof defaults
+export const collections = ['impact', 'stories', 'expertise', 'passages', 'builds'] as const
+
+export function validHome(value: unknown): value is Homepage {
+  if (!value || typeof value !== 'object') return false
+  const data = value as Homepage
+  const validText = (v: unknown, limit: number) =>
+    typeof v === 'string' && v.trim().length > 0 && v.length <= limit
+  const sections = (items: unknown): items is string[] =>
+    Array.isArray(items) && new Set(items).size === items.length &&
+    items.every(item => defaults.sections.includes(item))
+  if (!sections(data.sections) || data.sections.length !== defaults.sections.length ||
+      !sections(data.hidden) || !Array.isArray(data.technologies) ||
+      data.technologies.length !== 3 || !data.technologies.every(v => validText(v, 28))) return false
+  if (Object.keys(data).some(key => !Object.hasOwn(defaults, key))) return false
+  return collections.every(key => {
+    const rows: Record<string, string>[] = data[key]
+    const fields = Object.keys(defaults[key][0]!)
+    return Array.isArray(rows) && rows.length === defaults[key].length && rows.every(row =>
+      row && typeof row === 'object' && Object.keys(row).length === fields.length &&
+      fields.every(field => validText(row[field], ['detail','description','answer','text'].includes(field) ? 450 : 120)) &&
+      (!row.to || /^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to) ||
+        (key === 'expertise' && /^role:[^<>]+$/.test(row.to)))
+    )
+  })
+}

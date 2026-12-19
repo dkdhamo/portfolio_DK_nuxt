@@ -3,7 +3,7 @@
     <section aria-labelledby="expertise">
       <h2 id="expertise">Technical Expertise</h2>
       <ul>
-        <li v-for="area in areas" :key="area.name">
+        <li v-for="(area, i) in areas" :key="i">
           <h3>{{ area.name }}</h3>
           <p>{{ area.stack }}</p>
           <NuxtLink prefetch-on="interaction" :to="area.to" :external="area.to.startsWith('#')">{{ area.link }} <span aria-hidden="true">→</span></NuxtLink>
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Homepage } from '#shared/home'
 type Entry = {
   id: number
   year: string
@@ -33,17 +34,14 @@ type Entry = {
   company: string
   type: string
 }
-const props = defineProps<{ entries: Entry[] }>()
+const props = defineProps<{ entries: Entry[]; expertise: Homepage['expertise'] }>()
 const roleLink = (title: string) => {
   const entry = props.entries.find(e => e.type === 'work' && e.title === title)
   return entry ? '#experience-' + entry.id : '/about'
 }
-const areas = computed(() => [
-  { name: 'Backend & search', stack: 'C#, ASP.NET Core, Elasticsearch, Redis', link: 'Search in production', to: roleLink('Software Engineer') },
-  { name: 'Applied AI', stack: 'Node.js, TypeScript, Model Context Protocol', link: 'Azure DevOps MCP server', to: '/portfolio/azure-devops-mcp-server' },
-  { name: 'Full-stack development', stack: 'React, Material UI, .NET, SQL Server', link: 'Shared UI components', to: roleLink('Full Stack Engineer') },
-  { name: 'Retrieval & semantic search', stack: 'Embeddings, Pinecone, React, TypeScript', link: 'Academic RAG assistant', to: '/portfolio/rag-knowledge-assistant' },
-])
+const areas = computed(() => props.expertise.map(item => ({
+  ...item, to: item.to.startsWith('role:') ? roleLink(item.to.slice(5)) : item.to,
+})))
 </script>
 
 <style scoped>

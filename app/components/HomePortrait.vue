@@ -1,5 +1,5 @@
 <template>
-  <div class="portrait" :class="{ silhouette: useCutout }">
+  <div class="portrait" @pointermove="tilt" @pointerleave="reset" :class="{ silhouette: useCutout }">
     <svg class="scale" viewBox="0 0 400 400" aria-hidden="true">
       <circle cx="200" cy="200" r="182" fill="none" stroke="#c2d4c9" stroke-width="7" stroke-dasharray="1 9" />
       <g class="needle">
@@ -46,6 +46,18 @@
 
 <script setup lang="ts">
 const props = defineProps<{ src?: string | null; name: string }>()
+function tilt(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = event.currentTarget as HTMLElement
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--dx', ((event.clientX - rect.left) / rect.width - .5) * 18 + 'px')
+  el.style.setProperty('--dy', ((event.clientY - rect.top) / rect.height - .5) * 14 + 'px')
+}
+function reset(event: PointerEvent) {
+  const el = event.currentTarget as HTMLElement
+  el.style.removeProperty('--dx')
+  el.style.removeProperty('--dy')
+}
 const quality = 76
 const portraitSizes = '210px sm:280px md:41vw xl:580px'
 const original = '/img/blog/edited_pp.jpg'
@@ -87,7 +99,7 @@ useHead(() => {
   transition: transform .5s cubic-bezier(.2,.75,.3,1);
 }
 .frame { position: absolute; inset: 10% 8% 6%; overflow: hidden; border-radius: 50%; }
-.portrait-image { filter: grayscale(1); width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait-image { width: 100%; height: 100%; object-fit: cover; display: block; }
 .silhouette .portrait-image { clip-path: url(#dk-photo); }
 .silhouette .frame {
   inset: 0;
@@ -98,6 +110,10 @@ useHead(() => {
   .silhouette { mask-image: linear-gradient(#000 78%, transparent 99%); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .scale, .portrait::before, .frame { transition: translate .22s ease-out; }
+  .scale { translate: var(--dx,0px) var(--dy,0px); }
+  .portrait::before { translate: calc(var(--dx,0px) * .55) calc(var(--dy,0px) * .55); }
+  .frame { translate: calc(var(--dx,0px) * -.35) calc(var(--dy,0px) * -.35); }
   .portrait:hover::after { transform: translate(6%, -4%); }
 }
 @media (max-width: 760px) {

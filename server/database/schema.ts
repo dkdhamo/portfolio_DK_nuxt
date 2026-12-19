@@ -144,3 +144,10 @@ export const contactSubmissions = sqliteTable('contact_submissions', {
   isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 })
+
+export const homepageVersions = sqliteTable('homepage_versions', {
+  revision: integer('revision').primaryKey(),
+  content: text('content', { mode: 'json' }).$type<import('../../shared/home').Homepage>().notNull(),
+  author: text('author').notNull(),
+  published: integer('published').notNull(),
+})

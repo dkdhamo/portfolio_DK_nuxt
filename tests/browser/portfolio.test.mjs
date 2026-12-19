@@ -123,3 +123,37 @@ test('search works locally without WebGL and clears a previous match', async t =
   assert.ok(!requests.some(request => request.includes('unrelatedcanary')))
   await checkWidth(page)
 })
+
+for (const width of [390, 820]) {
+  test('bottom navigation and contact field states at ' + width, async t => {
+    const page = await visit(t, '/', width, { hasTouch: true })
+    const nav = page.getByRole('navigation', { name: 'Main navigation' })
+    assert.equal(await nav.getByRole('link').count(), 4)
+    assert.equal(await nav.evaluate(n => getComputedStyle(n).position), 'fixed')
+    await nav.getByRole('link', { name: 'Contact' }).tap()
+    await page.locator('.contactform').waitFor()
+    await nav.locator('.current[href="/contact"]').waitFor()
+    await page.getByRole('button', { name: 'Send Message' }).click()
+    const name = page.locator('#contact-name')
+    assert.equal(await name.getAttribute('aria-invalid'), 'true')
+    assert.equal(await name.evaluate(n => document.activeElement === n), true)
+    assert.equal(await nav.isVisible(), false)
+    await name.fill('Test visitor')
+    await page.locator('#contact-email').fill('visitor@example.invalid')
+    await page.locator('#contact-message').fill('A local preview message for the contact form.')
+    await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
+    await page.getByRole('button', { name: 'Send Message' }).tap()
+    await page.locator('button.sent').waitFor()
+    assert.equal(await name.inputValue(), '')
+    await checkWidth(page)
+  })
+}
+
+test('private revision history requires authentication', async t => {
+  const page = await visit(t, '/', 1024)
+  assert.equal(await page.evaluate(async () => (await fetch('/api/admin/home')).status), 401)
+  assert.equal(await page.evaluate(async () => {
+    const value = await (await fetch('/api/content/home')).json()
+    return 'author' in value || 'revision' in value
+  }), false)
+})

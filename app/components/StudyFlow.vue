@@ -1,5 +1,5 @@
 <template>
-  <ol class="flow" :data-source="steps[0]" aria-label="Simplified workflow">
+  <ol class="flow" @pointermove="orbit" @pointerleave="clearOrbit" :data-source="steps[0]" aria-label="Simplified workflow">
     <li v-for="step in steps" :key="step">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path :d="icons[step]" />
@@ -11,6 +11,18 @@
 
 <script setup lang="ts">
 defineProps<{ steps: string[] }>()
+function orbit(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = e.currentTarget as HTMLElement
+  const bounds = el.getBoundingClientRect()
+  el.style.setProperty('--turn', ((e.clientX - bounds.left) / bounds.width - .5) * 30 + 'deg')
+  el.style.setProperty('--lift', (.5 - (e.clientY - bounds.top) / bounds.height) * 26 + 'deg')
+}
+function clearOrbit(e: PointerEvent) {
+  const el = e.currentTarget as HTMLElement
+  el.style.removeProperty('--turn')
+  el.style.removeProperty('--lift')
+}
 const icons: Record<string, string> = {
   Assistant: 'M3 4h18v13H9l-5 4v-4H3z M8 10h.1m4 0h.1m4 0h.1',
   'MCP server': 'M3 4h18v6H3z M3 14h18v6H3z M7 7h1m-1 10h1',
@@ -59,6 +71,9 @@ li + li::after { content: ''; position: absolute; top: 25px; right: calc(50% + 3
 .flow[data-source="React"] svg { border-radius: 3px; border-top-width: 6px; background: #27272d; }
 .flow[data-source="React"] li::before { background: transparent; border-top: 1px dashed var(--brand); }
 @media (prefers-reduced-motion: no-preference) {
+  .flow { perspective: 550px; }
+  .flow li { transform-style: preserve-3d; transform: rotateX(var(--lift,0deg)) rotateY(var(--turn,0deg)); transition: transform .22s ease-out; }
+  .flow li svg { translate: 0 0 18px; }
   .flow:hover li + li::before { animation: transmit .58s var(--motion); }
   .flow:hover li:last-child::before { animation-delay: .12s; }
   @keyframes transmit { from { clip-path: inset(0 95% 0 0); } to { clip-path: inset(0); } }

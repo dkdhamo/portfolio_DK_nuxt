@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (getRequestHeader(event, 'forwarded') || getRequestHeader(event, 'x-forwarded-for')) return
   if (getRequestHeader(event, 'sec-fetch-site') === 'cross-site') return
 
+  event.context.localAdminAllowed = true
   const session = await getUserSession(event)
   if (!session.user) {
     await setUserSession(event, {

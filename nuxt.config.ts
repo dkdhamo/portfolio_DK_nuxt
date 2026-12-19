@@ -15,7 +15,7 @@ export default defineNuxtConfig({
     'nuxt-auth-utils',
     '@nuxt/fonts',
     '@nuxt/image',
-    '@vercel/speed-insights',
+    ...(process.env.VERCEL ? ['@vercel/speed-insights'] : []),
     '@nuxtjs/sitemap',
   ],
 

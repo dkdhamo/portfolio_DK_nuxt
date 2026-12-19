@@ -2,7 +2,7 @@ import { useDb } from '../../database/client'
 import { experience } from '../../database/schema'
 
 export default defineEventHandler(async (event) => {
-  await requireUserSession(event)
+  await requireAdmin(event)
   const body = await readBody(event)
   const db = useDb()
   const result = await db.insert(experience).values({

@@ -4,7 +4,7 @@ import { slugify } from '../../../utils/slugify'
 import { eq } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
-  await requireUserSession(event)
+  await requireAdmin(event)
   const id = parseInt(getRouterParam(event, 'id')!)
   const body = await readBody(event)
   const db = useDb()

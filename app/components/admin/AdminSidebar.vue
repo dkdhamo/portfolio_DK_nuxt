@@ -1,6 +1,6 @@
 <template>
   <button
-    class="admin-menu-toggle"
+    ref="trigger" class="admin-menu-toggle"
     type="button"
     :aria-expanded="open"
     aria-controls="admin-sidebar"
@@ -12,9 +12,9 @@
 
   <div v-if="open" class="admin-sidebar-backdrop" @click="open = false"></div>
 
-  <nav id="admin-sidebar" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
+  <nav id="admin-sidebar" aria-label="Admin sections" @keydown.esc="dismiss" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
     <div class="admin-sidebar-brand">
-      <span>DK Admin</span>
+      <span>DK / Studio</span>
     </div>
     <ul class="admin-nav list-unstyled">
       <li>
@@ -25,6 +25,11 @@
       <li>
         <NuxtLink to="/admin/analytics" active-class="active">
           <i class="fa fa-bar-chart"></i> Analytics
+        </NuxtLink>
+      </li>
+      <li>
+        <NuxtLink to="/admin/home" active-class="active">
+          <i class="fa fa-home" aria-hidden="true"></i> Homepage
         </NuxtLink>
       </li>
       <li>
@@ -73,7 +78,13 @@
 <script setup lang="ts">
 const { user } = useUserSession()
 
+const trigger = ref<HTMLButtonElement>()
 const open = ref(false)
+function dismiss() {
+  if (!open.value) return
+  open.value = false
+  trigger.value?.focus()
+}
 const route = useRoute()
 watch(() => route.path, () => { open.value = false })
 </script>
@@ -83,8 +94,8 @@ watch(() => route.path, () => { open.value = false })
   position: fixed;
   top: 0; left: 0;
   width: 240px;
-  height: 100vh;
-  background: #1a1a2e;
+  height: 100vh; height: 100dvh;
+  background: #101b1c;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -96,8 +107,8 @@ watch(() => route.path, () => { open.value = false })
   font-size: 18px;
   font-weight: 700;
   color: #fff;
-  border-bottom: 1px solid #2a2a4a;
-  letter-spacing: 1px;
+  border-bottom: 1px solid #304345;
+  letter-spacing: 1px; color: #ffad76;
   text-transform: uppercase;
 }
 .admin-nav { flex: 1; padding: 12px 0; }
@@ -112,11 +123,11 @@ watch(() => route.path, () => { open.value = false })
   transition: all 0.2s;
 }
 .admin-nav li a:hover,
-.admin-nav li a.active { color: #fff; background: rgba(255,255,255,0.07); }
+.admin-nav li a.active { color: #fff; background: #253735; box-shadow: inset 4px 0 #ff914e; }
 .admin-nav li a .fa { width: 18px; text-align: center; }
 .admin-sidebar-footer {
   padding: 16px 24px;
-  border-top: 1px solid #2a2a4a;
+  border-top: 1px solid #304345;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -133,19 +144,16 @@ watch(() => route.path, () => { open.value = false })
 .admin-sidebar-backdrop { display: none; }
 
 @media (max-width: 768px) {
-  /* The sidebar was permanently fixed and visible at every width, covering
-     roughly two-thirds of a phone screen with no way to dismiss it — the
-     rest of the admin panel was squeezed into an unreadable sliver. Move it
-     off-canvas by default and open it with a toggle, matching the pattern
-     the public site's mobile nav already uses. */
+  .admin-sidebar-brand { padding-left: 76px; }
   .admin-sidebar {
     width: 260px;
     transform: translateX(-100%);
-    transition: transform 0.25s ease;
+    visibility: hidden;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
   }
 
   .admin-sidebar--open {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -161,7 +169,7 @@ watch(() => route.path, () => { open.value = false })
     height: 44px;
     border-radius: 8px;
     border: none;
-    background: #1a1a2e;
+    background: #101b1c;
     color: #fff;
     font-size: 18px;
     cursor: pointer;
@@ -174,5 +182,9 @@ watch(() => route.path, () => { open.value = false })
     background: rgba(0, 0, 0, 0.5);
     z-index: 999;
   }
+}
+@media(max-width:768px) and (prefers-reduced-motion:no-preference) {
+  .admin-sidebar--open { animation: enter-drawer .22s ease-out; }
+  @keyframes enter-drawer { from { transform: translateX(-100%); } }
 }
 </style>

@@ -6,11 +6,14 @@
     </section>
 
     <!-- Main Content -->
-    <section class="main-content reveal">
+    <section class="main-content reveal reach">
       <div class="container">
         <div class="row">
           <!-- Left: Contact Info -->
-          <div class="col-12 col-lg-4">
+          <div class="col-12 col-lg-4 channels">
+            <div aria-hidden="true" class="mail" :class="{ sent, sending }">
+              <span class="flap"></span><span class="paper"></span><span class="fold"></span>
+            </div>
             <h2 class="text-uppercase custom-title mb-0 ft-wt-600 pb-3">Let's talk</h2>
             <p class="open-sans-font mb-4">
               I'm open to full-stack engineering roles and interesting build problems &mdash;
@@ -28,7 +31,7 @@
                 </li>
               </ul>
             </div>
-            <ul class="social list-unstyled pt-1 mb-5">
+            <ul class="social list-unstyled pt-1">
               <li v-if="info?.linkedinUrl">
                 <a :href="info.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn profile">
                   <AppGlyph name="linkedin" />
@@ -44,13 +47,13 @@
 
           <!-- Right: Contact Form -->
           <div class="col-12 col-lg-8">
-            <form class="contactform" novalidate @submit.prevent="submitForm">
+            <form class="contactform" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
               <div class="row">
                 <div class="col-12 col-sm-6">
                   <label for="contact-name" class="field-label">Your Name</label>
                   <input
                     id="contact-name"
-                    v-model="form.name"
+                    :readonly="sending" v-model="form.name"
                     type="text"
                     name="name"
                     :maxlength="contactLimits.name"
@@ -63,11 +66,11 @@
                   />
                   <span v-if="errors.name" id="contact-name-error" class="field-error" role="alert">{{ errors.name }}</span>
                 </div>
-                <div class="col-12 col-sm-6 mt-3 mt-sm-0">
+                <div class="col-12 col-sm-6">
                   <label for="contact-email" class="field-label">Your Email</label>
                   <input
                     id="contact-email"
-                    v-model="form.email"
+                    :readonly="sending" v-model="form.email"
                     type="email"
                     name="email"
                     :maxlength="contactLimits.email"
@@ -80,11 +83,11 @@
                   />
                   <span v-if="errors.email" id="contact-email-error" class="field-error" role="alert">{{ errors.email }}</span>
                 </div>
-                <div class="col-12 mt-3">
+                <div class="col-12">
                   <label for="contact-subject" class="field-label">Subject</label>
                   <input
                     id="contact-subject"
-                    v-model="form.subject"
+                    :readonly="sending" v-model="form.subject"
                     type="text"
                     name="subject"
                     :maxlength="contactLimits.subject"
@@ -97,11 +100,11 @@
                   />
                   <span v-if="errors.subject" id="contact-subject-error" class="field-error" role="alert">{{ errors.subject }}</span>
                 </div>
-                <div class="col-12 mt-3">
+                <div class="col-12">
                   <label for="contact-message" class="field-label">Your Message</label>
                   <textarea
                     id="contact-message"
-                    v-model="form.message"
+                    :readonly="sending" v-model="form.message"
                     name="message"
                     :maxlength="contactLimits.message"
                     @input="errors.message = ''"
@@ -113,9 +116,12 @@
                   ></textarea>
                   <span v-if="errors.message" id="contact-message-error" class="field-error" role="alert">{{ errors.message }}</span>
                 </div>
-                <div class="col-12 mt-3">
-                  <button type="submit" :disabled="sending || hasErrors" class="btn btn-contact">
-                    {{ sending ? 'Sending...' : 'Send Message' }}
+                <div class="col-12">
+                  <button type="submit" :disabled="sending || sent" class="send" :class="{ sending, sent }">
+                    {{ sending ? 'Sending…' : sent ? 'Message sent' : 'Send Message' }}
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path :d="sending ? 'M21 12a9 9 0 1 1-9-9' : sent ? 'M4 12l6 6L21 5' : 'M3 10L21 3l-7 18-3-8zM11 13L21 3'" />
+                    </svg>
                   </button>
                 </div>
               </div>
@@ -194,6 +200,7 @@ useHead({
 
 const form = reactive({ name: '', email: '', subject: '', message: '' })
 const errors = reactive({ name: '', email: '', subject: '', message: '' })
+const sent = ref(false)
 const sending = ref(false)
 
 function validateField(field: ContactField) {
@@ -205,12 +212,17 @@ const hasErrors = computed(() => Object.values(errors).some(Boolean))
 const { show: showToast } = useToast()
 
 async function submitForm() {
-  if (sending.value) return
+  if (sending.value || sent.value) return
   for (const field of Object.keys(form) as ContactField[]) validateField(field)
-  if (hasErrors.value) return
+  if (hasErrors.value) {
+    await nextTick()
+    document.querySelector<HTMLElement>('.contactform [aria-invalid=true]')?.focus()
+    return
+  }
   sending.value = true
   try {
     await $fetch('/api/contact', { method: 'POST', body: form })
+    sent.value = true
     showToast('Message sent successfully!', 'success')
     form.name = ''
     form.email = ''
@@ -229,3 +241,46 @@ async function submitForm() {
   }
 }
 </script>
+
+<style scoped>
+.reach { padding-bottom: clamp(42px,7vw,92px); }
+.channels { padding-bottom: 28px; }
+.channels p { max-width: 42ch; color: #c3d0ce; line-height: 1.65; }
+.contactform { padding: clamp(18px,3vw,34px); background: linear-gradient(135deg,#192422,#131b1a); border: 1px solid #344644; border-radius: 18px; }
+.contactform .row { row-gap: 20px; margin-inline: -9px; }
+.contactform .row > div { padding-inline: 9px; }
+.contactform .field-label { color: #ecf1ed; margin-bottom: 7px; font-weight: 500; }
+.reach .contactform :is(input,textarea).form-control {
+  padding: 12px 14px; margin: 0; height: auto; min-height: 48px; background: #0e1615;
+  color: #fff; border: 1px solid #647773; border-radius: 9px; line-height: 1.5;
+}
+.reach .contactform textarea.form-control { min-height: 140px; max-height: 50vh; resize: vertical; overflow: auto; field-sizing: content; }
+.reach .contactform .form-control:focus { outline: 2px solid var(--brand) !important; outline-offset: 3px; box-shadow: none; }
+.reach .contactform .field-error { margin: 7px 0 0; color: #ffab9f; }
+.send { display: inline-flex; align-items: center; justify-content: center; gap: 18px; border-radius: 9px; background: var(--brand);
+  min-height: 50px; padding: 12px 22px; border: none; color: #101515; font-weight: 600; cursor: pointer; transition: background .2s, translate .2s; }
+.send.sent { background: #94dcc7; }
+.send:disabled { cursor: default; }
+.send svg { transition: transform .28s var(--motion); }
+.send:enabled:is(:hover,:focus-visible) { background: #ffac70; translate: 0 -2px; }
+.send:enabled:is(:hover,:focus-visible) svg { transform: translate(4px,-3px) rotate(9deg); }
+.sending svg { animation: send-turn .8s linear infinite; }
+@keyframes send-turn { to { rotate: 1turn; } }
+@media(max-width: 575px) { .send { width: 100%; } }
+.mail { position: relative; perspective: 360px; width: 82px; height: 54px; margin: 34px 0 32px;
+  background: #854221; border-radius: 5px; transform: rotate(-8deg); }
+.mail span { position: absolute; inset: 0; }
+.flap { background: linear-gradient(#da7038,#8e3916); clip-path: polygon(0 0,100% 0,50% 70%); transform-origin: top; transform: rotateX(153deg); }
+.mail .paper { inset: -9px 8px 5px; border-radius: 4px; background: linear-gradient(#477269,#477269) 11px 10px/55% 2px no-repeat, linear-gradient(#477269,#477269) 11px 16px/40% 2px no-repeat,#c6e4dd; }
+.fold { background: linear-gradient(32deg,#f18b48 46%,transparent 47%),linear-gradient(-32deg,#fead6f 46%,transparent 47%),#cb6835;
+  border-radius: 5px; clip-path: polygon(0 0,50% 56%,100% 0,100% 100%,0 100%); }
+.mail.sent .paper { transform: translateY(12px); }
+.mail.sent .flap { transform: rotateX(0deg); z-index: 2; }
+@media(max-width:991px) { .mail { float: right; scale: .68; margin: 6px 0 0 10px; } }
+@media(prefers-reduced-motion:no-preference) {
+  .mail .paper, .mail .flap { transition: transform .36s var(--motion); }
+  .reach:focus-within .mail:not(.sent) .paper, .mail:not(.sent):hover .paper { transform: translateY(-10px); }
+  .mail.sent { animation: dispatch .65s .32s both; }
+  @keyframes dispatch { 50% { translate: 22px -12px; rotate: 12deg; } }
+}
+</style>

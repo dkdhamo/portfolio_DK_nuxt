@@ -3,7 +3,7 @@ import { analyticsEvents } from '../../database/schema'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
-  await requireUserSession(event)
+  await requireAdmin(event)
 
   const query = getQuery(event)
   const days = Math.min(Math.max(parseInt(String(query.days ?? '30'), 10) || 30, 1), 365)

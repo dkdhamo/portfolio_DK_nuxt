@@ -2,17 +2,11 @@
   <section id="applied-ai" aria-labelledby="ai-title">
     <div class="stories">
       <h2 id="ai-title">Applied AI</h2>
-      <article>
-        <small>Professional work</small>
-        <h3>Azure DevOps assistant</h3>
-        <p>I built a Model Context Protocol (MCP) server in TypeScript so developers can ask an assistant about a build without leaving their workflow.</p>
-        <NuxtLink prefetch-on="interaction" to="/portfolio/azure-devops-mcp-server">Explore the Azure DevOps integration <span aria-hidden="true">→</span></NuxtLink>
-      </article>
-      <article>
-        <small>Academic project</small>
-        <h3>Document search with RAG</h3>
-        <p>I used retrieval-augmented generation (RAG) to answer questions from technical documents. Pinecone finds relevant passages and a React interface streams the answer.</p>
-        <NuxtLink prefetch-on="interaction" to="/portfolio/rag-knowledge-assistant">Explore the knowledge assistant <span aria-hidden="true">→</span></NuxtLink>
+      <article v-for="(story, i) in home.stories" :key="i">
+        <small>{{ story.context }}</small>
+        <h3>{{ story.title }}</h3>
+        <p>{{ story.description }}</p>
+        <NuxtLink prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink>
       </article>
     </div>
     <fieldset id="retrieval" tabindex="-1">
@@ -23,9 +17,9 @@
         <button type="submit">Search</button>
       </form>
       <div class="prompts" aria-label="Sample searches" role="group">
-        <button v-for="item in guide" :key="item.title" type="button" @click="search(item.question)">{{ item.title }}</button>
+        <button v-for="(item, i) in guide" :key="i" type="button" @click="search(item.question)">{{ item.title }}</button>
       </div>
-      <noscript>Sample question · How do I undo a release?</noscript>
+      <noscript>Sample question · {{ query }}</noscript>
       <RetrievalInstrument :stage="active" :slot-index="result.best?.index ?? -1" />
       <div class="steps">
         <label v-for="(step, i) in steps" :key="step.title">
@@ -41,7 +35,7 @@
         <summary>How the matches rank</summary>
         <p>This demo compares shared words using cosine similarity. My academic project used embeddings. The scores measure word overlap.</p>
         <ol>
-          <li v-for="hit in result.matches" :key="hit.title">
+          <li v-for="hit in result.matches" :key="hit.index">
             <span>{{ hit.title }}</span>
             <meter :value="hit.score" min="0" max="1" :aria-label="hit.title" />
             {{ hit.score.toFixed(2) }}
@@ -53,12 +47,15 @@
 </template>
 
 <script setup lang="ts">
-import { guide, retrieve } from '#shared/retrieval'
+import type { Homepage } from '#shared/home'
+const props = defineProps<{ home: Homepage }>()
+const guide = computed(() => props.home.passages)
+import { retrieve } from '#shared/retrieval'
 
 const active = ref(0)
-const query = ref<string>(guide[0].question)
+const query = ref<string>(guide.value[0]!.question)
 const draft = ref(query.value)
-const result = computed(() => retrieve(query.value))
+const result = computed(() => retrieve(query.value, guide.value))
 
 function search(text: string) {
   draft.value = query.value = text.trim()
@@ -68,8 +65,8 @@ function search(text: string) {
 const steps = computed(() => {
   const { words, best } = result.value
   return [
-    { title: 'Ask', description: words.length ? `The question becomes a word vector. Search terms include “${words.slice(0, 4).join('”, “')}”.` : 'Try a question about builds, tests or releases.' },
-    { title: 'Retrieve', description: best ? `“${best.title}” ranks first. Matching words include “${best.overlap.join('”, “')}”.` : 'No matching passage. Try “build status” or “test log”.' },
+    { title: 'Ask', description: words.length ? `The question becomes a word vector. Search terms include “${words.slice(0, 4).join('”, “')}”.` : 'Try one of the sample questions.' },
+    { title: 'Retrieve', description: best ? `“${best.title}” ranks first. Matching words include “${best.overlap.join('”, “')}”.` : 'No matching passage. Try a sample search.' },
     { title: 'Answer', description: best ? `“${best.text}” — Sample guide, ${best.title}` : 'There is no passage to quote for this question.' },
   ]
 })

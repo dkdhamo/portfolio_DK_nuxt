@@ -1,6 +1,11 @@
 <template>
   <div>
-    <h1 class="admin-title">Dashboard</h1>
+    <header class="studio">
+      <p>Portfolio overview</p>
+      <h1>Welcome back, {{ user?.name || user?.login }}</h1>
+      <NuxtLink to="/admin/home">Edit homepage →</NuxtLink>
+      <NuxtLink to="/" target="_blank">View portfolio ↗</NuxtLink>
+    </header>
     <div class="row">
       <div class="col-md-6 col-xl-3" v-for="card in cards" :key="card.label">
         <NuxtLink :to="card.link" class="admin-dash-card">
@@ -12,12 +17,11 @@
         </NuxtLink>
       </div>
     </div>
-    <div class="admin-card mt-4">
-      <p class="mb-1" style="font-size:14px;color:#666;">
-        Welcome back, <strong>{{ user?.name || user?.login }}</strong>! Your portfolio is live and the database is connected.
-      </p>
-      <p style="font-size:13px;color:#aaa;margin:0;">Use the sidebar to update any section of your portfolio seamlessly.</p>
-    </div>
+    <section class="admin-card">
+      <h2>Publishing</h2>
+      <p>Manage your role, portrait and introduction in Personal Info. Edit the homepage sections and restore earlier versions in Homepage.</p>
+      <NuxtLink to="/admin/personal" class="admin-btn admin-btn-primary">Edit profile</NuxtLink>
+    </section>
   </div>
 </template>
 
@@ -43,6 +47,14 @@ const cards = computed(() => [
 </script>
 
 <style scoped>
+.studio { padding: clamp(22px,4vw,48px); margin-bottom: 24px; border-radius: 14px; background: radial-gradient(circle at 96% 5%, #315753, transparent 55%), #122222; color: white; }
+.studio p { color: #ffb381; font-size: .86rem; }
+.studio h1 { font-size: clamp(1.6rem,3vw,2.3rem); margin-bottom: 24px; }
+.studio a { display: inline-block; font-size: .95rem; color: white; padding: 12px 0; }
+.studio a:first-of-type { padding: 12px 18px; background: #ff994e; color: #121717; border-radius: 6px; margin-right: 22px; }
+h2 { font-size: 1.2rem; }
+.admin-card p { font-size: 1rem; color: #455; }
+
 .admin-dash-card {
   display: flex;
   align-items: center;
@@ -58,6 +70,6 @@ const cards = computed(() => [
 }
 .admin-dash-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); transform: translateY(-1px); }
 .admin-dash-icon { font-size: 28px; color: #1a1a2e; }
-.admin-dash-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+.admin-dash-label { font-size: 12px; color: #526361; text-transform: uppercase; letter-spacing: 1px; }
 .admin-dash-count { font-size: 28px; font-weight: 700; color: #1a1a2e; }
 </style>

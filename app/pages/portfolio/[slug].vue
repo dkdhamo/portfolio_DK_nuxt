@@ -23,15 +23,15 @@
         <section v-if="slug === 'azure-devops-mcp-server'">
           <h2>Example build lookup</h2>
           <p>“Did the build pass?” The assistant requests the build status through my MCP server. Choose a sample response from Azure DevOps to see how the answer changes.</p>
-          <details class="lookup" v-for="sample in buildExamples" :key="sample.state" name="build-state">
+          <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
             <summary>{{ sample.state }}</summary>
             <p>{{ sample.answer }}</p>
           </details>
           <small>Illustrative responses using fictional builds.</small>
         </section>
-        <section v-else-if="slug === 'rag-knowledge-assistant'">
+        <section v-else-if="slug === 'rag-knowledge-assistant' && !content?.data.value?.hidden.includes('Applied AI')">
           <h2>How a passage becomes an answer</h2>
-          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the passage about rolling back a release with the answer it supports.</p>
+          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports.</p>
         </section>
       </div>
       <aside aria-label="Project details">
@@ -56,11 +56,7 @@
 </template>
 
 <script setup lang="ts">
-const buildExamples = [
-  { state: 'In progress', answer: 'Build 42 is still running. There’s no result yet.' },
-  { state: 'Completed · Failed', answer: 'Build 42 failed. The status alone doesn’t identify the cause.' },
-  { state: 'Completed · Succeeded', answer: 'Build 42 passed. This confirms the build succeeded, but doesn’t confirm deployment.' },
-]
+import { defaults } from '#shared/home'
 
 import { studyInfo } from '~/utils/studyInfo'
 
@@ -69,7 +65,11 @@ definePageMeta({ key: route => route.path })
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
-const { data, error } = await useFetch(() => `/api/projects/${slug.value}`)
+const [{ data, error }, content] = await Promise.all([
+  useFetch(() => `/api/projects/${slug.value}`),
+  ['azure-devops-mcp-server', 'rag-knowledge-assistant'].includes(slug.value) ? useFetch('/api/content/home', { key: 'published-home' }) : null,
+])
+const buildExamples = computed(() => content?.data.value?.builds ?? defaults.builds)
 
 if (error.value || !data.value) {
   const status = error.value?.statusCode ?? error.value?.status

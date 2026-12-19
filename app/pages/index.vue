@@ -7,8 +7,8 @@
         <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
         <p class="tagline">{{ tagline }}</p>
         <ul class="tools" aria-label="Selected technologies">
-          <li>ASP.NET Core</li><li>Elasticsearch</li><li>React</li>
-          <li><a href="#retrieval">Try 3D search ↓</a></li>
+          <li v-for="(tool, i) in home.technologies" :key="i">{{ tool }}</li>
+          <li v-if="!home.hidden.includes('Applied AI')"><a href="#retrieval">Try 3D search ↓</a></li>
         </ul>
         <div class="actions">
           <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
@@ -22,9 +22,11 @@
       </div>
     </section>
 
-    <HomeImpact />
-    <HomeAppliedAI />
-    <HomeBackground :entries="experienceFetch.data.value ?? []" />
+    <template v-for="section in visibleSections" :key="section">
+      <HomeImpact v-if="section === 'Impact'" :outcomes="home.impact" />
+      <HomeAppliedAI v-else-if="section === 'Applied AI'" :home="home" />
+      <HomeBackground v-else :expertise="home.expertise" :entries="experienceFetch.data.value ?? []" />
+    </template>
 
     <section class="connect" aria-label="More about DK">
       <NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">More about me <span aria-hidden="true">→</span></NuxtLink>
@@ -40,12 +42,16 @@
 <script setup lang="ts">
 import { homepageIntro } from '#shared/intro'
 
+import { defaults } from '#shared/home'
 const BASE = SITE_URL
-const [{ data }, skillsFetch, experienceFetch] = await Promise.all([
+const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
   useFetch('/api/content/personal'),
   useFetch('/api/content/skills'),
   useFetch('/api/content/experience'),
+  useFetch('/api/content/home', { key: 'published-home' }),
 ])
+const home = computed(() => homeFetch.data.value ?? defaults)
+const visibleSections = computed(() => home.value.sections.filter(s => !home.value.hidden.includes(s)))
 const info = computed(() => data.value?.info)
 const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')
 const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
@@ -133,7 +139,7 @@ h1 span, .connect span { color: var(--brand); }
   max-width: 49ch;
   text-wrap: pretty;
 }
-.tools {
+.tools { overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;

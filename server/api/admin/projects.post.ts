@@ -3,7 +3,7 @@ import { projects } from '../../database/schema'
 import { slugify } from '../../utils/slugify'
 
 export default defineEventHandler(async (event) => {
-  await requireUserSession(event)
+  await requireAdmin(event)
   const body = await readBody(event)
   const db = useDb()
   const result = await db.insert(projects).values({

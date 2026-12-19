@@ -2,13 +2,14 @@
   <section class="impact" aria-labelledby="impact-title">
     <h2 id="impact-title">Engineering Impact</h2>
     <div class="outcomes">
-      <details v-for="(item, i) in outcomes" :key="item.title">
+      <details v-for="(item, i) in outcomes" :key="i">
         <summary>
           <span class="number" aria-hidden="true">0{{ i + 1 }} / {{ item.area }}
-            <svg width="56" height="20" viewBox="0 0 56 20" fill="none" stroke-width="2">
-              <path :d="item.trace" stroke="#699a96" />
-              <path class="signal" :d="item.trace" pathLength="1" stroke="var(--brand)" />
-            </svg>
+            <span class="model" :class="['diagram-' + i]">
+              <span class="assembly">
+                <i v-for="part in 3" :key="part" :style="{ '--n': part - 2 }"><b /></i>
+              </span>
+            </span>
           </span>
           <span class="result">{{ item.title }} <span class="indicator" aria-hidden="true">+</span></span>
         </summary>
@@ -19,30 +20,13 @@
 </template>
 
 <script setup lang="ts">
-const outcomes = [
-  {
-    area: 'Event processing',
-    trace: 'M1 11h10l4-8 6 14 4-6h8l4-8 6 14 4-6h8',
-    title: 'Improved recovery for event workers',
-    detail: 'I led a migration that gave background workers more control over how they pause, resume and recover from interruptions.',
-  },
-  {
-    area: 'Diagnostics',
-    trace: 'M1 3h13l9 7h32M1 17h13l9-7M1 10h22',
-    title: 'Connected logs and tests in one AI tool',
-    detail: 'I built a read-only assistant that brings together test results, logs and metrics to help explain performance regressions.',
-  },
-  {
-    area: 'Search',
-    trace: 'M1 4h22m4 0h12M1 10h32m4 0h10M1 16h16m4 0h34',
-    title: 'Enabled larger Elasticsearch queries',
-    detail: 'I fixed an Elasticsearch query limit so people could search large groups of values in one production request.',
-  },
-]
+import type { Homepage } from '#shared/home'
+defineProps<{ outcomes: Homepage['impact'] }>()
 </script>
 
 <style scoped>
 .impact {
+  overflow-wrap: anywhere;
   padding-block: clamp(28px, 4vw, 48px);
   border-block: 1px solid var(--rule);
 }
@@ -66,15 +50,31 @@ summary::-webkit-details-marker { display: none; }
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
   color: #b3b1ae;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.signal { stroke-dasharray: 1; stroke-dashoffset: .65; }
-details[open] .signal, summary:is(:hover, :focus-visible) .signal { stroke-dashoffset: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .signal { transition: stroke-dashoffset .46s ease; }
+.model { position: relative; margin-left: auto; margin-right: 8px; flex: 0 0 72px; height: 62px; perspective: 260px; }
+.assembly, .model i, .model b { position: absolute; transform-style: preserve-3d; }
+.assembly { inset: 0; transform: rotateX(56deg) rotateZ(-32deg); }
+.model i {
+  width: 34px; height: 34px; top: 14px; left: 19px; transform: translateZ(calc(var(--n) * 12px));
+  background: linear-gradient(120deg,#466965,#142a29); border: 1px solid #95cec3; color: #91caba;
+  box-shadow: 0 1px #537e75,0 2px #40645c,0 4px #1a3834,0 5px #0e1514;
+}
+.model i:nth-child(2) { color: #ffcc89; border-color: #ffae6e; background: linear-gradient(140deg,#ffc28f,#ce5f28); box-shadow: 0 2px #b3511c,0 4px #743518; }
+.model b { inset: 6px; border: 1px solid currentColor; }
+.diagram-0 i { width: 20px; height: 26px; top: 18px; left: 26px; transform: translateX(calc(var(--n) * 24px)) rotateY(-24deg); }
+.diagram-0 b { inset: 5px 3px; border-width: 2px 0; }
+.diagram-1 i { transform: translateZ(calc(var(--n) * 10px)) translateX(calc(var(--n) * 7px)); }
+.diagram-1 b { border-width: 0 0 2px 2px; }
+.diagram-2 i, .diagram-2 b { border-radius: 50%; }
+@media(prefers-reduced-motion:no-preference) {
+  .assembly, .model i { transition: transform .52s cubic-bezier(.18,.7,.24,1); }
+  details[open] .assembly, summary:is(:hover,:focus-visible) .assembly { transform: rotateX(42deg) rotateZ(-8deg); }
+  details[open] .model:not(.diagram-0) i { transform: translateZ(calc(var(--n) * 18px)); }
+  details[open] .diagram-0 i { transform: translateX(calc(var(--n) * 26px)) rotateY(12deg); }
 }
 .result { display: flex; justify-content: space-between; gap: 10px; }
 .indicator { align-self: start; color: var(--brand); display: inline-block; transition: transform .18s ease; }
@@ -87,9 +87,5 @@ p { margin: 16px 0 0; color: #d4d3d0; font: 400 1rem/1.65 'Open Sans', sans-seri
   details:first-child { padding-top: 0; }
   details:last-child { padding-bottom: 0; }
   .number { margin-bottom: 10px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .number::after { transform-origin: left; transition: transform .24s ease; }
-  details[open] .number::after { transform: scaleX(1.8); }
 }
 </style>

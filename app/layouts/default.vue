@@ -89,9 +89,11 @@
   .public-site .pf-card .flow li:nth-child(2) svg { transition-delay: .04s; }
   .public-site .pf-card .flow li:nth-child(3) svg { transition-delay: .08s; }
 }
-@media (max-width: 760px) {
-  .public-site { position: relative; padding-bottom: 56px; }
-  .public-site .scroll-top-btn { position: absolute; bottom: 14px; right: 16px; }
+@media (max-width: 960px) {
+  body:has(.public-site) .toast-stack { bottom: calc(96px + env(safe-area-inset-bottom)); right: 12px; max-width: calc(100% - 24px); }
+  html:has(.public-site) { scroll-padding-bottom: 108px; }
+  .public-site { position: relative; padding-bottom: calc(142px + env(safe-area-inset-bottom)); }
+  .public-site .scroll-top-btn { position: absolute; bottom: calc(94px + env(safe-area-inset-bottom)); right: 16px; }
 }
 .public-site .about-meta svg { margin-right: 7px; color: var(--accent); }
 @media (min-width: 992px) {
@@ -121,5 +123,16 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a, .cs-next__link) {
+    transition: translate .2s ease, scale .18s ease, background-color .23s, box-shadow .23s, border-color .2s;
+  }
+  @media (hover: hover) {
+    .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a, .cs-next__link):hover {
+      translate: 0 -2px; box-shadow: 0 6px 16px #0003;
+    }
+  }
+  .public-site :is(button, .actions a, .resume-link, .social a):active { scale: .97; }
 }
 </style>
