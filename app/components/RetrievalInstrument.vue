@@ -19,6 +19,7 @@
           stroke-width="18"
           stroke-dasharray="5 6"
         />
+        <circle v-if="i === 1 && stage > 0 && slotIndex >= 0" :transform="'rotate(' + slotIndex * 90 + ')'" cx="86" r="14" fill="#fff2be" />
         <circle r="61" fill="#101b1d" stroke="url(#bronze)" stroke-width="10" />
         <path
           v-for="k in 12"
@@ -42,7 +43,7 @@
       @pointerleave="turnBy(0)"
     />
     <span class="readout" :style="{ '--level': stage }" aria-hidden="true">{{
-      ['Encode', 'Match', 'Compose'][stage]
+      slotIndex < 0 && stage > 0 ? 'No source' : ['Encode', 'Match', 'Quote'][stage]
     }}</span>
   </div>
   <div class="tools" :class="{ available: ready }" v-if="!failed" role="group" aria-label="Model controls">
@@ -68,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ stage: number }>()
+const props = defineProps<{ stage: number; slotIndex: number }>()
 const surface = ref<HTMLCanvasElement>()
 const ready = ref(false)
 const failed = ref(false)
@@ -122,7 +123,8 @@ function tick(now: number) {
   const dt = last ? Math.min(0.065, (now - last) / 1000) : 0
   last = now
   const still = motion.matches
-  const targetYaw = yaw + (still ? -1.37 : -props.stage * 1.37 + hover)
+  const slot = Math.max(0, props.slotIndex)
+  const targetYaw = yaw + (still ? -1.37 : -props.stage * 1.37 + hover - slot * Math.PI / 2)
   const targetPitch = still ? 0.95 : Math.max(0.48, Math.min(1.38, 0.95 + pitch + props.stage * 0.09))
   const gap = expanded.value ? 0.61 : 0.37
   const a = spin(targetYaw, dt, still)
@@ -130,7 +132,7 @@ function tick(now: number) {
   const z = distance(gap, dt, still)
   const s = focus(props.stage, dt, still)
   pulse = still ? 1 : Math.min(1, pulse + dt * 1.22)
-  device.draw(a, t, z, s, pulse)
+  device.draw(a, t, z, s, pulse, props.slotIndex)
   ready.value = true
   if (a !== targetYaw || t !== targetPitch || z !== gap || s !== props.stage || pulse < 1) request()
 }
@@ -206,7 +208,7 @@ function visibility() {
   activate()
 }
 watch(
-  () => props.stage,
+  [() => props.stage, () => props.slotIndex],
   () => {
     pulse = 0
     if (!motion.matches && props.stage === 1) {

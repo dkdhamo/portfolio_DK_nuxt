@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:browser": "node --test tests/browser/portfolio.test.mjs",
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
@@ -28,6 +30,7 @@
   "devDependencies": {
     "@types/node": "latest",
     "drizzle-kit": "latest",
+    "playwright-core": "1.56.1",
     "tsx": "latest",
     "typescript": "latest"
   }

@@ -1,6 +1,11 @@
 <template>
   <header class="masthead site-width" @keydown.esc="closeMenu(true)" @focusout="onFocusOut">
-    <NuxtLink prefetch-on="interaction" class="wordmark" to="/" aria-label="DK home" @click="closeMenu()">DK<span>.</span></NuxtLink>
+    <NuxtLink prefetch-on="interaction" class="wordmark" to="/" aria-label="DK home" @click="closeMenu()">
+      <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
+        <path fill="currentColor" fill-rule="evenodd" d="M2 3h11a13 13 0 0 1 0 26H2zM8 9v14h5a7 7 0 0 0 0-14zM28 3h6v11L45 3h8L40 16l13 13h-9L34 18v11h-6z" />
+        <path fill="var(--brand)" d="M45 3h8L40 16h-8z" />
+      </svg>
+    </NuxtLink>
     <a class="quick-resume" :href="resumeUrl(profile?.info?.cvUrl)" target="_blank" rel="noopener">Resume ↗</a>
     <nav ref="navigation" aria-label="Main navigation">
       <button
@@ -88,13 +93,8 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
   min-height: 74px; border-bottom: 1px solid var(--rule);
 }
 a { color: inherit; text-decoration: none; }
-.wordmark {
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.065em;
-}
-.wordmark span, .resume-link svg { color: var(--brand); }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; }
+.resume-link svg { color: var(--brand); }
 ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
 .nav-item-link, .resume-link { min-height: 44px; font-size: .9375rem; }
 .nav-item-link { position: relative; width: fit-content; }

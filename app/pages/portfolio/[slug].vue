@@ -22,11 +22,16 @@
         </section>
         <section v-if="slug === 'azure-devops-mcp-server'">
           <h2>Example build lookup</h2>
-          <p>“Did the build pass?” The assistant calls the MCP server, which requests the build status from Azure DevOps. A sample reply might be “The build is still running.”</p>
+          <p>“Did the build pass?” The assistant requests the build status through my MCP server. Choose a sample response from Azure DevOps to see how the answer changes.</p>
+          <details class="lookup" v-for="sample in buildExamples" :key="sample.state" name="build-state">
+            <summary>{{ sample.state }}</summary>
+            <p>{{ sample.answer }}</p>
+          </details>
+          <small>Illustrative responses using fictional builds.</small>
         </section>
         <section v-else-if="slug === 'rag-knowledge-assistant'">
           <h2>How a passage becomes an answer</h2>
-          <p>In the <NuxtLink to="/#applied-ai">interactive retrieval example</NuxtLink>, compare the passage about rolling back a release with the answer it supports.</p>
+          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the passage about rolling back a release with the answer it supports.</p>
         </section>
       </div>
       <aside aria-label="Project details">
@@ -51,6 +56,12 @@
 </template>
 
 <script setup lang="ts">
+const buildExamples = [
+  { state: 'In progress', answer: 'Build 42 is still running. There’s no result yet.' },
+  { state: 'Completed · Failed', answer: 'Build 42 failed. The status alone doesn’t identify the cause.' },
+  { state: 'Completed · Succeeded', answer: 'Build 42 passed. This confirms the build succeeded, but doesn’t confirm deployment.' },
+]
+
 import { studyInfo } from '~/utils/studyInfo'
 
 const BASE = SITE_URL
@@ -174,6 +185,10 @@ useHead({
 </script>
 
 <style scoped>
+.lookup { border-bottom: 1px solid var(--rule); }
+.lookup summary { cursor: pointer; color: var(--brand); padding-block: 12px; }
+.lookup p { padding-bottom: 12px; }
+.lookup + small { display: block; margin-top: 12px; }
 .study { padding-block: 32px 60px; overflow-wrap: anywhere; }
 .cs-back, aside a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-size: .98rem; text-transform: none; letter-spacing: 0; }
 header { padding-bottom: 24px; border-bottom: 1px solid var(--rule); }

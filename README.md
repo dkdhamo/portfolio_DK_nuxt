@@ -273,4 +273,12 @@ The public layout owns the content measure, focus styles, reduced motion rules a
 - The encoder, index and answer drum share one vertex buffer and shader pair. The mesh uses 48, 72 or 96 angular segments. Check the canvas data-quality attribute for the chosen profile. The low profile skips multisampling and grain, caps density at 1 and schedules draws at about 30 Hz during interaction. Balanced and high cap density at 1.5 and 2.
 - Check all three steps, horizontal drag, native vertical scrolling, keyboard rotation, Expand and Reset. In reduced motion the camera should settle immediately. Disable WebGL to verify the illustration and explanation remain usable. After navigation away, the observer, frame request, program and buffer should be released.
 - Test keyboard navigation, touch, reduced motion and the no-script fallback. Check 320px, 768px and 1440px at normal zoom as well as enlarged text. Use a local fixture with outgoing email disabled. Keep browser captures and local reports outside the build and repository.
-- No new runtime packages are required. With the documented local environment, run `node --import tsx --test tests/phase7.test.ts tests/intro.test.ts` and `npm run build` before review.
+- No new runtime packages are required. With the documented local environment, run `npm test` and `npm run build` before review.
+
+## Local regression checks
+
+Run `npm ci` and `npm test` with Node 24. The database tests use temporary or in-memory SQLite data.
+
+For browser checks, start the local preview with the sample MCP and RAG projects, email disabled and a local database. Install Chromium with `npx playwright-core install chromium` or set `CHROME_PATH` to an installed Chrome executable. Run `npm run test:browser`. The default preview is http://127.0.0.1:3011. Set `PORTFOLIO_URL` for another local port.
+
+The suite blocks external requests, skips analytics and checks keyboard search, WebGL controls, server-rendered metadata, script-free navigation and the build example. The retrieval example ranks three fixed passages in the browser using binary word vectors. It quotes the best match or reports no matching passage.

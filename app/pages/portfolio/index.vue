@@ -26,6 +26,7 @@
               <small>{{ item.context }}</small>
               <h2>{{ item.title }}</h2>
               <p v-if="item.summary">{{ item.summary }}</p>
+              <div v-if="item.tools" class="stack-list">{{ item.tools }}</div>
               <span class="read">Read case study →</span>
             </div>
           </NuxtLink>
@@ -109,6 +110,7 @@ useHead({
 </script>
 
 <style scoped>
+.stack-list { color: #9acdc5; font-size: .92rem; line-height: 1.6; margin-bottom: 16px; overflow-wrap: anywhere; }
 .work { padding-block: 44px 80px; overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; }
 span, small { color: var(--brand); }

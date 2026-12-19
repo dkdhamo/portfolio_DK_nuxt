@@ -8,7 +8,7 @@
         <p class="tagline">{{ tagline }}</p>
         <ul class="tools" aria-label="Selected technologies">
           <li>ASP.NET Core</li><li>Elasticsearch</li><li>React</li>
-          <li><a href="#applied-ai">Applied AI ↓</a></li>
+          <li><a href="#retrieval">Try 3D search ↓</a></li>
         </ul>
         <div class="actions">
           <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">

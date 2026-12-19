@@ -89,8 +89,8 @@ function machine(segments: number) {
   rim(0.22, 0.32, -0.1, 0.246, 1)
   rim(0.34, 0.8, 0.071, 0.024, 4)
   repeat(24, (a, i) => {
-    rim(0.53, 0.94, -0.086, 0.198, i === 0 ? 6 : i % 6 === 0 ? 1 : 4, a, 0.209)
-    rim(0.82, 0.923, 0.111, 0.018, i === 0 ? 7 : 0, a + 0.02, 0.16)
+    rim(0.53, 0.94, -0.086, 0.198, i % 6 === 0 ? 6 + i / 3 : 4, a, 0.209)
+    rim(0.82, 0.923, 0.111, 0.018, i % 6 === 0 ? 7 + i / 3 : 0, a + 0.02, 0.16)
   })
   rim(0.944, 0.96, -0.034, 0.049, 3)
   // Output drum, heat sink and three brass standoffs.
@@ -111,6 +111,7 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec2 part;
 uniform vec4 pose;
 uniform float aspect;
+uniform float slotIndex;
 out vec3 world;
 out vec3 local;
 flat out vec2 tag;
@@ -122,8 +123,16 @@ void main(){
   vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy;
   // Lift the matching slot out of the index when a passage is found.
   float matchWeight=max(0.,1.-abs(pose.w-1.));
-  if(part.x>=6.)
-    p+=matchWeight*.149*vec2(cos(a+.104),sin(a+.104));
+  if(part.x>=6.){
+    float slot=floor((part.x-6.)*.5);
+    bool matched=slot==slotIndex;
+    tag.x=mod(part.x,2.)==0. ? 1. : 0.;
+    if(matched){
+      tag.x+=tag.x==1.?5.:7.;
+      float direction=a+.104+slot*1.57079633;
+      p+=matchWeight*.149*vec2(cos(direction),sin(direction));
+    }
+  }
   float h=position.z+(1.-part.y)*pose.z;
   world=vec3(p.x,p.y*cos(t)+h*sin(t),-p.y*sin(t)+h*cos(t));
   float w=1.-world.z*.105;
@@ -241,6 +250,7 @@ export function instrument(canvas: HTMLCanvasElement) {
   gl.enable(gl.DEPTH_TEST)
   const pose = gl.getUniformLocation(program, 'pose')
   const pulse = gl.getUniformLocation(program, 'pulse')
+  const slot = gl.getUniformLocation(program, 'slotIndex')
   const aspect = gl.getUniformLocation(program, 'aspect')
   canvas.dataset.quality = quality
   let w = 0,
@@ -255,7 +265,7 @@ export function instrument(canvas: HTMLCanvasElement) {
     dispose,
     resize,
     low,
-    draw(angle: number, tilt: number, spread: number, stage: number, progress: number) {
+    draw(angle: number, tilt: number, spread: number, stage: number, progress: number, slotIndex: number) {
       if (!w || !h) return
       if (w !== canvas.width || h !== canvas.height) {
         canvas.width = w
@@ -263,6 +273,7 @@ export function instrument(canvas: HTMLCanvasElement) {
       }
       gl.viewport(0, 0, w, h)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      gl.uniform1f(slot, slotIndex)
       gl.uniform1f(pulse, progress)
       gl.uniform4f(pose, angle, tilt, spread, stage)
       gl.uniform1f(aspect, w / h)
