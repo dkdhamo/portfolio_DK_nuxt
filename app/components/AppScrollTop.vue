@@ -14,7 +14,8 @@ function onScroll() {
 }
 
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  document.querySelector<HTMLElement>('.wordmark')?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 }
 
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))

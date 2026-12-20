@@ -7,14 +7,10 @@
           :key="toast.id"
           class="toast-item"
           :class="toast.type"
-          @click="remove(toast.id)"
         >
-          <span class="toast-icon">
-            <i v-if="toast.type === 'success'" class="fa fa-check-circle" />
-            <i v-else-if="toast.type === 'error'" class="fa fa-times-circle" />
-            <i v-else class="fa fa-info-circle" />
-          </span>
+          <span class="toast-icon" aria-hidden="true">{{ toast.type === 'success' ? '✓' : toast.type === 'error' ? '×' : 'ⓘ' }}</span>
           {{ toast.message }}
+          <button type="button" class="toast-dismiss" aria-label="Dismiss notification" @click="remove(toast.id)">×</button>
         </div>
       </TransitionGroup>
     </div>
@@ -24,3 +20,12 @@
 <script setup lang="ts">
 const { toasts, remove } = useToast()
 </script>
+
+<style scoped>
+.toast-dismiss { flex:none; color:inherit; background:transparent; border:none; border-radius:8px; width:44px; min-height:44px; font-size:1.4rem; margin:-7px; cursor:pointer; }
+.toast-dismiss:focus-visible { outline:2px solid currentColor; }
+@media(prefers-reduced-motion:no-preference) {
+  .toast-dismiss { transition:rotate .25s, background .2s; }
+  .toast-dismiss:hover { rotate:12deg; background:#8883; }
+}
+</style>

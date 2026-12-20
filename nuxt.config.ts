@@ -1,6 +1,28 @@
+import { defineEventHandler } from 'h3'
+import { randomUUID } from 'node:crypto'
+import { directLocalRequest } from './server/database/local-access'
+
+// Nitro proxies dev requests to its worker. Verify the original socket before
+// proxying and replace any client-provided marker with a per-run value.
+const devEntry = defineEventHandler(({ node: { req } }) => {
+  delete req.headers['x-dk-dev-entry']
+  if (process.env.LOCAL_ADMIN_LOGIN !== 'true' || !process.env.DK_DEV_ENTRY) return
+  if (!directLocalRequest(req.socket, req.headers)) return
+  req.headers['x-dk-dev-entry'] = process.env.DK_DEV_ENTRY
+})
+
+
 export default defineNuxtConfig({
+  devServerHandlers: [{ handler: devEntry }],
+  hooks: {
+    'nitro:config'(config) {
+      if (config.dev && process.env.LOCAL_ADMIN_LOGIN === 'true') process.env.DK_DEV_ENTRY = randomUUID()
+    },
+  },
   compatibilityDate: '2025-01-01',
   future: { compatibilityVersion: 4 },
+  // Cache component styles as compressed assets across page visits.
+  features: { inlineStyles: false },
 
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {
@@ -13,7 +35,7 @@ export default defineNuxtConfig({
     'nuxt-auth-utils',
     '@nuxt/fonts',
     '@nuxt/image',
-    '@vercel/speed-insights',
+    ...(process.env.VERCEL ? ['@vercel/speed-insights'] : []),
     '@nuxtjs/sitemap',
   ],
 
@@ -35,9 +57,10 @@ export default defineNuxtConfig({
 
   // @nuxt/fonts: auto-detects Poppins + Open Sans from style.css, serves them locally
   fonts: {
-    defaults: {
-      preload: true,  // inject <link rel="preload"> for font files
-    },
+    defaults: { preload: false },
+    families: [
+      { name: 'Poppins', weights: [400, 600, 800], styles: ['normal'] },
+    ],
   },
 
   // @nuxt/image: quality + formats; Vercel provider auto-selected via nitro preset
@@ -51,11 +74,6 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       link: [
-        // Bootstrap is CRITICAL (grid layout) — must stay blocking
-        { rel: 'stylesheet', href: '/css/bootstrap.min.css' },
-        // font-awesome and circle.css are loaded deferred via plugin (not blocking)
-        // Google Fonts removed — @nuxt/fonts serves them locally
-
         // Favicons. Without a real file at /favicon.ico, Nitro serves a 1x1
         // transparent placeholder, which Google can't parse — that's why the
         // search result showed a generic globe instead of an icon.
@@ -67,12 +85,13 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#fa5b0f' },
+        { name: 'theme-color', content: '#101515' },
       ],
     },
   },
 
   runtimeConfig: {
+    session: { password: '', maxAge: 28800, cookie: { httpOnly: true, sameSite: 'lax' } },
     tursoUrl: process.env.TURSO_DATABASE_URL,
     tursoToken: process.env.TURSO_AUTH_TOKEN,
     resendApiKey: process.env.RESEND_API_KEY,
@@ -100,9 +119,14 @@ export default defineNuxtConfig({
       // a shared CDN cache would show stale data for up to 10 minutes.
       '/api/content/**': { headers: { 'cache-control': 'no-store' } },
       // Admin API routes are per-session and must never be cached/shared via the CDN
+      '/api/_auth/**': { headers: { 'cache-control': 'private, no-store' } },
+      '/auth/**': { headers: { 'cache-control': 'private, no-store' } },
+      '/admin': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
+      '/admin/**': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },
       // Every hit is a distinct write — a cached response would silently
       // swallow events.
+      '/api/contact': { headers: { 'cache-control': 'no-store' } },
       '/api/track': { headers: { 'cache-control': 'no-store' } },
 
       // Public pages: ISR on Vercel. Every request currently re-queries Turso

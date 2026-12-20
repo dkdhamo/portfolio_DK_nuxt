@@ -1,37 +1,38 @@
 <template>
   <div>
-    <h1 class="admin-title">Experience & Education</h1>
+    <h1 class="admin-title">Experience, education and certifications</h1>
 
     <!-- Add Entry -->
     <div class="admin-card">
       <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Add Entry</h3>
       <div class="row">
         <div class="col-md-4">
-          <label class="admin-label">Year / Period</label>
-          <input v-model="newExp.year" class="admin-input" placeholder="e.g. May 2025 – Present" />
+          <label for="experience-1" class="admin-label">Year / Period</label>
+          <input id="experience-1" v-model="newExp.year" class="admin-input" placeholder="e.g. May 2025 – Present" />
         </div>
         <div class="col-md-4">
-          <label class="admin-label">Title / Role</label>
-          <input v-model="newExp.title" class="admin-input" placeholder="e.g. Software Engineer" />
+          <label for="experience-2" class="admin-label">Title / Role</label>
+          <input id="experience-2" v-model="newExp.title" class="admin-input" placeholder="e.g. Software Engineer" />
         </div>
         <div class="col-md-4">
-          <label class="admin-label">Company / Institution</label>
-          <input v-model="newExp.company" class="admin-input" placeholder="e.g. TransPerfect, Chennai" />
+          <label for="experience-3" class="admin-label">Company / Institution</label>
+          <input id="experience-3" v-model="newExp.company" class="admin-input" placeholder="Company or institution" />
         </div>
         <div class="col-md-8">
-          <label class="admin-label">Description</label>
-          <textarea v-model="newExp.description" class="admin-input" rows="2"></textarea>
+          <label for="experience-4" class="admin-label">Description</label>
+          <textarea id="experience-4" v-model="newExp.description" class="admin-input" rows="2"></textarea>
         </div>
         <div class="col-md-2">
-          <label class="admin-label">Type</label>
-          <select v-model="newExp.type" class="admin-input">
+          <label for="experience-5" class="admin-label">Type</label>
+          <select id="experience-5" v-model="newExp.type" class="admin-input">
             <option value="work">Work</option>
             <option value="education">Education</option>
+            <option value="certification">Certification</option>
           </select>
         </div>
         <div class="col-md-2">
-          <label class="admin-label">Order</label>
-          <input v-model.number="newExp.sortOrder" type="number" class="admin-input" />
+          <label for="experience-6" class="admin-label">Order</label>
+          <input id="experience-6" v-model.number="newExp.sortOrder" type="number" class="admin-input" />
         </div>
         <div class="col-12">
           <button @click="addExp" :disabled="adding" class="admin-btn admin-btn-primary">
@@ -45,33 +46,35 @@
     <div class="admin-card">
       <div v-for="exp in expList" :key="exp.id" class="exp-item">
         <template v-if="editing === exp.id">
+          <AdminDraftShelf :scope="'experience-' + exp.id" :value="editForm" @restore="(v: Record<string,unknown>) => Object.assign(editForm, v)" />
           <div class="row">
             <div class="col-md-4">
-              <label class="admin-label">Year</label>
-              <input v-model="editForm.year" class="admin-input" />
+              <label for="experience-7" class="admin-label">Year</label>
+              <input id="experience-7" v-model="editForm.year" class="admin-input" />
             </div>
             <div class="col-md-4">
-              <label class="admin-label">Title</label>
-              <input v-model="editForm.title" class="admin-input" />
+              <label for="experience-8" class="admin-label">Title</label>
+              <input id="experience-8" v-model="editForm.title" class="admin-input" />
             </div>
             <div class="col-md-4">
-              <label class="admin-label">Company</label>
-              <input v-model="editForm.company" class="admin-input" />
+              <label for="experience-9" class="admin-label">Company</label>
+              <input id="experience-9" v-model="editForm.company" class="admin-input" />
             </div>
             <div class="col-md-8">
-              <label class="admin-label">Description</label>
-              <textarea v-model="editForm.description" class="admin-input" rows="2"></textarea>
+              <label for="experience-10" class="admin-label">Description</label>
+              <textarea id="experience-10" v-model="editForm.description" class="admin-input" rows="2"></textarea>
             </div>
             <div class="col-md-2">
-              <label class="admin-label">Type</label>
-              <select v-model="editForm.type" class="admin-input">
+              <label for="experience-11" class="admin-label">Type</label>
+              <select id="experience-11" v-model="editForm.type" class="admin-input">
                 <option value="work">Work</option>
                 <option value="education">Education</option>
+            <option value="certification">Certification</option>
               </select>
             </div>
             <div class="col-md-2">
-              <label class="admin-label">Order</label>
-              <input v-model.number="editForm.sortOrder" type="number" class="admin-input" />
+              <label for="experience-12" class="admin-label">Order</label>
+              <input id="experience-12" v-model.number="editForm.sortOrder" type="number" class="admin-input" />
             </div>
             <div class="col-12">
               <button @click="saveEdit(exp.id)" class="admin-btn admin-btn-primary" style="margin-right:8px;">Save</button>

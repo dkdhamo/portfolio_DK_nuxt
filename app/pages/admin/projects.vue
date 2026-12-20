@@ -2,18 +2,23 @@
   <div>
     <h1 class="admin-title">Portfolio Projects</h1>
 
-    <!-- Add Project -->
-    <div class="admin-card">
-      <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Add Project</h3>
+    <p role="alert" v-if="issue" class="admin-alert-error">{{ issue }}</p>
+    <details class="admin-card">
+      <summary style="font-weight:700">Add Project</summary>
+      <AdminDraftShelf scope="project-new" :value="newProject" @restore="loadProject(newProject,$event)" />
       <AdminProjectForm :model-value="newProject" @update:model-value="v => Object.assign(newProject, v)" />
       <button @click="addProject" :disabled="adding" class="admin-btn admin-btn-primary mt-2">
         {{ adding ? 'Adding...' : 'Add Project' }}
       </button>
-    </div>
+    </details>
 
-    <!-- Projects List -->
-    <div class="admin-card" v-for="project in projectList" :key="project.id">
+    <label class="admin-search">Find projects
+      <input type="search" class="admin-input" v-model.trim="search" placeholder="Title, technology or type" />
+    </label>
+    <p role="status" v-if="search">{{ results.length }} matches</p>
+    <div class="admin-card" v-for="project in results" :key="project.id">
       <template v-if="editing === project.id">
+        <AdminDraftShelf :scope="'project-' + project.id" :value="editForm" @restore="loadProject(editForm,$event)" />
         <AdminProjectForm :model-value="editForm" @update:model-value="v => Object.assign(editForm, v)" />
         <div class="mt-2">
           <button @click="saveEdit(project.id)" class="admin-btn admin-btn-primary" style="margin-right:8px;">Save</button>
@@ -43,16 +48,28 @@
 </template>
 
 <script setup lang="ts">
+import { emptyPresentation } from '#shared/publishing'
+import { walkthrough } from '#shared/architecture'
+const issue = ref('')
+function presentationFor(p: any) {
+  return JSON.parse(JSON.stringify({ ...emptyPresentation(), flow: walkthrough(p.slug), ...p.presentation }))
+}
+function loadProject(form: ReturnType<typeof emptyProject>, p: Record<string,unknown>) {
+  Object.assign(form, p, {presentation: presentationFor(p)})
+}
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Projects – Admin' })
 
 const { data, refresh } = await useFetch('/api/admin/projects')
+const search = ref('')
 const projectList = computed(() => (data.value as any[]) || [])
+const results = computed(() => projectList.value.filter(item => item.id === editing.value ||
+  [item.title,item.tools,item.projectType,item.slug].join(' ').toLowerCase().includes(search.value.toLowerCase())))
 
 const emptyProject = () => ({
   slug: '', title: '', projectType: 'Web App', client: '', tools: '', year: '',
   summary: '', problem: '', approach: '', outcome: '',
-  previewUrl: '', repoUrl: '', thumbnailUrl: '', imagesRaw: '', sortOrder: 0, active: true,
+  previewUrl: '', repoUrl: '', thumbnailUrl: '', imagesRaw: '', sortOrder: 0, active: false, presentation: emptyPresentation(),
 })
 
 const newProject = reactive(emptyProject())
@@ -69,11 +86,14 @@ function toBody(form: any) {
 
 async function addProject() {
   if (!newProject.title) return
+  issue.value = ''
   adding.value = true
   try {
     await $fetch('/api/admin/projects', { method: 'POST', body: toBody(newProject) })
     Object.assign(newProject, emptyProject())
     refresh()
+  } catch {
+    issue.value = 'Check your project slug, links, image descriptions and walkthrough before saving.'
   } finally {
     adding.value = false
   }
@@ -83,7 +103,7 @@ function startEdit(p: any) {
   editing.value = p.id
   const imgs = (() => { try { return JSON.parse(p.images) } catch { return [] } })()
   Object.assign(editForm, {
-    slug: p.slug, title: p.title, projectType: p.projectType, client: p.client,
+    presentation: presentationFor(p), slug: p.slug, title: p.title, projectType: p.projectType, client: p.client,
     tools: p.tools, year: p.year, summary: p.summary,
     problem: p.problem, approach: p.approach, outcome: p.outcome,
     previewUrl: p.previewUrl, repoUrl: p.repoUrl, thumbnailUrl: p.thumbnailUrl,
@@ -92,7 +112,13 @@ function startEdit(p: any) {
 }
 
 async function saveEdit(id: number) {
-  await $fetch(`/api/admin/projects/${id}`, { method: 'PUT', body: toBody(editForm) })
+  issue.value = ''
+  try {
+    await $fetch(`/api/admin/projects/${id}`, { method: 'PUT', body: toBody(editForm) })
+  } catch {
+    issue.value = 'Unable to save. Check the project fields, links and walkthrough.'
+    return
+  }
   editing.value = null
   refresh()
 }

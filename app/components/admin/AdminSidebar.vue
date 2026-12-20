@@ -1,20 +1,21 @@
 <template>
+  <div class="compact-bar" :inert="open"><NuxtLink to="/admin">DK <span>/ Studio</span></NuxtLink><NuxtLink to="/" target="_blank">View site ↗</NuxtLink></div>
   <button
-    class="admin-menu-toggle"
+    ref="trigger" class="admin-menu-toggle"
     type="button"
     :aria-expanded="open"
     aria-controls="admin-sidebar"
     aria-label="Toggle admin menu"
-    @click="open = !open"
+    @click="open = !open" @keydown.esc="dismiss"
   >
     <i class="fa" :class="open ? 'fa-times' : 'fa-bars'" aria-hidden="true"></i>
   </button>
 
-  <div v-if="open" class="admin-sidebar-backdrop" @click="open = false"></div>
+  <div v-if="open" class="admin-sidebar-backdrop" @click="dismiss"></div>
 
-  <nav id="admin-sidebar" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
+  <nav ref="menu" id="admin-sidebar" aria-label="Admin sections" @keydown.esc="dismiss" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
     <div class="admin-sidebar-brand">
-      <span>DK Admin</span>
+      <span>DK / Studio</span>
     </div>
     <ul class="admin-nav list-unstyled">
       <li>
@@ -25,6 +26,11 @@
       <li>
         <NuxtLink to="/admin/analytics" active-class="active">
           <i class="fa fa-bar-chart"></i> Analytics
+        </NuxtLink>
+      </li>
+      <li>
+        <NuxtLink to="/admin/home" active-class="active">
+          <i class="fa fa-home" aria-hidden="true"></i> Site editor
         </NuxtLink>
       </li>
       <li>
@@ -57,10 +63,12 @@
           <i class="fa fa-envelope"></i> Messages
         </NuxtLink>
       </li>
+      <li><NuxtLink to="/admin/media" active-class="active"><i class="fa fa-picture-o" aria-hidden="true"></i> Media library</NuxtLink></li>
+      <li><NuxtLink to="/admin/activity" active-class="active"><i class="fa fa-history" aria-hidden="true"></i> Activity</NuxtLink></li>
     </ul>
     <div class="admin-sidebar-footer">
       <a :href="user?.avatar" class="admin-user-info" v-if="user">
-        <img :src="user.avatar" :alt="user.name" class="admin-avatar" />
+        <img v-if="user.avatar" :src="user.avatar" alt="" class="admin-avatar" />
         <span>{{ user.name || user.login }}</span>
       </a>
       <a href="/auth/logout" class="admin-logout">
@@ -73,7 +81,25 @@
 <script setup lang="ts">
 const { user } = useUserSession()
 
+const emit = defineEmits<{ drawer: [value:boolean] }>()
+const menu = ref<HTMLElement>()
+const trigger = ref<HTMLButtonElement>()
 const open = ref(false)
+function dismiss() {
+  if (!open.value) return
+  open.value = false
+  trigger.value?.focus()
+}
+watch(open, async value => {
+  emit('drawer', value)
+  if (value) {
+    await nextTick()
+    menu.value?.querySelector<HTMLElement>('a.active, a')?.focus()
+  }
+})
+function closeOnResize() { if (window.innerWidth > 1024) open.value = false }
+onMounted(() => window.addEventListener('resize', closeOnResize))
+onBeforeUnmount(() => window.removeEventListener('resize', closeOnResize))
 const route = useRoute()
 watch(() => route.path, () => { open.value = false })
 </script>
@@ -83,8 +109,8 @@ watch(() => route.path, () => { open.value = false })
   position: fixed;
   top: 0; left: 0;
   width: 240px;
-  height: 100vh;
-  background: #1a1a2e;
+  height: 100vh; height: 100dvh;
+  background: #101b1c;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -96,8 +122,8 @@ watch(() => route.path, () => { open.value = false })
   font-size: 18px;
   font-weight: 700;
   color: #fff;
-  border-bottom: 1px solid #2a2a4a;
-  letter-spacing: 1px;
+  border-bottom: 1px solid #304345;
+  letter-spacing: 1px; color: #ffad76;
   text-transform: uppercase;
 }
 .admin-nav { flex: 1; padding: 12px 0; }
@@ -112,11 +138,11 @@ watch(() => route.path, () => { open.value = false })
   transition: all 0.2s;
 }
 .admin-nav li a:hover,
-.admin-nav li a.active { color: #fff; background: rgba(255,255,255,0.07); }
+.admin-nav li a.active { color: #fff; background: #253735; box-shadow: inset 4px 0 #ff914e; }
 .admin-nav li a .fa { width: 18px; text-align: center; }
 .admin-sidebar-footer {
   padding: 16px 24px;
-  border-top: 1px solid #2a2a4a;
+  border-top: 1px solid #304345;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -132,20 +158,17 @@ watch(() => route.path, () => { open.value = false })
 .admin-menu-toggle { display: none; }
 .admin-sidebar-backdrop { display: none; }
 
-@media (max-width: 768px) {
-  /* The sidebar was permanently fixed and visible at every width, covering
-     roughly two-thirds of a phone screen with no way to dismiss it — the
-     rest of the admin panel was squeezed into an unreadable sliver. Move it
-     off-canvas by default and open it with a toggle, matching the pattern
-     the public site's mobile nav already uses. */
+@media (max-width: 1024px) {
+  .admin-sidebar-brand { padding-left: 76px; }
   .admin-sidebar {
     width: 260px;
     transform: translateX(-100%);
-    transition: transform 0.25s ease;
+    visibility: hidden;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
   }
 
   .admin-sidebar--open {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -161,7 +184,7 @@ watch(() => route.path, () => { open.value = false })
     height: 44px;
     border-radius: 8px;
     border: none;
-    background: #1a1a2e;
+    background: #101b1c;
     color: #fff;
     font-size: 18px;
     cursor: pointer;
@@ -174,5 +197,22 @@ watch(() => route.path, () => { open.value = false })
     background: rgba(0, 0, 0, 0.5);
     z-index: 999;
   }
+}
+@media(max-width:1024px) and (prefers-reduced-motion:no-preference) {
+  .admin-sidebar--open { animation: enter-drawer .22s ease-out; }
+  @keyframes enter-drawer { from { transform: translateX(-100%); } }
+}
+.compact-bar { display:none; }
+.admin-nav li a { min-height:46px; color:#c0d1cc; }
+.admin-sidebar :focus-visible,.admin-menu-toggle:focus-visible { outline:3px solid #ffad76; outline-offset:-4px; }
+@media(max-width:1024px) {
+  .compact-bar { display:flex; align-items:center; justify-content:space-between; position:fixed; z-index:998; inset:0 0 auto; height:64px; padding-inline:70px 16px; background:#102524; }
+  .compact-bar a { color:white; font-size:14px; padding-block:13px; font-weight:600; }
+  .compact-bar a:first-child { color:#ffab76; font-size:17px; }
+  .compact-bar span { color:#fff; }
+  .admin-menu-toggle { top:10px; left:12px; background:#25413c; }
+  .admin-sidebar { width:min(300px,90vw); }
+  .admin-sidebar-brand { min-height:64px; padding-top:17px; }
+  :global(body:has(.admin-sidebar--open)) { overflow:hidden; }
 }
 </style>

@@ -7,19 +7,19 @@
       <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Add New Skill</h3>
       <div class="row">
         <div class="col-md-5">
-          <label class="admin-label">Skill Name</label>
-          <input v-model="newSkill.name" class="admin-input" placeholder="e.g. React.js / TypeScript" />
+          <label for="skills-1" class="admin-label">Skill Name</label>
+          <input id="skills-1" v-model="newSkill.name" class="admin-input" placeholder="e.g. React.js / TypeScript" />
         </div>
         <div class="col-md-3">
-          <label class="admin-label">Category</label>
-          <input v-model="newSkill.category" class="admin-input" list="skill-categories" placeholder="e.g. Backend" />
+          <label for="skills-2" class="admin-label">Category</label>
+          <input id="skills-2" v-model="newSkill.category" class="admin-input" list="skill-categories" placeholder="e.g. Backend" />
           <datalist id="skill-categories">
             <option v-for="c in existingCategories" :key="c" :value="c" />
           </datalist>
         </div>
         <div class="col-md-2">
-          <label class="admin-label">Order</label>
-          <input v-model.number="newSkill.sortOrder" type="number" class="admin-input" />
+          <label for="skills-3" class="admin-label">Order</label>
+          <input id="skills-3" v-model.number="newSkill.sortOrder" type="number" class="admin-input" />
         </div>
         <div class="col-md-2 d-flex align-items-end">
           <button @click="addSkill" :disabled="adding" class="admin-btn admin-btn-primary w-100" style="margin-bottom:12px;">
@@ -29,7 +29,10 @@
       </div>
     </div>
 
-    <!-- Skills List -->
+    <label class="admin-search">Find skills
+      <input type="search" class="admin-input" v-model.trim="search" placeholder="Skill or category" />
+    </label>
+    <p role="status" v-if="search">{{ results.length }} matches</p>
     <div class="admin-card">
       <div class="admin-table-wrap">
       <table class="admin-table">
@@ -42,21 +45,22 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="skill in skillsList" :key="skill.id">
-            <td>
-              <input v-if="editing === skill.id" v-model="editForm.name" class="admin-input" style="margin:0;" />
+          <tr v-for="skill in results" :key="skill.id">
+            <td data-label="Name">
+              <input v-if="editing === skill.id" v-model="editForm.name" aria-label="Edit name" class="admin-input" style="margin:0;" />
               <span v-else>{{ skill.name }}</span>
             </td>
-            <td>
-              <input v-if="editing === skill.id" v-model="editForm.category" class="admin-input" list="skill-categories" style="margin:0;width:150px;" />
+            <td data-label="Category">
+              <input v-if="editing === skill.id" v-model="editForm.category" aria-label="Edit category" class="admin-input" list="skill-categories" style="margin:0;width:150px;" />
               <span v-else>{{ skill.category }}</span>
             </td>
-            <td>
-              <input v-if="editing === skill.id" v-model.number="editForm.sortOrder" type="number" class="admin-input" style="margin:0;width:70px;" />
+            <td data-label="Order">
+              <input v-if="editing === skill.id" v-model.number="editForm.sortOrder" aria-label="Edit sortOrder" type="number" class="admin-input" style="margin:0;width:70px;" />
               <span v-else>{{ skill.sortOrder }}</span>
             </td>
-            <td>
+            <td data-label="Actions">
               <template v-if="editing === skill.id">
+                <AdminDraftShelf :scope="'skill-' + skill.id" :value="editForm" @restore="(v: Record<string,unknown>) => Object.assign(editForm, v)" />
                 <button @click="saveEdit(skill.id)" class="admin-btn admin-btn-primary" style="margin-right:6px;">Save</button>
                 <button @click="editing = null" class="admin-btn admin-btn-secondary">Cancel</button>
               </template>
@@ -78,7 +82,10 @@ definePageMeta({ layout: 'admin' })
 useHead({ title: 'Skills – Admin' })
 
 const { data, refresh } = await useFetch('/api/content/skills')
+const search = ref('')
 const skillsList = computed(() => (data.value as any[]) || [])
+const results = computed(() => skillsList.value.filter(item => item.id === editing.value ||
+  [item.name,item.category].join(' ').toLowerCase().includes(search.value.toLowerCase())))
 
 const existingCategories = computed(() =>
   Array.from(new Set(skillsList.value.map((s: any) => s.category).filter(Boolean)))

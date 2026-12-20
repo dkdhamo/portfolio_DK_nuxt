@@ -13,8 +13,8 @@ export default defineOAuthGitHubEventHandler({
     })
     return sendRedirect(event, '/admin')
   },
-  onError(event, error) {
-    console.error('GitHub OAuth error:', error)
+  onError(event) {
+    console.error('GitHub sign-in did not complete')
     return sendRedirect(event, '/admin/login?error=1')
   },
 })

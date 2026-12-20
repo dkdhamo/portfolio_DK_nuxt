@@ -5,7 +5,7 @@
     through @nuxt/image as normal.
   -->
   <img
-    v-if="isVector"
+    v-if="isVector || src.startsWith('/api/media/')"
     :src="src"
     :alt="alt"
     :width="width"

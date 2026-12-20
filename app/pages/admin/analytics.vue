@@ -121,7 +121,7 @@
       </h3>
       <div v-if="!recent.length" class="an-empty">Nothing yet.</div>
       <div v-else class="admin-table-wrap">
-        <table class="admin-table">
+        <table class="admin-table wide">
           <thead>
             <tr>
               <th>When</th>
@@ -138,20 +138,20 @@
           </thead>
           <tbody>
             <tr v-for="e in recent" :key="e.id">
-              <td>{{ when(e.createdAt) }}</td>
-              <td>
+              <td data-label="When">{{ when(e.createdAt) }}</td>
+              <td data-label="Event">
                 <span class="an-pill" :class="e.eventType === 'click' ? 'an-pill--click' : ''">
                   {{ e.eventType === 'click' ? e.target || 'click' : 'view' }}
                 </span>
               </td>
-              <td>{{ e.path }}</td>
-              <td>{{ [e.city, e.country].filter(Boolean).join(', ') || '—' }}</td>
-              <td>{{ e.deviceType || '—' }}</td>
-              <td>{{ [e.browser, e.browserVersion].filter(Boolean).join(' ') }} / {{ e.os || '—' }}</td>
-              <td>{{ e.screenWidth ? `${e.screenWidth}×${e.screenHeight}` : '—' }}</td>
-              <td>{{ e.referrerHost || 'direct' }}</td>
-              <td>{{ [e.language, e.timezone].filter(Boolean).join(' · ') || '—' }}</td>
-              <td>{{ e.loadTimeMs ? (e.loadTimeMs / 1000).toFixed(2) + 's' : '—' }}</td>
+              <td data-label="Page">{{ e.path }}</td>
+              <td data-label="Location">{{ [e.city, e.country].filter(Boolean).join(', ') || '—' }}</td>
+              <td data-label="Device">{{ e.deviceType || '—' }}</td>
+              <td data-label="Browser / OS">{{ [e.browser, e.browserVersion].filter(Boolean).join(' ') }} / {{ e.os || '—' }}</td>
+              <td data-label="Screen">{{ e.screenWidth ? `${e.screenWidth}×${e.screenHeight}` : '—' }}</td>
+              <td data-label="Referrer">{{ e.referrerHost || 'direct' }}</td>
+              <td data-label="Lang / TZ">{{ [e.language, e.timezone].filter(Boolean).join(' · ') || '—' }}</td>
+              <td data-label="Load">{{ e.loadTimeMs ? (e.loadTimeMs / 1000).toFixed(2) + 's' : '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -178,7 +178,7 @@ const { data } = await useFetch(() => `/api/admin/analytics?days=${days.value}`,
   watch: [days],
 })
 
-const series = computed(() => (data.value as any)?.series ?? [])
+const series = computed<{ day: string; views: number; visitors: number }[]>(() => (data.value as any)?.series ?? [])
 const totals = computed(() => (data.value as any)?.totals ?? { views: 0, clicks: 0, visitors: 0, avgLoadMs: null })
 const breakdowns = computed(() => (data.value as any)?.breakdowns ?? {})
 const recent = computed(() => (data.value as any)?.recent ?? [])
@@ -290,12 +290,12 @@ function when(ts: number | string) {
   font-size: 12px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: #888;
+  color: #52645f;
 }
 .an-tile__value { font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 4px; }
 
 .an-chart-wrap { overflow-x: auto; }
-.an-chart { width: 100%; min-width: 320px; height: 160px; display: block; }
+.an-chart { width: 100%; min-width: 0; height: 160px; display: block; }
 .an-chart__grid { stroke: #eee; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .an-chart__bar { fill: #1a1a2e; }
 .an-chart__bar:hover { fill: #4a4a8e; }
@@ -304,7 +304,7 @@ function when(ts: number | string) {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #999;
+  color: #52645f;
   margin-top: 6px;
 }
 
@@ -346,13 +346,24 @@ function when(ts: number | string) {
 }
 .an-pill--click { background: #fdece3; color: #a8410b; }
 
-.an-empty { color: #999; font-size: 14px; padding: 8px 0; }
+.an-empty { color: #52645f; font-size: 14px; padding: 8px 0; }
 
 .an-note {
   font-size: 12px;
-  color: #888;
+  color: #52645f;
   line-height: 1.7;
   margin-top: 4px;
 }
 .an-note code { background: #eee; padding: 1px 5px; border-radius: 3px; }
+.an-pill { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.an-note code { white-space:normal; overflow-wrap:anywhere; }
+.an-header { gap:8px; }
+.an-range { flex-wrap:wrap; }
+@media(max-width:640px) {
+  .row { margin-inline:-6px; }
+  .row > div { padding-inline:6px; }
+  .an-tile { padding:12px; margin-bottom:12px; }
+  .an-tile__label { font-size:11px; letter-spacing:.4px; }
+  .an-tile__value { font-size:22px; }
+}
 </style>

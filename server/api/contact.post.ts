@@ -1,20 +1,28 @@
+import { Resend } from 'resend'
+import { parseContact } from '../../shared/contact'
 import { useDb } from '../database/client'
 import { contactSubmissions } from '../database/schema'
-import { Resend } from 'resend'
+import { contactNotification, createContactLimiter, readContactBody } from '../utils/contact'
+
+const limit = createContactLimiter()
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  const input = parseContact(await readContactBody(event))
+  if (!input) throw createError({ statusCode: 400, statusMessage: 'Invalid contact fields' })
 
-  if (!body.name || !body.email || !body.message) {
-    throw createError({ statusCode: 400, message: 'Name, email and message are required.' })
+  const forwarded = process.env.VERCEL === '1'
+    ? getRequestHeader(event, 'x-vercel-forwarded-for')?.split(',')[0]?.trim()
+    : undefined
+  const retry = limit(forwarded || getRequestIP(event) || 'unknown')
+  if (retry) {
+    setResponseHeader(event, 'Retry-After', retry)
+    throw createError({ statusCode: 429, statusMessage: 'Too many messages' })
   }
 
-  const db = useDb()
-  await db.insert(contactSubmissions).values({
-    name: body.name,
-    email: body.email,
-    subject: body.subject ?? '(no subject)',
-    message: body.message,
+  await useDb().insert(contactSubmissions).values({
+    ...input,
+    subject: input.subject || '(no subject)',
     isRead: false,
     createdAt: new Date(),
   })
@@ -23,22 +31,10 @@ export default defineEventHandler(async (event) => {
   if (config.resendApiKey) {
     try {
       const resend = new Resend(config.resendApiKey)
-      await resend.emails.send({
-        from: 'Portfolio Contact <onboarding@resend.dev>',
-        to: config.contactRecipientEmail as string,
-        replyTo: body.email,
-        subject: `Portfolio Contact: ${body.subject || 'New message from ' + body.name}`,
-        html: `
-          <h3>New contact form submission</h3>
-          <p><strong>Name:</strong> ${body.name}</p>
-          <p><strong>Email:</strong> ${body.email}</p>
-          <p><strong>Subject:</strong> ${body.subject}</p>
-          <hr/>
-          <p>${body.message.replace(/\n/g, '<br/>')}</p>
-        `,
-      })
-    } catch (e) {
-      console.error('Email send failed:', e)
+      const result = await resend.emails.send(contactNotification(input, config.contactRecipientEmail))
+      if (result.error) console.error('Contact saved but notification rejected:', result.error.name)
+    } catch {
+      console.error('Contact saved but notification delivery failed')
     }
   }
 

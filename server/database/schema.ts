@@ -1,4 +1,4 @@
-import { integer, real, text, sqliteTable, index } from 'drizzle-orm/sqlite-core'
+import { blob, integer, real, text, sqliteTable, index } from 'drizzle-orm/sqlite-core'
 
 export const personalInfo = sqliteTable('personal_info', {
   id: integer('id').primaryKey(),
@@ -143,4 +143,38 @@ export const contactSubmissions = sqliteTable('contact_submissions', {
   message: text('message').notNull(),
   isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+})
+
+export const homepageVersions = sqliteTable('homepage_versions', {
+  revision: integer('revision').primaryKey(),
+  content: text('content', { mode: 'json' }).$type<import('../../shared/home').Homepage>().notNull(),
+  author: text('author').notNull(),
+  published: integer('published').notNull(),
+})
+
+export const presentations = sqliteTable('project_presentation', {
+  projectId: integer('project_id').primaryKey().references(() => projects.id, { onDelete: 'cascade' }),
+  content: text('content', { mode: 'json' }).$type<import('../../shared/publishing').Presentation>().notNull(),
+})
+export const drafts = sqliteTable('studio_drafts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  scope: text('scope').notNull(),
+  content: text('content', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  author: text('author').notNull(),
+  saved: integer('saved').notNull(),
+}, table => [index('drafts_by_scope').on(table.scope, table.id)])
+export const media = sqliteTable('studio_media', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  caption: text('caption').notNull(),
+  bytes: blob('bytes', { mode: 'buffer' }).notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  created: integer('created').notNull(),
+})
+export const activity = sqliteTable('studio_activity', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  actor: text('actor').notNull(),
+  action: text('action').notNull(),
+  target: text('target').notNull(),
+  created: integer('created').notNull(),
 })
