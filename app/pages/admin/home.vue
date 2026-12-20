@@ -18,6 +18,14 @@
           <button type="button" :disabled="i === draft.sections.length - 1" :aria-label="'Move ' + name + ' down'" @click="move(i, 1)">↓</button>
         </div>
       </section>
+      <details class="admin-card">
+        <summary>Search and sharing</summary>
+        <p>Leave fields empty to use your profile and the DK share card.</p>
+        <label>Page title<input v-model="draft.seo.title" class="admin-input" maxlength="80" /></label>
+        <label>Page description<textarea v-model="draft.seo.description" class="admin-input" rows="3" maxlength="180" /></label>
+        <label>Share image path<input v-model="draft.seo.image" placeholder="/img/dk-share.png" class="admin-input" maxlength="256" /></label>
+        <img class="share" v-if="validHome(draft)" :src="draft.seo.image || '/img/dk-share.png'" loading="lazy" alt="Homepage share preview" />
+      </details>
       <details v-for="key in collections" :key="key" class="admin-card">
         <summary>{{ labels[key] }}</summary>
         <p v-if="key === 'expertise' || key === 'stories'">Use /about, /portfolio or /portfolio/project-slug for links. Expertise also supports role:Job title.</p>
@@ -66,12 +74,13 @@ useHead({ title: 'Homepage editor · DK Studio' })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
 const saved = computed(() => history.value?.[0]?.content ?? defaults)
-const copy = (data: Homepage): Homepage => JSON.parse(JSON.stringify(data))
+const copy = (data: Homepage): Required<Homepage> =>
+  JSON.parse(JSON.stringify({ seo: { title: '', description: '', image: '' }, ...data }))
 const draft = ref(copy(saved.value))
 const busy = ref(false)
 const preview = ref(false)
 const status = ref('')
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value))
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(copy(saved.value)))
 const labels = { impact: 'Engineering impact', stories: 'Applied AI', expertise: 'Expertise', passages: 'Search samples', builds: 'Build examples' }
 const longFields = ['detail','description','answer','text']
 const previewKeys: Record<string, keyof typeof labels> = { Impact: 'impact', 'Applied AI': 'stories', Background: 'expertise' }
@@ -98,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
 
 async function publish() {
   if (!validHome(draft.value)) {
-    status.value = 'Check all fields and internal links before publishing.'
+    status.value = 'Check all fields, internal links and share image path before publishing.'
     return
   }
   busy.value = true
@@ -116,6 +125,7 @@ async function publish() {
 </script>
 
 <style scoped>
+.share { width: min(420px,100%); border-radius: 12px; }
 h2, summary { font-weight: 600; font-size: 1.1rem; }
 summary { cursor: pointer; }
 fieldset { margin: 18px 0; border-top: 1px solid #ddd; }

@@ -8,6 +8,17 @@
         <p>{{ story.description }}</p>
         <NuxtLink prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink>
       </article>
+      <div class="build-demo" v-if="home.stories.some(story => story.to === '/portfolio/azure-devops-mcp-server')">
+        <small>MCP example · Simulated data</small>
+        <h3>Did build 42 pass?</h3>
+        <label class="record">Build record
+          <select v-model="record">
+            <option v-for="(build, i) in home.builds" :key="i" :value="i">{{ build.state }}</option>
+          </select>
+        </label>
+        <div class="route" aria-hidden="true" :key="record"><span>Assistant</span><i /><span>MCP</span><i /><span>DevOps</span></div>
+        <p role="status">{{ home.builds[record]?.answer }}</p>
+      </div>
     </div>
     <fieldset id="retrieval" tabindex="-1">
       <legend>How retrieval works</legend>
@@ -52,6 +63,7 @@ const props = defineProps<{ home: Homepage }>()
 const guide = computed(() => props.home.passages)
 import { retrieve } from '#shared/retrieval'
 
+const record = ref(0)
 const active = ref(0)
 const query = ref<string>(guide.value[0]!.question)
 const draft = ref(query.value)
@@ -73,6 +85,21 @@ const steps = computed(() => {
 </script>
 
 <style scoped>
+.build-demo { margin-top:24px; padding-top:22px; border-top:1px solid var(--rule); }
+.build-demo .record { font-size:.9rem; margin:8px 0; color:#cfddda; width:100%; text-align:left; }
+.record select { background:#1a2927; color:var(--paper); font:inherit; border:1px solid #74918b; border-radius:7px; padding:8px; min-height:44px; max-width:100%; margin-left:6px; }
+.record select:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.route { display:flex; gap:10px; align-items:center; color:#b9dcd4; font: .85rem/2 monospace; margin:6px 0 12px; }
+.route i { flex:1; height:2px; background:#395b57; position:relative; }
+.route i::after { content:''; position:absolute; width:8px; height:8px; border-radius:50%; background:var(--brand); right:0; top:-3px; }
+@media(prefers-reduced-motion:no-preference) {
+  .route i::after { animation:travel .42s ease-out both; }
+  .route i:last-of-type::after { animation-delay:.32s; }
+  @keyframes travel { from { right:100%; opacity:.35; } }
+}
+@media(max-width:460px) { .record select { display:block; width:100%; margin:6px 0; } }
+@media(scripting:none) { .build-demo { display:none; } }
+
 section {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -122,11 +149,11 @@ legend { float: left; width: 100%; font-size: 1.22rem; font-weight: 600; margin:
 strong { color: var(--brand); }
 @supports selector(fieldset:has(input:checked)) {
   .steps { display: flex; gap: 6px; }
-  label { flex: 1; margin: 0; position: relative; }
+  .steps label { flex: 1; margin: 0; position: relative; }
   .steps input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   label b { font: 12px/1 monospace; }
   input:checked + span b::after { content: ' ✓'; }
-  label span { display: grid; padding: 6px 0; gap: 3px; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 3px; font-size: .9rem; }
+  .steps label span { display: grid; padding: 6px 0; gap: 3px; place-items: center; min-height: 44px; border: 1px solid #666; border-radius: 3px; font-size: .9rem; }
   input:checked + span { background: var(--brand); border-color: var(--brand); color: #111; font-weight: 600; }
   input:focus-visible + span { outline: 3px solid white; outline-offset: 2px; }
   .example { min-height: 4.8em; overflow-wrap: anywhere; }

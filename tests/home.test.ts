@@ -32,3 +32,11 @@ test('admin writes require the correct origin and JSON body format', () => {
   assert.ok(!check('null'))
   assert.ok(validWrite('DELETE', 'localhost:3011', 'http://localhost:3011'))
 })
+
+test('homepage sharing metadata accepts existing revisions and local assets only', () => {
+  const seo = { title: 'DK', description: 'Portfolio', image: '/img/dk-share.png' }
+  assert.ok(validHome({ ...defaults, seo }))
+  for (const image of ['//external.test/c.png', '/image.svg', '/../outside.png']) {
+    assert.ok(!validHome({ ...defaults, seo: { ...seo, image } }))
+  }
+})

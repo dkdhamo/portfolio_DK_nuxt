@@ -201,7 +201,7 @@ export function instrument(canvas: HTMLCanvasElement) {
   const low = cores <= 2 || (hints.deviceMemory ?? 8) <= 2 || hints.connection?.saveData
   const balanced = cores <= 6 || matchMedia('(pointer:coarse)').matches || canvas.clientWidth < 360
   const quality = low ? 'low' : balanced ? 'balanced' : 'high'
-  const density = low ? 1 : balanced ? 1.5 : 2
+  let density = low ? 1 : balanced ? 1.5 : 2
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: !low, powerPreference: 'low-power' })
   if (!gl) return
   const program = gl.createProgram()
@@ -264,6 +264,12 @@ export function instrument(canvas: HTMLCanvasElement) {
   return {
     dispose,
     resize,
+    conserve() {
+      if (density <= 1) return
+      density = 1
+      canvas.dataset.quality = 'adaptive'
+      resize()
+    },
     low,
     draw(angle: number, tilt: number, spread: number, stage: number, progress: number, slotIndex: number) {
       if (!w || !h) return

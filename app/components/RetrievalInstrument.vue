@@ -113,6 +113,7 @@ function request() {
   if (!visible || document.hidden || !device || frame) return
   frame = requestAnimationFrame(tick)
 }
+let slowFrames = 0
 function tick(now: number) {
   frame = 0
   if (!visible || document.hidden || !device) return
@@ -120,6 +121,11 @@ function tick(now: number) {
     request()
     return
   }
+  // Ignore pauses between separate interactions. Lower pixel density only
+  // after sustained missed frames on a high density display.
+  const interval = now - last
+  slowFrames = interval > 36 && interval < 160 ? slowFrames + 1 : 0
+  if (slowFrames === 6) device.conserve()
   const dt = last ? Math.min(0.065, (now - last) / 1000) : 0
   last = now
   const still = motion.matches

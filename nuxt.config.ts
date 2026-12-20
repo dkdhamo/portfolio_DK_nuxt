@@ -54,11 +54,6 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       link: [
-        // Bootstrap is CRITICAL (grid layout) — must stay blocking
-        { rel: 'stylesheet', href: '/css/bootstrap.min.css' },
-        // font-awesome and circle.css are loaded deferred via plugin (not blocking)
-        // Google Fonts removed — @nuxt/fonts serves them locally
-
         // Favicons. Without a real file at /favicon.ico, Nitro serves a 1x1
         // transparent placeholder, which Google can't parse — that's why the
         // search result showed a generic globe instead of an icon.
@@ -70,7 +65,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#111111' },
+        { name: 'theme-color', content: '#101515' },
       ],
     },
   },
@@ -103,6 +98,8 @@ export default defineNuxtConfig({
       // a shared CDN cache would show stale data for up to 10 minutes.
       '/api/content/**': { headers: { 'cache-control': 'no-store' } },
       // Admin API routes are per-session and must never be cached/shared via the CDN
+      '/admin': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
+      '/admin/**': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },
       // Every hit is a distinct write — a cached response would silently
       // swallow events.

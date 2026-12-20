@@ -6,18 +6,19 @@
       <h1>{{ project.title }}</h1>
       <p>{{ project.summary }}</p>
     </header>
+    <ArchitectureView v-if="flow" :flow="flow" />
     <div class="columns">
       <div>
         <section v-if="project.problem">
-          <h2>The problem</h2>
+          <h2>The challenge</h2>
           <p>{{ project.problem }}</p>
         </section>
         <section v-if="project.approach">
-          <h2>What I built</h2>
+          <h2>My approach</h2>
           <p>{{ project.approach }}</p>
         </section>
         <section v-if="project.outcome" class="outcome">
-          <h2>Outcome</h2>
+          <h2>{{ study.context === 'Learning exercise' ? 'What I learned' : 'Outcome' }}</h2>
           <p>{{ project.outcome }}</p>
         </section>
         <section v-if="slug === 'azure-devops-mcp-server'">
@@ -35,7 +36,7 @@
         </section>
       </div>
       <aside aria-label="Project details">
-        <StudyFlow v-if="study.steps" :steps="study.steps" />
+        <StudyFlow v-if="study.steps && !flow" :steps="study.steps" />
         <dl>
           <template v-if="project.tools"><dt>Tools</dt><dd>{{ project.tools }}</dd></template>
           <template v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></template>
@@ -58,6 +59,7 @@
 <script setup lang="ts">
 import { defaults } from '#shared/home'
 
+import { walkthrough } from '#shared/architecture'
 import { studyInfo } from '~/utils/studyInfo'
 
 const BASE = SITE_URL
@@ -82,6 +84,7 @@ if (error.value || !data.value) {
 }
 
 const project = computed(() => data.value!)
+const flow = computed(() => walkthrough(slug.value))
 const study = computed(() => studyInfo(project.value.slug, project.value.projectType))
 const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
@@ -200,7 +203,7 @@ header p { font-size: 1.18rem; }
 section + section { margin-top: 32px; }
 h2 { font-size: 1.45rem; font-weight: 600; letter-spacing: -.025em; }
 .outcome { border-left: 3px solid var(--brand); padding-left: 20px; }
-aside { background: #1b1b1b; border-radius: 5px; overflow: hidden; border: 1px solid var(--rule); }
+aside { background: #15201f; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
 dl { padding: 24px; margin: 0; }
 dd { margin: 6px 0 16px; }
 dd:last-child { margin: 6px 0 0; }

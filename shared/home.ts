@@ -102,7 +102,16 @@ export const defaults = {
   ]
 }
 
-export type Homepage = typeof defaults
+export type Homepage = typeof defaults & { seo?: { title: string; description: string; image: string } }
+
+function validSeo(seo: Homepage['seo']) {
+  if (seo === undefined) return true
+  return !!seo && Object.keys(seo).length === 3 &&
+    typeof seo.title === 'string' && seo.title.length <= 80 &&
+    typeof seo.description === 'string' && seo.description.length <= 180 &&
+    typeof seo.image === 'string' && seo.image.length <= 256 &&
+    (!seo.image || /^\/[\w/-]+\.(?:png|jpg|jpeg|webp)$/i.test(seo.image))
+}
 export const collections = ['impact', 'stories', 'expertise', 'passages', 'builds'] as const
 
 export function validHome(value: unknown): value is Homepage {
@@ -116,7 +125,7 @@ export function validHome(value: unknown): value is Homepage {
   if (!sections(data.sections) || data.sections.length !== defaults.sections.length ||
       !sections(data.hidden) || !Array.isArray(data.technologies) ||
       data.technologies.length !== 3 || !data.technologies.every(v => validText(v, 28))) return false
-  if (Object.keys(data).some(key => !Object.hasOwn(defaults, key))) return false
+  if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]
     const fields = Object.keys(defaults[key][0]!)

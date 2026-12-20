@@ -42,7 +42,7 @@
 <script setup lang="ts">
 import { homepageIntro } from '#shared/intro'
 
-import { defaults } from '#shared/home'
+import { defaults, type Homepage } from '#shared/home'
 const BASE = SITE_URL
 const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
   useFetch('/api/content/personal'),
@@ -50,7 +50,7 @@ const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
   useFetch('/api/content/experience'),
   useFetch('/api/content/home', { key: 'published-home' }),
 ])
-const home = computed(() => homeFetch.data.value ?? defaults)
+const home = computed<Homepage>(() => homeFetch.data.value ?? defaults)
 const visibleSections = computed(() => home.value.sections.filter(s => !home.value.hidden.includes(s)))
 const info = computed(() => data.value?.info)
 const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')
@@ -60,8 +60,8 @@ const intro = computed(() => homepageIntro(info.value))
 const role = computed(() => intro.value.role)
 const tagline = computed(() => intro.value.tagline)
 const ogImage = computed(() => absoluteUrl(info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'))
-const seoTitle = computed(() => `${fullName.value} (DK) — ${role.value}`)
-const seoDescription = computed(() => metaDescription(`${fullName.value} (DK) — ${role.value}. ${tagline.value}`))
+const seoTitle = computed(() => home.value.seo?.title.trim() || `${fullName.value} (DK) — ${role.value}`)
+const seoDescription = computed(() => home.value.seo?.description.trim() || metaDescription(`${fullName.value} (DK) — ${role.value}. ${tagline.value}`))
 
 useSeoMeta({
   title: seoTitle,
@@ -70,7 +70,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/`,
-    image: ogImage.value,
+    image: absoluteUrl(home.value.seo?.image || '/img/dk-share.png'),
     type: 'profile',
   }),
 })
@@ -103,6 +103,19 @@ useHead({
 
 </script>
 
+<style>
+body.home { margin: 0; }
+.home *, .home *::after, .home *::before { box-sizing: border-box; }
+.home a { text-decoration: none; }
+.home button, .home input { font-family: inherit; margin:0; line-height:inherit; }
+.home button:not(:disabled) { cursor:pointer; }
+.home fieldset { margin:0; }
+.home legend { margin-bottom:.5rem; }
+.home h2, .home h3 { line-height:1.2; }
+.home svg { vertical-align:middle; overflow:hidden; }
+.home summary { cursor:pointer; }
+.home .landing label { display:inline-block; }
+</style>
 <style scoped>
 .intro {
   display: grid;

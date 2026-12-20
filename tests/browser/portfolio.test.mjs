@@ -157,3 +157,54 @@ test('private revision history requires authentication', async t => {
     return 'author' in value || 'revision' in value
   }), false)
 })
+
+test('five project scenes rotate, explain each step and fit a phone', async t => {
+  const page = await visit(t, '/portfolio', 360, { reducedMotion: 'reduce', hasTouch: true })
+  const links = await page.locator('.pf-card').evaluateAll(nodes => nodes.map(link => link.href))
+  assert.ok(links.length >= 5)
+  let tested = 0
+  for (const link of links) {
+    await page.goto(link)
+    const scene = page.locator('.architecture')
+    if (await scene.count() === 0) continue
+    tested++
+    const canvas = scene.locator('canvas')
+    await canvas.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => {
+      const c = document.querySelector('.architecture canvas')
+      return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3] > 0
+    })
+    const before = await canvas.screenshot()
+    await scene.getByRole('button', { name: 'Rotate diagram right' }).press('Enter')
+    assert.ok(!before.equals(await canvas.screenshot()))
+    const buttons = scene.locator('.stages button')
+    assert.equal(await buttons.count(), 3)
+    for (let stage = 0; stage < 3; stage++) {
+      await buttons.nth(stage).tap()
+      assert.equal(await buttons.nth(stage).getAttribute('aria-pressed'), 'true')
+      assert.ok((await scene.locator('p.selected').innerText()).length > 40)
+    }
+    await scene.getByRole('button', { name: 'Reset diagram' }).click()
+    assert.equal(await buttons.first().getAttribute('aria-pressed'), 'true')
+    await checkWidth(page)
+  }
+  assert.equal(tested, 5)
+})
+
+test('build simulation reports completion independently from success', async t => {
+  const page = await visit(t, '/', 390)
+  const select = page.getByLabel('Build record')
+  await select.selectOption({ index: 1 })
+  const reply = page.locator('.build-demo [role=status]')
+  assert.match(await reply.innerText(), /failed/)
+  await select.selectOption({ index: 2 })
+  assert.match(await reply.innerText(), /deployment/)
+  await checkWidth(page)
+})
+
+test('walkthrough content remains available without client scripts', async t => {
+  const page = await visit(t, '/portfolio/rag-knowledge-assistant', 320, { javaScriptEnabled: false })
+  assert.equal(await page.locator('.architecture p:visible').count(), 3)
+  assert.equal(await page.locator('.architecture button:visible').count(), 0)
+  await checkWidth(page)
+})

@@ -115,7 +115,7 @@ useHead({
 h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; }
 span, small { color: var(--brand); }
 nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 32px; }
-nav a, button { border: 1px solid #666; border-radius: 4px; padding: 10px 16px; font-size: .95rem; color: inherit; }
+nav a, button { border: 1px solid #647471; border-radius: 22px; padding: 10px 16px; font-size: .95rem; color: inherit; }
 nav a:hover { border-color: var(--brand); }
 nav .chosen, button { color: #101010; background: var(--brand); border-color: var(--brand); }
 ul { list-style: none; padding: 0; }
@@ -132,7 +132,7 @@ ul { list-style: none; padding: 0; }
   gap: 4%;
 }
 .work .pf-card:is(:hover,:focus-visible) h2 { color: var(--brand); }
-.study-cover { width: 38%; height: 176px; overflow: hidden; }
+.study-cover { border-radius: 14px; border:1px solid #384542; width: 38%; height: 176px; overflow: hidden; }
 .study-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .copy { padding: 0; display: flex; flex-direction: column; flex: 1; }
 small { font-weight: 600; font-size: .88rem; }
@@ -141,4 +141,9 @@ p { font: 1rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
 .read { margin-top: auto; padding-top: 8px; font-weight: 600; }
 @media(max-width: 760px) { .work .pf-card { flex-direction: column; align-items: stretch; gap: 14px; }
   .study-cover { width: 100%; height: 150px; } nav a { padding-inline: 14px; } }
+@media(prefers-reduced-motion:no-preference) {
+  .copy { transition: translate .32s var(--motion); }
+  .pf-card:is(:hover,:focus-visible) .copy { translate: 4px 0; }
+  nav a { transition: background .22s, color .22s; }
+}
 </style>

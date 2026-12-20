@@ -292,3 +292,11 @@ The editor supports three featured technologies, three impact stories, two AI pr
 Each publish appends a revision and checks the previously loaded revision number. The editor lists the latest ten. Loading one replaces the editor draft. Publish again to make that version current. An older open tab must reload after a conflicting publish. Copy unsaved edits before reloading. The preview shows the text and order. Public page caches may take a minute to reflect edits.
 
 The browser tests expect a signed-out local preview. Contact form success is simulated in the browser to avoid sending email or inserting messages.
+
+## Project walkthroughs and sharing
+
+The five project walkthroughs map slugs to three stages in `shared/architecture.ts`. Each stage selects a model from `app/utils/scene.ts`. The canvas uses an orthographic projection. It redraws on interaction and resize, and suspends off screen. All three stage descriptions render on the server for script-free browsing. The build example and retrieval demonstration run on local sample data.
+
+Use **Homepage → Search and sharing** to override the homepage title, description or social card. The image must be a local path to an existing PNG, JPEG or WebP. The default card is `public/img/dk-share.png` and its editable source is `scripts/share-card.svg`. Existing homepage revisions continue to work without these optional fields.
+
+For the full browser suite use the five sample projects with default build and search examples. Run tests against the isolated local preview with no real mail service configured. Local scores vary with machine load. Compare the median of three runs for mobile and desktop separately.
