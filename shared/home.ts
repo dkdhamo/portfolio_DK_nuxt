@@ -114,22 +114,22 @@ function validSeo(seo: Homepage['seo']) {
 }
 export const collections = ['impact', 'stories', 'expertise', 'passages', 'builds'] as const
 
-export function validHome(value: unknown): value is Homepage {
+export function validHome(value: unknown, incomplete = false): value is Homepage {
   if (!value || typeof value !== 'object') return false
   const data = value as Homepage
   const validText = (v: unknown, limit: number) =>
-    typeof v === 'string' && v.trim().length > 0 && v.length <= limit
+    typeof v === 'string' && (incomplete || v.trim().length > 0) && v.length <= limit
   const sections = (items: unknown): items is string[] =>
     Array.isArray(items) && new Set(items).size === items.length &&
     items.every(item => defaults.sections.includes(item))
   if (!sections(data.sections) || data.sections.length !== defaults.sections.length ||
       !sections(data.hidden) || !Array.isArray(data.technologies) ||
-      data.technologies.length !== 3 || !data.technologies.every(v => validText(v, 28))) return false
+      data.technologies.length < 1 || data.technologies.length > 6 || !data.technologies.every(v => validText(v, 28))) return false
   if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]
     const fields = Object.keys(defaults[key][0]!)
-    return Array.isArray(rows) && rows.length === defaults[key].length && rows.every(row =>
+    return Array.isArray(rows) && (key === 'passages' ? rows.length === 3 : rows.length >= 1 && rows.length <= 9) && rows.every(row =>
       row && typeof row === 'object' && Object.keys(row).length === fields.length &&
       fields.every(field => validText(row[field], ['detail','description','answer','text'].includes(field) ? 450 : 120)) &&
       (!row.to || /^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to) ||

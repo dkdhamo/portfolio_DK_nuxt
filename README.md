@@ -306,3 +306,19 @@ For the full browser suite use the five sample projects with default build and s
 Use the homepage tour to open the interactive viewer. It requests the public project list only when opened and only includes published projects with a matching walkthrough definition. The project gallery uses a static workflow as its fallback. A project detail page exposes the stage descriptions without JavaScript.
 
 Each walkthrough in `shared/architecture.ts` has a short design consideration and an ordered example trace. Stage indices are zero-based and may repeat when a response travels back to the caller. The examples are teaching aids. Keep identifiers fictional and avoid private data or production metrics. The trace text and diagrams are maintained in code, while the build records and project descriptions use the existing editors.
+
+## Portfolio editor
+
+Apply migrations/homepage.sql and migrations/studio.sql to a backed-up local database before editing. Both can be repeated. Keep test data separate from production. Use the configured GitHub owner account for admin access.
+
+- Homepage supports private drafts, public revisions, section order, visibility, variable entries and sharing metadata. Retrieval uses three source passages.
+- Projects start hidden. Save a private draft to keep changes out of public queries. The project editor can customize three architecture stages and their playback, disable the walkthrough, and set search and sharing metadata. Editing a project saves its previous values as a private copy. Loading a copy changes the form until you save. The editor lists the most recent twelve copies per item.
+- Uploaded media is public immediately. Upload only approved assets. The server converts a single JPEG, PNG or WebP to WebP. Copy its path into the corresponding field. Uploaded assets are separate from draft history.
+- Activity records successful authenticated writes with the account, route and time. It is a best-effort history. In-process write throttling applies per running instance.
+- Keep employer outcomes anonymous. Review all metrics before publication. Use only fictional input in walkthroughs.
+
+### Local recovery drill
+
+With Node 24 from the project directory, run `node scripts/local-backup.mjs backup before-edit` for .data/local.db. Store backups securely outside source control. Run `node scripts/local-backup.mjs restore before-edit` to verify a separate .data/restored-before-edit.db. Both commands reject existing destination files and check SQLite integrity and foreign keys. Inspect the recovered file separately. These commands do not connect to Turso.
+
+Run `npm test` for unit, migration and recovery tests. With the local preview running, use `npm run test:browser` and `npm run test:engines` for browser coverage. Firefox and WebKit require the matching Playwright binaries.

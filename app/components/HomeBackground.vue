@@ -14,9 +14,9 @@
       <h2 id="experience">Experience &amp; Education</h2>
       <ol>
         <li v-for="entry in entries" :id="'experience-' + entry.id" :key="entry.id" tabindex="-1">
-          <small>{{ entry.year }}</small>
+          <small>{{ entry.type === 'certification' ? 'Certification · ' : '' }}{{ entry.year }}</small>
           <h3>{{ entry.title }}</h3>
-          <p v-if="entry.type === 'education'">{{ entry.company }}</p>
+          <p v-if="entry.type === 'education' || entry.type === 'certification'">{{ entry.company }}</p>
           <p v-if="entry.description">{{ entry.description }}</p>
         </li>
       </ol>

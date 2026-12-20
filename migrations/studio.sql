@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS project_presentation (
+  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  content TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS studio_drafts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  scope TEXT NOT NULL,
+  content TEXT NOT NULL,
+  author TEXT NOT NULL,
+  saved INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS drafts_by_scope ON studio_drafts(scope,id);
+CREATE TABLE IF NOT EXISTS studio_media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  caption TEXT NOT NULL,
+  bytes BLOB NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS studio_activity (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  created INTEGER NOT NULL
+);

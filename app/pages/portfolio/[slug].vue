@@ -84,7 +84,7 @@ if (error.value || !data.value) {
 }
 
 const project = computed(() => data.value!)
-const flow = computed(() => walkthrough(slug.value))
+const flow = computed(() => walkthrough(slug.value, project.value?.presentation))
 const study = computed(() => studyInfo(project.value.slug, project.value.projectType))
 const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
@@ -110,7 +110,7 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = (!study.value.steps && project.value?.thumbnailUrl) || '/img/dk-share.png'
+  const img = project.value?.presentation?.image || (!study.value.steps && project.value?.thumbnailUrl) || '/img/dk-share.png'
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
@@ -118,11 +118,11 @@ const ogImage = computed(() => {
 // the project name is what someone searches, the rest carries the name and
 // the category without repeating boilerplate across every case study.
 const seoTitle = computed(
-  () => `${project.value.title} — ${project.value.projectType} Case Study by Dhamodhara Kannan (DK)`,
+  () => project.value.presentation?.title.trim() || `${project.value.title} — ${project.value.projectType} Case Study by Dhamodhara Kannan (DK)`,
 )
 
 const seoDescription = computed(() =>
-  metaDescription(
+  project.value.presentation?.description.trim() || metaDescription(
     project.value.summary ||
       [project.value.title, project.value.outcome].filter(Boolean).join(' — ') ||
       `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack engineer.`,
@@ -139,6 +139,7 @@ useSeoMeta({
     image: ogImage.value,
     type: 'article',
   }),
+  ...(project.value.presentation?.image ? { ogImageAlt: project.value.presentation.alt, twitterImageAlt: project.value.presentation.alt } : {}),
 })
 
 useHead({

@@ -71,6 +71,7 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    session: { password: '', maxAge: 28800, cookie: { httpOnly: true, sameSite: 'lax' } },
     tursoUrl: process.env.TURSO_DATABASE_URL,
     tursoToken: process.env.TURSO_AUTH_TOKEN,
     resendApiKey: process.env.RESEND_API_KEY,
@@ -98,6 +99,8 @@ export default defineNuxtConfig({
       // a shared CDN cache would show stale data for up to 10 minutes.
       '/api/content/**': { headers: { 'cache-control': 'no-store' } },
       // Admin API routes are per-session and must never be cached/shared via the CDN
+      '/api/_auth/**': { headers: { 'cache-control': 'private, no-store' } },
+      '/auth/**': { headers: { 'cache-control': 'private, no-store' } },
       '/admin': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
       '/admin/**': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },

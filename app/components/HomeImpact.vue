@@ -5,7 +5,7 @@
       <details v-for="(item, i) in outcomes" :key="i">
         <summary>
           <span class="number" aria-hidden="true">0{{ i + 1 }} / {{ item.area }}
-            <span class="model" :class="['diagram-' + i]">
+            <span class="model" :class="['diagram-' + (i % 3)]">
               <span class="assembly">
                 <i v-for="part in 3" :key="part" :style="{ '--n': part - 2 }"><b /></i>
               </span>
@@ -31,7 +31,7 @@ defineProps<{ outcomes: Homepage['impact'] }>()
   border-block: 1px solid var(--rule);
 }
 h2 { font: 600 clamp(1.55rem, 3vw, 2.125rem)/1.22 Poppins, sans-serif; letter-spacing: -.045em; margin: 0 0 24px; }
-.outcomes { display: grid; grid-template-columns: repeat(3, 1fr); }
+.outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); }
 details { padding-inline: min(2vw, 28px); border-left: 1px solid var(--rule); }
 details:first-child { padding-left: 0; border: none; }
 details:last-child { padding-right: 0; }

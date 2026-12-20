@@ -5,5 +5,5 @@ import { asc } from 'drizzle-orm'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const db = useDb()
-  return db.select().from(projects).orderBy(asc(projects.sortOrder))
+  return attachPresentation(await db.select().from(projects).orderBy(asc(projects.sortOrder)))
 })

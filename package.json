@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:engines": "node --test tests/browser/engines.test.mjs",
     "test:browser": "node --test tests/browser/portfolio.test.mjs",
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -25,7 +26,8 @@
     "drizzle-orm": "latest",
     "nuxt": "^4.4.6",
     "nuxt-auth-utils": "latest",
-    "resend": "latest"
+    "resend": "latest",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "@types/node": "latest",

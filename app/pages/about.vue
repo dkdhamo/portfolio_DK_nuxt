@@ -118,7 +118,7 @@
 
           <div class="col-12 col-lg-6 mt-5 mt-lg-0">
             <h3 class="resume-col-title text-uppercase open-sans-font mb-4">
-              <AppGlyph name="graduation-cap" class="mr-2" /> Education
+              <AppGlyph name="graduation-cap" class="mr-2" /> Education{{ eduList.some(isCertificate) ? ' & certifications' : '' }}
             </h3>
             <div class="resume-box">
               <ul>
@@ -166,7 +166,8 @@ const skillsList = computed(() => (skillsFetch.data.value as any[]) || [])
 const experienceList = computed(() => (experienceFetch.data.value as any[]) || [])
 
 const workList = computed(() => experienceList.value.filter((e: any) => e.type === 'work'))
-const eduList = computed(() => experienceList.value.filter((e: any) => e.type === 'education'))
+const isCertificate = (entry: { type: string }) => entry.type === 'certification'
+const eduList = computed(() => experienceList.value.filter((e: any) => ['education','certification'].includes(e.type)))
 
 // Preserve the admin's sortOrder for both the groups and the tags inside them.
 const skillGroups = computed(() => {

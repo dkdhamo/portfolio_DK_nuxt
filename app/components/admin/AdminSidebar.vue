@@ -62,6 +62,8 @@
           <i class="fa fa-envelope"></i> Messages
         </NuxtLink>
       </li>
+      <li><NuxtLink to="/admin/media" active-class="active"><i class="fa fa-picture-o" aria-hidden="true"></i> Media library</NuxtLink></li>
+      <li><NuxtLink to="/admin/activity" active-class="active"><i class="fa fa-history" aria-hidden="true"></i> Activity</NuxtLink></li>
     </ul>
     <div class="admin-sidebar-footer">
       <a :href="user?.avatar" class="admin-user-info" v-if="user">

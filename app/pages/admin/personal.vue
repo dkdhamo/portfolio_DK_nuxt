@@ -2,6 +2,7 @@
   <div>
     <h1 class="admin-title">Personal Info</h1>
     <form @submit.prevent="save" class="admin-card" v-if="form">
+      <AdminDraftShelf scope="personal" :value="form" @restore="(values: Record<string,unknown>) => Object.assign(form,values)" />
       <div class="row">
         <div class="col-md-6">
           <div class="admin-form-group">

@@ -32,7 +32,8 @@
       </defs>
     </svg>
     <div class="frame">
-      <NuxtImg
+      <img v-if="photo.startsWith('/api/media/')" class="portrait-image" :src="photo" :alt="name" width="900" height="900" fetchpriority="high" />
+      <NuxtImg v-else
         class="portrait-image"
         :src="photo"
         :alt="name"
@@ -76,6 +77,7 @@ const useCutout = computed(() => photo.value === original)
 // Prioritize the same responsive candidate as the image, including on high-DPI phones.
 const image = useImage()
 useHead(() => {
+  if (photo.value.startsWith('/api/media/')) return {}
   const { sizes, srcset } = image.getSizes(photo.value, {
     sizes: portraitSizes, densities: '1x 2x',
     modifiers: { width: 900, height: 900, format: 'webp', quality },

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1 class="admin-title">Experience & Education</h1>
+    <h1 class="admin-title">Experience, education and certifications</h1>
 
     <!-- Add Entry -->
     <div class="admin-card">
@@ -27,6 +27,7 @@
           <select v-model="newExp.type" class="admin-input">
             <option value="work">Work</option>
             <option value="education">Education</option>
+            <option value="certification">Certification</option>
           </select>
         </div>
         <div class="col-md-2">
@@ -45,6 +46,7 @@
     <div class="admin-card">
       <div v-for="exp in expList" :key="exp.id" class="exp-item">
         <template v-if="editing === exp.id">
+          <AdminDraftShelf :scope="'experience-' + exp.id" :value="editForm" @restore="(v: Record<string,unknown>) => Object.assign(editForm, v)" />
           <div class="row">
             <div class="col-md-4">
               <label class="admin-label">Year</label>
@@ -67,6 +69,7 @@
               <select v-model="editForm.type" class="admin-input">
                 <option value="work">Work</option>
                 <option value="education">Education</option>
+            <option value="certification">Certification</option>
               </select>
             </div>
             <div class="col-md-2">

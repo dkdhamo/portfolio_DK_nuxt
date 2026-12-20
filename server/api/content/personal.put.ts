@@ -1,3 +1,4 @@
+import { validProfile } from '../../../shared/publishing'
 import { validIntroPatch } from '../../../shared/intro'
 import { resumeUrl } from '../../../shared/resume'
 import { useDb } from '../../database/client'
@@ -8,7 +9,7 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const body = await readBody(event)
 
-  if (!validIntroPatch(body)) {
+  if (!validProfile(body) || !validIntroPatch(body)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid homepage introduction' })
   }
   const db = useDb()

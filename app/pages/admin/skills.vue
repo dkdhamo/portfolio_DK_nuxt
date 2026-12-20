@@ -57,6 +57,7 @@
             </td>
             <td>
               <template v-if="editing === skill.id">
+                <AdminDraftShelf :scope="'skill-' + skill.id" :value="editForm" @restore="(v: Record<string,unknown>) => Object.assign(editForm, v)" />
                 <button @click="saveEdit(skill.id)" class="admin-btn admin-btn-primary" style="margin-right:6px;">Save</button>
                 <button @click="editing = null" class="admin-btn admin-btn-secondary">Cancel</button>
               </template>

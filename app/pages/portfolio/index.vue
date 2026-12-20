@@ -46,7 +46,11 @@ const BASE = SITE_URL
 const route = useRoute()
 const { data, error, refresh, status } = await useFetch('/api/projects')
 if (import.meta.server && error.value) setResponseStatus(503)
-const projectList = computed(() => (data.value ?? []).map(p => ({ ...p, flow: walkthrough(p.slug), ...studyInfo(p.slug, p.projectType) })))
+const projectList = computed(() => (data.value ?? []).map(p => {
+  const flow = walkthrough(p.slug, p.presentation)
+  const info = studyInfo(p.slug, p.projectType)
+  return { ...p, ...info, flow, steps: flow && (p.presentation?.flow || !p.thumbnailUrl) ? flow.stages.map(s => s.label) as [string, string, string] : info.steps }
+}))
 const categories = computed(() => [...new Set(['All', ...projectList.value.map(p => p.category)])])
 const active = computed(() => categories.value.find(c => c === route.query.type) ?? 'All')
 const filtered = computed(() => projectList.value.filter(p => active.value === 'All' || p.category === active.value))

@@ -3,13 +3,17 @@
     <h1 class="admin-title">Homepage</h1>
     <p v-if="error" class="admin-alert-error" role="alert">Unable to load revisions. Check the homepage migration and your session.</p>
     <form v-else novalidate @submit.prevent="publish">
+      <AdminDraftShelf scope="home" :value="draft" @restore="restoreDraft" />
       <section class="admin-card">
         <h2>Introduction</h2>
         <p><NuxtLink to="/admin/personal">Edit name, role and introduction →</NuxtLink></p>
+        <button type="button" class="admin-btn admin-btn-secondary" :disabled="draft.technologies.length >= 6" @click="draft.technologies.push('')">Add technology</button>
         <div class="tech">
-          <label v-for="(_, i) in draft.technologies" :key="i">Technology {{ i + 1 }}
-            <input v-model="draft.technologies[i]" class="admin-input" maxlength="28" required />
-          </label>
+          <div v-for="(_, i) in draft.technologies" :key="i">
+            <label :for="'tech-' + i">Technology {{ i + 1 }}</label>
+            <input :id="'tech-' + i" v-model="draft.technologies[i]" class="admin-input" maxlength="28" required />
+            <button type="button" class="remove" :aria-label="'Remove technology ' + (i+1)" :disabled="draft.technologies.length <= 1" @click="draft.technologies.splice(i,1)">Remove</button>
+          </div>
         </div>
         <h2>Section order</h2>
         <div v-for="(name, i) in draft.sections" :key="name" class="order">
@@ -30,8 +34,14 @@
         <summary>{{ labels[key] }}</summary>
         <p v-if="key === 'expertise' || key === 'stories'">Use /about, /portfolio or /portfolio/project-slug for links. Expertise also supports role:Job title.</p>
         <p v-if="key === 'passages' || key === 'builds'">Use fictional examples only. Published text is public.</p>
+        <button v-if="key !== 'passages'" type="button" class="admin-btn admin-btn-secondary" :disabled="rows(key).length >= 9" @click="addRow(key)">Add entry</button>
         <fieldset v-for="(row, i) in rows(key)" :key="i">
           <legend>{{ labels[key] }} · {{ i + 1 }}</legend>
+          <div class="order">
+            <button type="button" :disabled="!i" @click="moveRow(key,i,-1)">Move up</button>
+            <button type="button" :disabled="i === rows(key).length - 1" @click="moveRow(key,i,1)">Move down</button>
+            <button v-if="key !== 'passages'" type="button" :disabled="rows(key).length <= 1" @click="rows(key).splice(i,1)">Remove</button>
+          </div>
           <label v-for="field in Object.keys(row)" :key="field">{{ field === 'to' ? 'Destination' : field }}
             <textarea v-if="longFields.includes(field)" v-model="row[field]" class="admin-input" rows="3" maxlength="450" required />
             <input v-else v-model="row[field]" class="admin-input" maxlength="120" required />
@@ -86,6 +96,17 @@ const longFields = ['detail','description','answer','text']
 const previewKeys: Record<string, keyof typeof labels> = { Impact: 'impact', 'Applied AI': 'stories', Background: 'expertise' }
 const rows = (key: keyof typeof labels): Record<string, string>[] => draft.value[key]
 
+function addRow(key: keyof typeof labels) {
+  rows(key).push(Object.fromEntries(Object.keys(defaults[key][0]!).map(name => [name, ''])))
+}
+function moveRow(key: keyof typeof labels, index: number, amount: number) {
+  const list = rows(key)
+  list.splice(index + amount, 0, ...list.splice(index, 1))
+}
+function restoreDraft(data: Record<string,unknown>) {
+  if (validHome(data, true)) draft.value = copy(data)
+  else status.value = 'This draft needs a valid homepage structure. Check the saved fields.'
+}
 function toggle(name: string) {
   const hidden = draft.value.hidden
   draft.value.hidden = hidden.includes(name) ? hidden.filter(s => s !== name) : [...hidden, name]
@@ -136,7 +157,13 @@ input[type=checkbox] { display: inline; accent-color: #275d54; }
 .tech { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 10px; }
 .order, .revision, .publish { display: flex; align-items: center; gap: 10px; padding-block: 10px; flex-wrap: wrap; }
 .order label, .publish span, .revision span { margin: 0 auto 0 0; }
-.order button { border: 1px solid #aaa; border-radius: 6px; width: 44px; height: 44px; }
+.order button, .remove { background: #eef5f3; color: #183f38; border: 1px solid #a4bcb6; border-radius: 8px; padding: 6px 12px; min-width: 44px; min-height: 44px; font-size: 14px; }
+.remove { margin-top: 6px; background: #fff; color: #864029; }
+.order button:disabled, .remove:disabled { opacity: .55; }
+.tech { margin-block: 16px; }
+.tech>div { min-width: 0; }
+.tech>div:focus-within { border-color: #1f5249; }
+.admin-card :focus-visible { outline: 3px solid #107265; outline-offset: 3px; }
 .publish { position: sticky; bottom: 8px; border: 1px solid #98b5ab; z-index: 2; }
 .sample { background: #101515; color: white; padding: 24px; border-radius: 12px; }
 .sample h3 { color: #ff914e; font-size: 1.2rem; }

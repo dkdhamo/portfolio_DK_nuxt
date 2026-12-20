@@ -18,12 +18,12 @@
 import { walkthrough } from '#shared/architecture'
 
 const { data, status } = useFetch('/api/projects')
-const available = computed(() => (data.value ?? []).filter(project => walkthrough(project.slug)))
+const available = computed(() => (data.value ?? []).filter(project => walkthrough(project.slug, project.presentation)))
 const selected = ref('')
 watch(available, rows => {
   if (!rows.some(row => row.slug === selected.value)) selected.value = rows[0]?.slug ?? ''
 }, { immediate: true })
-const flow = computed(() => walkthrough(selected.value))
+const flow = computed(() => walkthrough(selected.value, available.value.find(p => p.slug === selected.value)?.presentation))
 </script>
 
 <style scoped>

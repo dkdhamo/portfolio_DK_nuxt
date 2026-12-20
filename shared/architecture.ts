@@ -96,6 +96,7 @@ export const walkthroughs: Record<string, Walkthrough> = {
   },
 }
 
-export function walkthrough(slug: string) {
+export function walkthrough(slug: string, presentation?: { flow?: Walkthrough | null } | null) {
+  if (presentation?.flow !== undefined) return presentation.flow ?? undefined
   return Object.hasOwn(walkthroughs, slug) ? walkthroughs[slug] : undefined
 }
