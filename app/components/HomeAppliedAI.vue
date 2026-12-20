@@ -38,7 +38,9 @@
         <button v-for="(item, i) in guide" :key="i" type="button" @click="search(item.question)">{{ item.title }}</button>
       </div>
       <noscript>Sample question · {{ query }}</noscript>
-      <RetrievalInstrument :stage="active" :slot-index="result.best?.index ?? -1" />
+      <!-- The form remains interactive while the 3D controls hydrate near the viewport. -->
+      <LazyRetrievalInstrument :hydrate-on-visible="{ rootMargin: '180px' }"
+        :stage="active" :slot-index="result.best?.index ?? -1" />
       <div class="steps">
         <label v-for="(step, i) in steps" :key="step.title">
           <input type="radio" name="rag-step" :checked="i === active" @change="active = i" :aria-describedby="'step-' + i" />
