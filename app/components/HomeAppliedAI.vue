@@ -18,6 +18,13 @@
         </label>
         <div class="route" aria-hidden="true" :key="record"><span>Assistant</span><i /><span>MCP</span><i /><span>DevOps</span></div>
         <p role="status">{{ home.builds[record]?.answer }}</p>
+        <details class="exchange">
+          <summary>Inspect the tool call</summary>
+          <p>Illustrative MCP exchange · No external request</p>
+          <code>get_build({ "id": 42 })</code>
+          <code>{{ JSON.stringify({ id: 42, state: home.builds[record]?.state }, null, 2) }}</code>
+          <p>The API supplies the build record. The assistant explains it in plain language. A failure reason would require more evidence.</p>
+        </details>
       </div>
     </div>
     <fieldset id="retrieval" tabindex="-1">
@@ -50,6 +57,7 @@
             <span>{{ hit.title }}</span>
             <meter :value="hit.score" min="0" max="1" :aria-label="hit.title" />
             {{ hit.score.toFixed(2) }}
+            <span class="matched">Shared terms · {{ hit.overlap.join(', ') || 'none' }}</span>
           </li>
         </ol>
       </details>
@@ -85,6 +93,10 @@ const steps = computed(() => {
 </script>
 
 <style scoped>
+.exchange { margin-top:10px; }
+.exchange summary { padding:11px 0; min-height:44px; color:var(--brand); font-weight:600; }
+.exchange code { display:block; color:#b6eadb; padding:10px 14px; margin-block:8px; background:#0a1112; white-space:pre-wrap; overflow-wrap:anywhere; border-left:2px solid #507e72; }
+.exchange p { font-size:.93rem; }
 .build-demo { margin-top:24px; padding-top:22px; border-top:1px solid var(--rule); }
 .build-demo .record { font-size:.9rem; margin:8px 0; color:#cfddda; width:100%; text-align:left; }
 .record select { background:#1a2927; color:var(--paper); font:inherit; border:1px solid #74918b; border-radius:7px; padding:8px; min-height:44px; max-width:100%; margin-left:6px; }
@@ -142,6 +154,7 @@ legend { float: left; width: 100%; font-size: 1.22rem; font-weight: 600; margin:
 .rank p { font-size: .9rem; }
 .rank ol { margin: 12px 0 0; padding: 0; }
 .rank li { display: grid; align-items: center; gap: 8px; grid-template-columns: 1fr 35% auto; font: 13px/2 monospace; }
+.rank .matched { grid-column:1/-1; color:#a8d4c8; margin:-8px 0 7px; }
 .rank meter { width: 100%; }
 @media (scripting: none) { .query, .prompts { display: none; } }
 .steps { display: none; }

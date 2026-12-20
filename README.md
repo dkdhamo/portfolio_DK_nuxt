@@ -300,3 +300,9 @@ The five project walkthroughs map slugs to three stages in `shared/architecture.
 Use **Homepage → Search and sharing** to override the homepage title, description or social card. The image must be a local path to an existing PNG, JPEG or WebP. The default card is `public/img/dk-share.png` and its editable source is `scripts/share-card.svg`. Existing homepage revisions continue to work without these optional fields.
 
 For the full browser suite use the five sample projects with default build and search examples. Run tests against the isolated local preview with no real mail service configured. Local scores vary with machine load. Compare the median of three runs for mobile and desktop separately.
+
+## Guided project tour
+
+Use the homepage tour to open the interactive viewer. It requests the public project list only when opened and only includes published projects with a matching walkthrough definition. The project gallery uses a static workflow as its fallback. A project detail page exposes the stage descriptions without JavaScript.
+
+Each walkthrough in `shared/architecture.ts` has a short design consideration and an ordered example trace. Stage indices are zero-based and may repeat when a response travels back to the caller. The examples are teaching aids. Keep identifiers fictional and avoid private data or production metrics. The trace text and diagrams are maintained in code, while the build records and project descriptions use the existing editors.

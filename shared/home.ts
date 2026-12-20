@@ -14,17 +14,17 @@ export const defaults = {
     {
       "area": "Event processing",
       "title": "Improved recovery for event workers",
-      "detail": "I led a migration that gave background workers more control over how they pause, resume and recover from interruptions."
+      "detail": "When processing stops, a worker needs a clear way to resume. I led a migration that gave the team more control over pausing, resuming and recovering event workers."
     },
     {
       "area": "Diagnostics",
       "title": "Connected logs and tests in one AI tool",
-      "detail": "I built a read-only assistant that brings together test results, logs and metrics to help explain performance regressions."
+      "detail": "A slower test tells you something changed. To help developers investigate why, I built a read-only assistant that brings test results, logs and metrics into one conversation."
     },
     {
       "area": "Search",
       "title": "Enabled larger Elasticsearch queries",
-      "detail": "I fixed an Elasticsearch query limit so people could search large groups of values in one production request."
+      "detail": "A query limit blocked searches across large sets of values. I fixed the Elasticsearch query so users could submit the entire set in one production request."
     }
   ],
   "stories": [

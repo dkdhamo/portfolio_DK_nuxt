@@ -9,6 +9,18 @@
         <button type="button" aria-label="Rotate diagram right" @click="rotate(.18)">↷</button>
       </div>
       <small>Drag to rotate · Select a module</small>
+      <div class="trace">
+        <div class="readout" aria-live="polite" aria-atomic="true">
+          <small>Example · {{ flow.example }} · {{ cursor + 1 }}/{{ flow.trace.length }}</small>
+          <div>{{ flow.trace[cursor]?.event }}</div>
+        </div>
+        <div class="advance">
+          <button type="button" aria-label="Previous step" :disabled="cursor === 0" @click="seek(cursor - 1)">←</button>
+          <button type="button" class="next" @click="seek((cursor + 1) % flow.trace.length)">
+            {{ cursor === flow.trace.length - 1 ? 'Replay ↺' : 'Next step →' }}
+          </button>
+        </div>
+      </div>
     </div>
     <div class="explain">
       <small>Architecture walkthrough</small>
@@ -24,6 +36,7 @@
           <strong>{{ stage.label }}. </strong>{{ stage.detail }}
         </p>
       </div>
+      <div class="constraint"><b>Design trade-off</b>{{ flow.consideration }}</div>
     </div>
   </section>
 </template>
@@ -35,6 +48,9 @@ import { renderScene } from '~/utils/scene'
 const props = defineProps<{ flow: Walkthrough }>()
 const surface = ref<HTMLCanvasElement>()
 const active = ref(0)
+const cursor = ref(0)
+let from = 0
+let location = 0
 let origin: { x: number; y: number; angle: number; pitch: number; id: number } | undefined
 let centers: ReturnType<typeof renderScene> = []
 let angle = -.22, pitch = .48, target = angle
@@ -55,10 +71,19 @@ function draw(time: number) {
   last = time
   progress = motion.matches ? 1 : Math.min(1, progress + dt / 620)
   angle = motion.matches || Math.abs(target-angle)<.001 ? target : angle+(target-angle)*(1-Math.exp(-dt/74))
-  centers = renderScene(canvas, props.flow, angle, pitch, active.value, 1-(1-progress)**3, progress)
+  location = from + (active.value - from) * (progress * progress * (3 - 2 * progress))
+  centers = renderScene(canvas, props.flow, angle, pitch, active.value, location, progress)
   if (angle !== target || progress < 1) queue()
 }
 function select(i: number) {
+  seek(props.flow.trace.findIndex(step => step.stage === i))
+}
+function seek(index: number) {
+  const step = props.flow.trace[index]
+  if (!step) return
+  cursor.value = index
+  const i = step.stage
+  from = location
   active.value = i
   target = (i-1)*.22
   progress = 0
@@ -139,7 +164,7 @@ span { display:block; font:12px/1.5 monospace; }
 p { font:1rem/1.58 'Open Sans',sans-serif; color:#d2e1dd; margin:16px 0 0; }
 @media(scripting:enabled) {
   p:not(.selected),strong { display:none; }
-  .explain div:last-child { min-height:7.2em; }
+  .explain div[aria-live] { min-height:7.2em; }
 }
 @media(scripting:none) { .model,.stages { display:none; } .architecture { display:block; padding-left:20px; } }
 @media(max-width:850px) {
@@ -154,4 +179,13 @@ p { font:1rem/1.58 'Open Sans',sans-serif; color:#d2e1dd; margin:16px 0 0; }
   .selected { animation:arrive .28s ease-out; }
   @keyframes arrive { from { opacity:.25; translate:0 5px; } }
 }
+.constraint { border-top:1px solid #39544e; padding-top:14px; font: .96rem/1.55 'Open Sans',sans-serif; color:#cad8d6; }
+.constraint b { display:block; margin-bottom:5px; color:#a2ded2; }
+.trace { margin:18px 16px 0; padding:14px; border-radius:12px; border:1px solid #364c48; background:#0d1819; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; text-align:left; }
+.readout { flex:1 1 200px; font-size:.93rem; }
+.readout small { color:#9fdad0; margin:0 0 4px; font: .78rem/1.45 monospace; }
+.advance { display:flex; gap:6px; }
+.advance .next { background:var(--brand); border:0; font-weight:600; color:#101515; padding-inline:12px; }
+.advance button:disabled { opacity:.5; cursor:default; }
+@media(max-width:850px) { .trace { margin:12px 12px 0; } .explain div[aria-live] { min-height:0; margin-bottom:15px; } }
 </style>

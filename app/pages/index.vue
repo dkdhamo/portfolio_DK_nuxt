@@ -1,7 +1,15 @@
 <template>
   <div class="landing site-width">
     <section class="intro" aria-labelledby="intro-name">
-      <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
+      <div class="showcase">
+        <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
+        <button class="tour" type="button" aria-haspopup="dialog" @click="openTour">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v5" />
+          </svg>
+          3D project tour <span aria-hidden="true">↗</span>
+        </button>
+      </div>
       <div class="copy">
         <p class="role">{{ role }}</p>
         <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
@@ -21,6 +29,14 @@
         </div>
       </div>
     </section>
+
+    <dialog ref="tour" aria-labelledby="tour-name" @close="showTour = false">
+      <header>
+        <h2 id="tour-name">Inside my projects</h2>
+        <button class="dismiss" type="button" aria-label="Close project tour" autofocus @click="tour?.close()">×</button>
+      </header>
+      <LazyProjectTheater v-if="showTour" />
+    </dialog>
 
     <template v-for="section in visibleSections" :key="section">
       <HomeImpact v-if="section === 'Impact'" :outcomes="home.impact" />
@@ -43,6 +59,14 @@
 import { homepageIntro } from '#shared/intro'
 
 import { defaults, type Homepage } from '#shared/home'
+const tour = ref<HTMLDialogElement>()
+const showTour = ref(false)
+function openTour() {
+  showTour.value = true
+  tour.value?.showModal()
+}
+onBeforeRouteLeave(() => { tour.value?.close() })
+
 const BASE = SITE_URL
 const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
   useFetch('/api/content/personal'),
@@ -105,6 +129,7 @@ useHead({
 
 <style>
 body.home { margin: 0; }
+html:has(.landing dialog[open]) { overflow: hidden; }
 .home *, .home *::after, .home *::before { box-sizing: border-box; }
 .home a { text-decoration: none; }
 .home button, .home input { font-family: inherit; margin:0; line-height:inherit; }
@@ -117,6 +142,35 @@ body.home { margin: 0; }
 .home .landing label { display:inline-block; }
 </style>
 <style scoped>
+.showcase { position:relative; min-width:0; }
+.tour {
+  position:absolute; right:3%; bottom:6%; display:flex; align-items:center; gap:10px; min-height:46px;
+  padding:8px 15px; border:1px solid #74887e; color:var(--paper); background:#132221;
+  border-radius:30px; font-size:.9rem; font-weight:600; box-shadow:0 8px 24px #050b0ba8;
+}
+.tour svg,.tour span { color:var(--brand); }
+.tour:hover { border-color:var(--brand); }
+dialog { width:min(1080px,94vw); max-height:92dvh; padding:clamp(16px,3vw,32px); background:#101918; color:var(--paper); border:1px solid #526862; border-radius:20px; overscroll-behavior:contain; }
+dialog::backdrop { background:#030807da; }
+dialog header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; }
+dialog h2 { font-size:clamp(1.35rem,3vw,1.9rem); font-weight:600; margin:0; letter-spacing:-.04em; }
+.dismiss { flex:none; border:1px solid #60776e; color:white; background:#1c302b; border-radius:50%; width:44px; height:44px; font-size:24px; }
+@media(scripting:none) { .tour { display:none; } }
+@media(max-width:760px) {
+  .showcase { display:flex; align-items:center; gap:10px; justify-content:center; }
+  .showcase :deep(.portrait) { margin-inline:0; }
+  .tour { position:static; max-width:126px; padding:8px 10px; font-size:.83rem; gap:6px; text-align:left; }
+  .tour svg { flex-shrink:0; }
+  .tour span { display:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .tour svg { transition:rotate .44s var(--motion); }
+  .tour:is(:hover,:focus-visible) svg { rotate:60deg; }
+  .tour { transition:border-color .24s,translate .24s; }
+  .tour:hover { translate:0 -3px; }
+  dialog[open] { animation:open-view .32s var(--motion); }
+  @keyframes open-view { from { opacity:.45; transform:translateY(10px) scale(.987); } }
+}
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40%;

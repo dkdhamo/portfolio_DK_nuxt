@@ -5,6 +5,9 @@ export interface Stage {
   detail: string
 }
 export interface Walkthrough {
+  example: string
+  consideration: string
+  trace: { stage: number; event: string }[]
   question: string
   stages: [Stage, Stage, Stage]
 }
@@ -12,6 +15,15 @@ export interface Walkthrough {
 // Simplified teaching examples. No credentials, live calls or employer data.
 export const walkthroughs: Record<string, Walkthrough> = {
   'azure-devops-mcp-server': {
+    example: 'Build 42',
+    consideration: 'A completed build can still have failed. Keeping status and result separate prevents the assistant from reporting a false success.',
+    trace: [
+      { stage: 0, event: 'Ask about build 42' },
+      { stage: 1, event: 'Request build 42 by ID' },
+      { stage: 2, event: 'Completed · Failed' },
+      { stage: 1, event: 'Return the recorded result' },
+      { stage: 0, event: 'Build 42 failed. The status alone does not explain why.' },
+    ],
     question: 'Where does a build answer come from?',
     stages: [
       { label: 'Assistant', model: 'terminal', detail: 'Ask “Did build 42 pass?” The assistant turns the question into a request for a specific build.' },
@@ -20,6 +32,14 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
   },
   'rag-knowledge-assistant': {
+    example: 'Rollback guide',
+    consideration: 'Searching by meaning can find more useful passages, but a similar passage can still be irrelevant. The answer depends on the evidence retrieved.',
+    trace: [
+      { stage: 0, event: 'How do I undo a release?' },
+      { stage: 1, event: 'Look for passages about rollback' },
+      { stage: 2, event: 'Use the guide as context' },
+      { stage: 2, event: 'Stream the answer in React' },
+    ],
     question: 'How can a search find a passage without an exact match?',
     stages: [
       { label: 'Documents', model: 'pages', detail: 'Imagine a guide that describes a “rollback”. A reader might instead ask how to “undo a release”.' },
@@ -28,6 +48,15 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
   },
   'java-ee-to-spring-boot-migration': {
+    example: 'Product lookup',
+    consideration: 'An API separates the view from SQL access. It also creates a contract that the client and service must both understand.',
+    trace: [
+      { stage: 0, event: 'Open product 42' },
+      { stage: 1, event: 'Request a product by ID' },
+      { stage: 2, event: 'Read the matching row' },
+      { stage: 1, event: 'Return the product fields' },
+      { stage: 0, event: 'Render a product card' },
+    ],
     question: 'What changes when a page becomes an API client?',
     stages: [
       { label: 'React', model: 'terminal', detail: 'In this learning exercise I separated the view from the server. React requests data and decides how to display it.' },
@@ -36,6 +65,13 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
   },
   'ar-vr-foundation-website': {
+    example: 'Experiment gallery',
+    consideration: 'A shared layout keeps the collection consistent. An experiment with unusual media still needs enough room to explain its controls.',
+    trace: [
+      { stage: 0, event: 'Browse experiments' },
+      { stage: 1, event: 'Open a virtual lab' },
+      { stage: 2, event: 'Fit the activity to the screen' },
+    ],
     question: 'How can one layout support a growing collection?',
     stages: [
       { label: 'Gallery', model: 'index', detail: 'Students and teachers browse a collection of experiments. A consistent entry point makes the experiments easier to compare.' },
@@ -44,6 +80,13 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
   },
   'multi-vendor-ecommerce': {
+    example: 'Two sellers',
+    consideration: 'The customer needs one checkout while each seller needs only their own items. Routing is where those two views of an order diverge.',
+    trace: [
+      { stage: 0, event: 'Notebook + pen' },
+      { stage: 1, event: 'One customer checkout' },
+      { stage: 2, event: 'Notebook to seller A · Pen to seller B' },
+    ],
     question: 'How does one basket reach different sellers?',
     stages: [
       { label: 'Basket', model: 'basket', detail: 'Imagine a customer buying a notebook from one seller and a pen from another. The customer sees one basket.' },

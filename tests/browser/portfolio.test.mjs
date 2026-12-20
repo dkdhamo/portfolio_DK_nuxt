@@ -208,3 +208,56 @@ test('walkthrough content remains available without client scripts', async t => 
   assert.equal(await page.locator('.architecture button:visible').count(), 0)
   await checkWidth(page)
 })
+
+test('the homepage tour loads on demand, changes projects and restores keyboard focus', async t => {
+  const page = await visit(t, '/', 360, { reducedMotion: 'reduce' })
+  const open = page.getByRole('button', { name: '3D project tour' })
+  assert.equal(await page.locator('dialog canvas').count(), 0)
+  await open.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Inside my projects' })
+  const select = dialog.getByLabel('Project to explore')
+  await dialog.locator('canvas').waitFor()
+  assert.equal(await select.locator('option').count(), 5)
+  await select.selectOption('rag-knowledge-assistant')
+  await dialog.getByRole('button', { name: /Retrieval/ }).waitFor()
+  assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.ok(await open.evaluate(el => el === document.activeElement))
+  await open.click()
+  await dialog.locator('canvas').waitFor()
+  await select.selectOption('multi-vendor-ecommerce')
+  await dialog.getByRole('link', { name: /Read case study/ }).click()
+  await page.waitForURL('**/portfolio/multi-vendor-ecommerce')
+  await checkWidth(page)
+})
+
+test('the example request reaches DevOps, returns, and restarts', async t => {
+  const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280)
+  const next = page.locator('.advance .next')
+  const prev = page.getByRole('button', { name: 'Previous step' })
+  assert.ok(await prev.isDisabled())
+  for (const module of ['MCP server','DevOps API','MCP server','Assistant']) {
+    await next.press('Enter')
+    assert.ok((await page.locator('.stages [aria-pressed=true]').innerText()).includes(module))
+  }
+  assert.match(await page.locator('.readout').innerText(), /failed/)
+  await prev.click()
+  assert.match(await page.locator('.readout').innerText(), /Return/)
+  await next.click()
+  await next.click()
+  assert.ok(await prev.isDisabled())
+  assert.match(await page.locator('.readout').innerText(), /1\/5/)
+})
+
+test('simulated tool output stays aligned with the chosen build', async t => {
+  const page = await visit(t, '/', 820)
+  await page.locator('.exchange summary').click()
+  const record = page.getByLabel('Build record')
+  for (const index of [0, 1, 2]) {
+    await record.selectOption({ index })
+    const data = JSON.parse(await page.locator('.exchange code').last().textContent())
+    assert.equal(data.id, 42)
+    assert.equal(data.state, await record.locator('option:checked').textContent())
+  }
+})

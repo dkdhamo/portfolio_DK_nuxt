@@ -1,6 +1,7 @@
 <template>
   <section class="site-width work">
     <h1>Selected <span>work</span></h1>
+    <p class="lede">Follow a build request, a document search or a checkout through the systems behind it.</p>
     <div v-if="error" role="alert">
       <p>Projects are temporarily unavailable.</p>
       <button type="button" :disabled="status === 'pending'" @click="refresh()">Try again</button>
@@ -19,7 +20,8 @@
         <li v-for="(item, index) in filtered" :key="item.id">
           <NuxtLink prefetch-on="interaction" class="pf-card" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
             <div v-if="item.steps || item.thumbnailUrl" class="study-cover" aria-hidden="true">
-              <StudyFlow v-if="item.steps" :steps="item.steps" />
+              <ProjectModelCover v-if="item.steps && item.flow" :flow="item.flow" :steps="item.steps" />
+              <StudyFlow v-else-if="item.steps" :steps="item.steps" />
               <AppProjectImage v-else-if="item.thumbnailUrl" :src="item.thumbnailUrl" alt="" :width="720" :height="360" :loading="index < 2 ? 'eager' : 'lazy'" />
             </div>
             <div class="copy">
@@ -27,7 +29,7 @@
               <h2>{{ item.title }}</h2>
               <p v-if="item.summary">{{ item.summary }}</p>
               <div v-if="item.tools" class="stack-list">{{ item.tools }}</div>
-              <span class="read">Read case study →</span>
+              <span class="read">{{ item.flow ? 'Explore in 3D' : 'Read case study' }} →</span>
             </div>
           </NuxtLink>
         </li>
@@ -37,13 +39,14 @@
 </template>
 
 <script setup lang="ts">
+import { walkthrough } from '#shared/architecture'
 import { studyInfo } from '~/utils/studyInfo'
 
 const BASE = SITE_URL
 const route = useRoute()
 const { data, error, refresh, status } = await useFetch('/api/projects')
 if (import.meta.server && error.value) setResponseStatus(503)
-const projectList = computed(() => (data.value ?? []).map(p => ({ ...p, ...studyInfo(p.slug, p.projectType) })))
+const projectList = computed(() => (data.value ?? []).map(p => ({ ...p, flow: walkthrough(p.slug), ...studyInfo(p.slug, p.projectType) })))
 const categories = computed(() => [...new Set(['All', ...projectList.value.map(p => p.category)])])
 const active = computed(() => categories.value.find(c => c === route.query.type) ?? 'All')
 const filtered = computed(() => projectList.value.filter(p => active.value === 'All' || p.category === active.value))
@@ -61,7 +64,7 @@ useSeoMeta({
     title: seoTitle,
     description: seoDescription,
     url: `${BASE}/portfolio`,
-    image: absoluteUrl('/img/blog/edited_pp.jpg'),
+    image: absoluteUrl('/img/dk-share.png'),
   }),
 })
 
@@ -145,5 +148,12 @@ p { font: 1rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
   .copy { transition: translate .32s var(--motion); }
   .pf-card:is(:hover,:focus-visible) .copy { translate: 4px 0; }
   nav a { transition: background .22s, color .22s; }
+}
+.lede { max-width:60ch; margin:14px 0; color:#bbcfc8; }
+@media(prefers-reduced-motion:no-preference) {
+  @supports(animation-timeline:view()) {
+    .study-cover { animation:develop linear both; animation-timeline:view(); animation-range:entry 0% entry 85%; }
+    @keyframes develop { from { clip-path:inset(6% 4% round 16px); opacity:.82; } to { clip-path:inset(0 round 14px); opacity:1; } }
+  }
 }
 </style>

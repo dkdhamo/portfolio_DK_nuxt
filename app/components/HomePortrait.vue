@@ -2,6 +2,11 @@
   <div class="portrait" @pointermove="tilt" @pointerleave="reset" :class="{ silhouette: useCutout }">
     <svg class="scale" viewBox="0 0 400 400" aria-hidden="true">
       <circle cx="200" cy="200" r="182" fill="none" stroke="#c2d4c9" stroke-width="7" stroke-dasharray="1 9" />
+      <g fill="none" stroke="#ff9b55">
+        <path d="M38 146A171 171 0 0 1 157 35" stroke-width="2" />
+        <path d="M25 203A175 175 0 0 0 72 321" stroke-width="5" stroke-dasharray="1 9"/>
+        <circle cx="38" cy="146" r="5" fill="#152221" />
+      </g>
       <g class="needle">
       <path d="M200 18A182 182 0 0 1 382 200" fill="none" stroke="var(--brand)" stroke-width="3"/>
       <path d="M373 203h18l-9 12Z" fill="var(--brand)"/>
@@ -50,11 +55,15 @@ function tilt(event: PointerEvent) {
   if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const el = event.currentTarget as HTMLElement
   const rect = el.getBoundingClientRect()
+  el.style.setProperty('--yaw', ((event.clientX - rect.left) / rect.width - .5) * 30 + 'deg')
+  el.style.setProperty('--pitch', (.5 - (event.clientY - rect.top) / rect.height) * 26 + 'deg')
   el.style.setProperty('--dx', ((event.clientX - rect.left) / rect.width - .5) * 18 + 'px')
   el.style.setProperty('--dy', ((event.clientY - rect.top) / rect.height - .5) * 14 + 'px')
 }
 function reset(event: PointerEvent) {
   const el = event.currentTarget as HTMLElement
+  el.style.removeProperty('--yaw')
+  el.style.removeProperty('--pitch')
   el.style.removeProperty('--dx')
   el.style.removeProperty('--dy')
 }
@@ -111,7 +120,7 @@ useHead(() => {
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .scale, .portrait::before, .frame { transition: translate .22s ease-out; }
-  .scale { translate: var(--dx,0px) var(--dy,0px); }
+  .scale { transform:perspective(600px) rotateY(var(--yaw,0deg)) rotateX(var(--pitch,0deg)); transition:transform .24s ease-out, translate .22s ease-out; translate: var(--dx,0px) var(--dy,0px); }
   .portrait::before { translate: calc(var(--dx,0px) * .55) calc(var(--dy,0px) * .55); }
   .frame { translate: calc(var(--dx,0px) * -.35) calc(var(--dy,0px) * -.35); }
   .portrait:hover::after { transform: translate(6%, -4%); }

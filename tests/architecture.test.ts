@@ -23,3 +23,13 @@ test('orthographic camera preserves 3D distances and keeps all modules selectabl
     assert.ok(x-left > 310)
   }
 })
+
+test('every trace reaches all three modules and has a readable trade-off', () => {
+  for (const flow of Object.values(walkthroughs)) {
+    assert.equal(flow.trace[0]?.stage, 0)
+    assert.deepEqual(new Set(flow.trace.map(step => step.stage)), new Set([0,1,2]))
+    assert.ok(flow.trace.every(step => step.event.length > 0))
+    assert.ok(flow.consideration.length > 50)
+  }
+  assert.deepEqual(walkthrough('azure-devops-mcp-server')?.trace.map(step => step.stage), [0,1,2,1,0])
+})

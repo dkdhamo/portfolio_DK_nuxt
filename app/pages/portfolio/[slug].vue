@@ -110,7 +110,7 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = (!study.value.steps && project.value?.thumbnailUrl) || '/img/blog/edited_pp.jpg'
+  const img = (!study.value.steps && project.value?.thumbnailUrl) || '/img/dk-share.png'
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 

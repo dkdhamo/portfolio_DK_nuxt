@@ -19,13 +19,22 @@ export function camera(yaw: number, pitch: number) {
 }
 
 export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: number,
-  pitch: number, selected: number, lift: number, signal: number) {
+  pitch: number, selected: number, location: number, signal: number) {
   const ctx = canvas.getContext('2d')!
   const project = camera(yaw, pitch)
   const scale = canvas.width / 700
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.clearRect(0, 0, 700, 310)
-  function path(points: Point[], fill: string, stroke: string, width = 1) {
+  function finish(x: number, width: number, ink: Ink) {
+    const sheen = ctx.createLinearGradient(x - width/2, 0, x + width/2, 0)
+    sheen.addColorStop(0,ink[2])
+    sheen.addColorStop(.18,ink[1])
+    sheen.addColorStop(.34,ink[0])
+    sheen.addColorStop(.65,ink[1])
+    sheen.addColorStop(1,ink[2])
+    return sheen
+  }
+  function path(points: Point[], fill: string | CanvasGradient, stroke: string, width = 1) {
     ctx.beginPath()
     points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y))
     if (fill) { ctx.closePath(); ctx.fillStyle = fill; ctx.fill() }
@@ -43,7 +52,10 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
       const j = (i+1)%4
       path([high[i],high[j]!,low[j]!,low[i]], ink[i===2 ? 1 : 2], '#071113aa')
     }
-    path([...high], ink[0], '#d6efe947')
+    const face = w > 40 ? ctx.createLinearGradient(high[0][0],high[0][1],high[2][0],high[2][1]) : null
+    face?.addColorStop(0,ink[0])
+    face?.addColorStop(1,ink[1])
+    path([...high], face ?? ink[0], '#d6efe947')
   }
   function disk(x: number, y: number, radius: number, height: number, ink: Ink) {
     const ring = (level: number) => Array.from({length: 41}, (_,i) => {
@@ -51,7 +63,7 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
       return project(x+radius*Math.cos(angle),level,radius*Math.sin(angle))
     })
     const top = ring(y+height)
-    path([...top.slice(0,21), ...ring(y).slice(0,21).reverse()], ink[1], '#061616')
+    path([...top.slice(0,21), ...ring(y).slice(0,21).reverse()], finish(project(x,y,0)[0],radius*2,ink), '#061616')
     path(top, ink[0], '#effff373')
   }
   for (let i = -14; i <= 14; i++) {
@@ -64,7 +76,7 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
   if (signal < 1) {
     ctx.shadowColor = '#ffae62'
     ctx.shadowBlur = 14
-    box(-204 + signal*408,1,0,22,4,6,copper)
+    box((location-1)*204,1,0,22,4,6,copper)
     ctx.shadowBlur = 0
   }
   const nodes = flow.stages.map((stage,i) => {
@@ -74,7 +86,14 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
   for (const {x,i,model} of [...nodes].sort((a,b) => a.position[2]-b.position[2])) {
     const active = i === selected
     const ink = active ? copper : jade
-    const y = 10 + (active ? lift * 15 : 0)
+    const weight = Math.max(0,1-Math.abs(location-i))
+    const y = 10 + weight * 15
+    const [sx,sy] = project(x,-11,0)
+    const shadow = ctx.createRadialGradient(sx,sy,8,sx,sy,94)
+    shadow.addColorStop(0,'#000a')
+    shadow.addColorStop(1,'#0000')
+    ctx.fillStyle = shadow
+    ctx.fillRect(sx-98,sy-98,196,196)
     ctx.shadowBlur = active ? 21 : 9
     ctx.shadowColor = active ? '#ed82397a' : '#020d0d'
     box(x,-10,0,142,8,104,black)
@@ -82,6 +101,7 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
     box(x,-2,0,138,4,100,ink)
     box(x,2,0,134,8,96,graphite)
     for (const side of [-1,1]) for (let j=0;j<5;j++) box(x+side*60,10,j*13-26,4,1,6,ink)
+    for (let j=0;j<3;j++) box(x-12+j*12,4,49,8,3,2,active ? copper : jade)
     if (model === 'store') {
       for (let j=0;j<3;j++) {
         disk(x,y+j*25,46,19,graphite)
@@ -126,6 +146,13 @@ export function renderScene(canvas: HTMLCanvasElement, flow: Walkthrough, yaw: n
         for (let line=0;line<4;line++) box(x-7,level+8,line*11-19,47,1,3,graphite)
       }
     }
+  }
+  for (const {x,i} of nodes) {
+    const [px,py] = project(x,-8,65)
+    ctx.fillStyle = i === selected ? '#ffb474' : '#badad4'
+    ctx.font = '600 19px monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText('0' + (i+1),px, Math.min(300,py+18))
   }
   return nodes.map(node => node.position)
 }

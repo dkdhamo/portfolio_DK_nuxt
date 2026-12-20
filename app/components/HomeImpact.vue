@@ -88,4 +88,12 @@ p { margin: 16px 0 0; color: #d4d3d0; font: 400 1rem/1.65 'Open Sans', sans-seri
   details:last-child { padding-bottom: 0; }
   .number { margin-bottom: 10px; }
 }
+@media(prefers-reduced-motion:no-preference) {
+  details[open] p { animation:reveal-detail .32s var(--motion); }
+  @keyframes reveal-detail { from { opacity:.2; transform:translateY(-5px); } }
+  @supports(animation-timeline:view()) {
+    .model { animation:align-model linear both; animation-timeline:view(); animation-range:entry 0% entry 100%; }
+    @keyframes align-model { from { rotate:-16deg; translate:0 8px; } to { rotate:0deg; translate:0; } }
+  }
+}
 </style>
