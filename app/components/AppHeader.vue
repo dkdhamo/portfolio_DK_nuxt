@@ -112,4 +112,16 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   .nav-item-link:active .glyph { transform: scale(.88); }
   :global(body:has(.contactform :is(input,textarea):focus) .masthead nav) { visibility: hidden; }
 }
+@media (max-width:960px) and (prefers-reduced-motion:no-preference) {
+  @media (scripting: enabled) { nav { animation: dock-in .38s var(--motion); } }
+  ul::before { transition: transform .38s cubic-bezier(.22,.82,.29,1.09); }
+  .nav-item-link.current .glyph { animation: icon-land .42s ease-out; }
+  .nav-item-link:active { transition:scale .12s ease; }
+  @keyframes dock-in { from { opacity:.65; } }
+  @keyframes icon-land {
+    0% { translate:0 1px; scale:.9; }
+    45% { translate:0 -3px; scale:1.09; }
+    100% { translate:0 0; scale:1; }
+  }
+}
 </style>

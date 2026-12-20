@@ -47,12 +47,12 @@
 
           <!-- Right: Contact Form -->
           <div class="col-12 col-lg-8">
-            <form class="contactform" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
+            <form class="contactform" :class="{ delivered: sent }" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
               <div class="row">
                 <div class="col-12 col-sm-6">
                   <label for="contact-name" class="field-label">Your Name</label>
                   <input
-                    id="contact-name"
+                    id="contact-name" required
                     :readonly="sending" v-model="form.name"
                     type="text"
                     name="name"
@@ -69,7 +69,7 @@
                 <div class="col-12 col-sm-6">
                   <label for="contact-email" class="field-label">Your Email</label>
                   <input
-                    id="contact-email"
+                    id="contact-email" required
                     :readonly="sending" v-model="form.email"
                     type="email"
                     name="email"
@@ -84,7 +84,7 @@
                   <span v-if="errors.email" id="contact-email-error" class="field-error" role="alert">{{ errors.email }}</span>
                 </div>
                 <div class="col-12">
-                  <label for="contact-subject" class="field-label">Subject</label>
+                  <label for="contact-subject" class="field-label">Subject (optional)</label>
                   <input
                     id="contact-subject"
                     :readonly="sending" v-model="form.subject"
@@ -103,7 +103,7 @@
                 <div class="col-12">
                   <label for="contact-message" class="field-label">Your Message</label>
                   <textarea
-                    id="contact-message"
+                    id="contact-message" required
                     :readonly="sending" v-model="form.message"
                     name="message"
                     :maxlength="contactLimits.message"
@@ -118,7 +118,7 @@
                 </div>
                 <div class="col-12">
                   <button type="submit" :disabled="sending || sent" class="send" :class="{ sending, sent }">
-                    {{ sending ? 'Sending…' : sent ? 'Message sent' : 'Send Message' }}
+                    <span :key="sending ? 'busy' : sent ? 'done' : 'ready'" class="action-label">{{ sending ? 'Sending…' : sent ? 'Message sent' : 'Send Message' }}</span>
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path :d="sending ? 'M21 12a9 9 0 1 1-9-9' : sent ? 'M4 12l6 6L21 5' : 'M3 10L21 3l-7 18-3-8zM11 13L21 3'" />
                     </svg>
@@ -282,5 +282,24 @@ async function submitForm() {
   .reach:focus-within .mail:not(.sent) .paper, .mail:not(.sent):hover .paper { transform: translateY(-10px); }
   .mail.sent { animation: dispatch .65s .32s both; }
   @keyframes dispatch { 50% { translate: 22px -12px; rotate: 12deg; } }
+}
+
+.contactform:has(:focus-visible) { border-color:#728e87; }
+.contactform .row > div:focus-within .field-label { color:var(--brand); }
+.contactform .row > div:has([aria-invalid=true]) .field-label { color:#ffb6a6; }
+.contactform.delivered { border-color:#8ddbc1; }
+.contactform .sent { background:#a8e5cd; color:#10201d; }
+@media (prefers-reduced-motion:no-preference) {
+  .contactform { transition: border-color .3s, box-shadow .3s; }
+  .field-label { display:inline-block; transition:color .2s,translate .24s var(--motion); }
+  .contactform .row > div:focus-within .field-label { translate: 3px -2px; }
+  .contactform.delivered { animation: delivered .72s ease-out; }
+  .send .action-label { animation: label-in .26s var(--motion); }
+  .send.sent svg path { stroke-dasharray:32; animation: check-in .46s ease-out; }
+  .send.sending { background-image:linear-gradient(100deg,#ff914e 20%,#ffc28d 50%,#ff914e 80%); animation: sending-light 1.2s linear infinite; }
+  @keyframes sending-light { from { background-position:100% 0; } to { background-position:0 0; } }
+  @keyframes check-in { from { stroke-dashoffset:32; } }
+  @keyframes label-in { from { opacity:.5; translate:0 4px; } }
+  @keyframes delivered { 40% { box-shadow:0 0 0 5px #8ddbc122; } }
 }
 </style>

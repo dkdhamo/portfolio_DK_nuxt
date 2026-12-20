@@ -26,6 +26,7 @@
                 </picture>
               </div>
 
+              <p class="signature">{{ info?.firstName || 'Dhamodhara' }} {{ info?.lastName || 'Kannan' }} <span>DK</span></p>
               <p v-if="info?.currentRole" class="about-role open-sans-font">{{ info.currentRole }}</p>
               <p class="about-bio open-sans-font">{{ info?.bio }}</p>
               <p v-if="info?.focus" class="about-focus open-sans-font">{{ info.focus }}</p>
@@ -249,3 +250,12 @@ useHead({
   ],
 })
 </script>
+
+<style scoped>
+.signature { display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:clamp(1.32rem,2.3vw,1.8rem); font-weight:600; letter-spacing:-.035em; }
+.signature span { color:var(--brand); border-left:1px solid #647570; padding-left:12px; font:600 .82em/1.1 monospace; }
+@media(prefers-reduced-motion:no-preference) {
+  .signature span { animation: sign-in .48s var(--motion); }
+  @keyframes sign-in { from { opacity:.5; translate:-6px 0; } }
+}
+</style>

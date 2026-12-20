@@ -11,6 +11,10 @@
   </div>
 </template>
 
+<script setup lang="ts">
+usePortfolioMotion()
+</script>
+
 <style>
 .public-site {
   --brand: #ff914e;
@@ -134,5 +138,54 @@
     }
   }
   .public-site :is(button, .actions a, .resume-link, .social a):active { scale: .97; }
+}
+
+.public-site :is(input, textarea, select, summary, button, [id]):focus-visible { scroll-margin-block: 24px 112px; }
+.public-site :is(select, input[type=radio]):focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.public-site :target) { scroll-behavior: smooth; }
+  .public-site .intro .tools li, .public-site .actions a { animation: intro-arrival .46s var(--motion) backwards; }
+  .public-site .intro .tools li:nth-child(2) { animation-delay:50ms; }
+  .public-site .intro .tools li:nth-child(n+3) { animation-delay:95ms; }
+  .public-site .actions a { animation-delay:120ms; }
+  .public-site .actions a + a { animation-delay:170ms; }
+  @keyframes intro-arrival { from { opacity:.7; translate:0 6px; } }
+  .public-site :is(.actions a,.tour,.send,.next,.query button,.btn-download) {
+    background-image: linear-gradient(108deg,transparent 39%,#fff4 49%,transparent 59%);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    background-position: 100% 0;
+  }
+  .public-site :is(.actions a,.tour,.send,.next,.query button,.btn-download):is(:hover,:focus-visible):not(:disabled) {
+    animation: dk-glint .64s var(--motion) both;
+  }
+  .public-site :is(button,.nav-item-link,.actions a,.work nav a,summary) { -webkit-tap-highlight-color: #ff914e22; }
+  .public-site :is(.controls button,.advance button,.build-demo select,.steps label,.stages button,.social a,.work nav a) {
+    transition: scale .18s var(--motion), background-color .2s, border-color .2s, color .2s, translate .22s var(--motion);
+  }
+  .public-site :is(.steps label,.work nav a):active { scale: .94; }
+  .public-site :is(.connect a,.cs-back,.stories a,.background a) {
+    background-image: linear-gradient(var(--brand),var(--brand));
+    background-size: 0 2px;
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    transition: background-size .32s var(--motion), color .22s;
+  }
+  .public-site :is(.connect a,.cs-back,.stories a,.background a):is(:hover,:focus-visible) { background-size:100% 2px; }
+  .public-site details[open] > :is(p,ol,code,div),
+  .public-site :is(.readout .event,.answer-change,.example,.evidence,.rank li) {
+    animation: dk-update .36s var(--motion) both;
+  }
+  .public-site .rank li:nth-child(2) { animation-delay: 55ms; }
+  .public-site .rank li:nth-child(3) { animation-delay: 110ms; }
+  .public-site .work .pf-card { transition: background-color .26s, border-color .26s; }
+  .public-site .work .pf-card:is(:focus-visible,:hover) { background-color: #172321; border-color: #64847c; }
+  .public-site .copy h1 span { display:inline-block; animation: dk-sign .56s .08s var(--motion) both; }
+  @keyframes dk-glint { to { background-position:0% 0; } }
+  @keyframes dk-update { from { opacity:.48; translate:0 7px; } }
+  @keyframes dk-sign { from { translate:0 5px; color:#ffd1ae; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.public-site) { scroll-behavior:auto !important; }
 }
 </style>

@@ -12,7 +12,8 @@
       <div class="trace">
         <div class="readout" aria-live="polite" aria-atomic="true">
           <small>Example · {{ flow.example }} · {{ cursor + 1 }}/{{ flow.trace.length }}</small>
-          <div>{{ flow.trace[cursor]?.event }}</div>
+          <div class="event" :key="cursor">{{ flow.trace[cursor]?.event }}</div>
+          <div class="playback" aria-hidden="true"><i :style="{ transform: 'scaleX(' + ((cursor + 1) / flow.trace.length) + ')' }" /></div>
         </div>
         <div class="advance">
           <button type="button" aria-label="Previous step" :disabled="cursor === 0" @click="seek(cursor - 1)">←</button>
@@ -188,4 +189,11 @@ p { font:1rem/1.58 'Open Sans',sans-serif; color:#d2e1dd; margin:16px 0 0; }
 .advance .next { background:var(--brand); border:0; font-weight:600; color:#101515; padding-inline:12px; }
 .advance button:disabled { opacity:.5; cursor:default; }
 @media(max-width:850px) { .trace { margin:12px 12px 0; } .explain div[aria-live] { min-height:0; margin-bottom:15px; } }
+.playback { margin-top:10px; height:3px; border-radius:4px; background:#314944; overflow:hidden; }
+.playback i { display:block; height:100%; background:linear-gradient(90deg,#8edfcc,#ff995b); transform-origin:left; }
+@media (prefers-reduced-motion:no-preference) {
+  .playback i { transition:transform .42s var(--motion); }
+  .stages button[aria-pressed=true] span { display:inline-block; animation:stage-pick .32s var(--motion); }
+  @keyframes stage-pick { from { scale:.75; translate:0 3px; } }
+}
 </style>

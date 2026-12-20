@@ -5,25 +5,31 @@
       <strong>{{ study.context }}</strong>
       <h1>{{ project.title }}</h1>
       <p>{{ project.summary }}</p>
+      <nav class="study-jumps" aria-label="In this case study">
+        <a v-if="flow" href="#diagram">3D walkthrough</a>
+        <a v-if="project.problem" href="#challenge">Challenge</a>
+        <a v-if="project.approach" href="#approach">Approach</a>
+        <a v-if="project.outcome" href="#outcome">{{ study.context === 'Learning exercise' ? 'Lessons' : 'Outcome' }}</a>
+      </nav>
     </header>
-    <ArchitectureView v-if="flow" :flow="flow" />
+    <ArchitectureView id="diagram" tabindex="-1" v-if="flow" :flow="flow" />
     <div class="columns">
       <div>
-        <section v-if="project.problem">
+        <section id="challenge" tabindex="-1" v-if="project.problem">
           <h2>The challenge</h2>
           <p>{{ project.problem }}</p>
         </section>
-        <section v-if="project.approach">
+        <section id="approach" tabindex="-1" v-if="project.approach">
           <h2>My approach</h2>
           <p>{{ project.approach }}</p>
         </section>
-        <section v-if="project.outcome" class="outcome">
+        <section id="outcome" tabindex="-1" v-if="project.outcome" class="outcome">
           <h2>{{ study.context === 'Learning exercise' ? 'What I learned' : 'Outcome' }}</h2>
           <p>{{ project.outcome }}</p>
         </section>
         <section v-if="slug === 'azure-devops-mcp-server'">
           <h2>Example build lookup</h2>
-          <p>“Did the build pass?” The assistant requests the build status through my MCP server. Choose a sample response from Azure DevOps to see how the answer changes.</p>
+          <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
           <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
             <summary>{{ sample.state }}</summary>
             <p>{{ sample.answer }}</p>
@@ -32,7 +38,7 @@
         </section>
         <section v-else-if="slug === 'rag-knowledge-assistant' && !content?.data.value?.hidden.includes('Applied AI')">
           <h2>How a passage becomes an answer</h2>
-          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports.</p>
+          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports. Try an unrelated question next. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
         </section>
       </div>
       <aside aria-label="Project details">
@@ -217,5 +223,16 @@ section p a { text-decoration: underline; text-underline-offset: .2em; }
 @media(max-width: 850px) {
   .columns { grid-template-columns: 100%; gap: 24px; }
   .gallery img { width: 100%; }
+}
+.study-jumps { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:14px; }
+.study-jumps a { display:inline-flex; align-items:center; min-height:44px; font-size:.94rem; color:#a6e2d2; border-bottom:1px solid #45655d; }
+.study-jumps a:is(:hover,:focus-visible) { color:var(--brand); border-color:currentColor; }
+.study section[id] { scroll-margin-top:24px; }
+.study section[id]:focus-visible { outline:2px solid #8edfcc; outline-offset:5px; }
+@media(prefers-reduced-motion:no-preference){
+  .study-jumps a { transition:border-color .2s, color .2s, translate .24s var(--motion); }
+  .study-jumps a:hover { translate:0 -2px; }
+  .study section:target h2 { animation: target-title 1.4s ease; }
+  @keyframes target-title { 40% { color:var(--brand); } }
 }
 </style>

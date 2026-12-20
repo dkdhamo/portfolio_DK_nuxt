@@ -2,6 +2,7 @@
   <section id="applied-ai" aria-labelledby="ai-title">
     <div class="stories">
       <h2 id="ai-title">Applied AI</h2>
+      <p class="ai-intro">I use MCP to give an assistant access to developer tools. In my academic work, I used retrieval to ground answers in documents.</p>
       <article v-for="(story, i) in home.stories" :key="i">
         <small>{{ story.context }}</small>
         <h3>{{ story.title }}</h3>
@@ -17,7 +18,7 @@
           </select>
         </label>
         <div class="route" aria-hidden="true" :key="record"><span>Assistant</span><i /><span>MCP</span><i /><span>DevOps</span></div>
-        <p role="status">{{ home.builds[record]?.answer }}</p>
+        <p role="status"><span class="answer-change" :key="record">{{ home.builds[record]?.answer }}</span></p>
         <details class="exchange">
           <summary>Inspect the tool call</summary>
           <p>Illustrative MCP exchange · No external request</p>
@@ -51,6 +52,17 @@
       <p v-for="(step, i) in steps" :id="'step-' + i" :key="i" class="example">
         <strong>{{ step.title }}</strong> {{ step.description }}
       </p>
+      <div class="evidence" v-if="active !== 0" :key="query">
+        <template v-if="result.best">
+          <small>Source {{ result.best.index + 1 }} of {{ guide.length }} · {{ result.best.title }}</small>
+          <p v-if="active === 1">{{ result.best.text }}</p>
+          <p v-else>The answer quotes the selected passage directly. Change the question to check which source supports it.</p>
+        </template>
+        <template v-else>
+          <small>No supporting source</small>
+          <p>Without a matching passage, this demo leaves the question unanswered.</p>
+        </template>
+      </div>
       <details class="rank">
         <summary>How the matches rank</summary>
         <p>This demo compares shared words using cosine similarity. My academic project used embeddings. The scores measure word overlap.</p>
@@ -95,6 +107,16 @@ const steps = computed(() => {
 </script>
 
 <style scoped>
+.answer-change { display:block; }
+.ai-intro { color:#d0ddda; max-width:50ch; line-height:1.65; margin-block:0 20px; }
+.evidence { border-left:3px solid #8edfcc; padding:12px 15px; background:#192b29; margin-block:14px; overflow-wrap:anywhere; }
+.evidence small { color:#a3e6d5; font: .82rem/1.5 monospace; }
+.evidence p { margin:6px 0 0; font-size:.95rem; }
+@media(prefers-reduced-motion:no-preference) {
+  .steps label span { transition: color .18s, background-color .18s, border-color .18s; }
+  .steps input:checked + span b { animation: step-in .26s var(--motion); }
+  @keyframes step-in { from { scale:.75; translate:0 3px; } }
+}
 .exchange { margin-top:10px; }
 .exchange summary { padding:11px 0; min-height:44px; color:var(--brand); font-weight:600; }
 .exchange code { display:block; color:#b6eadb; padding:10px 14px; margin-block:8px; background:#0a1112; white-space:pre-wrap; overflow-wrap:anywhere; border-left:2px solid #507e72; }
