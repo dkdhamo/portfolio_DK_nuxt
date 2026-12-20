@@ -4,12 +4,8 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   if (config.tursoUrl !== 'file:.data/local.db' || config.tursoToken || config.resendApiKey) return
 
-  const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
-  const socket = event.node.req.socket
-  if (!loopback.includes(socket.remoteAddress ?? '') || !loopback.includes(socket.localAddress ?? '')) return
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(getRequestHeader(event, 'host') || '')) return
-  if (getRequestHeader(event, 'forwarded') || getRequestHeader(event, 'x-forwarded-for')) return
-  if (getRequestHeader(event, 'sec-fetch-site') === 'cross-site') return
+  const marker = process.env.DK_DEV_ENTRY
+  if (!marker || getRequestHeader(event, 'x-dk-dev-entry') !== marker) return
 
   event.context.localAdminAllowed = true
   const session = await getUserSession(event)

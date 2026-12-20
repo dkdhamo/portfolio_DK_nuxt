@@ -167,7 +167,13 @@ local session password. Leave cloud credentials and email keys unset.
 content tables in one transaction. It refuses existing records. The old
 `db:seed` command fails closed. Back up any existing file before changing it.
 
-Run `npm run dev:local -- --host 127.0.0.1` for loopback development.
+Run `npm run dev:local -- --host 127.0.0.1 --port 3012` and open
+`http://127.0.0.1:3012/admin`. For automatic local access, put
+`LOCAL_ADMIN_LOGIN=true` in the ignored `.env.local` alongside the local
+database and session settings. Restart Nuxt after changing this setting.
+The development server checks the actual incoming connection before Nitro
+proxies it. Keep this server on loopback and do not share it via a tunnel.
+Production builds always require owner sign-in.
 GitHub login is the default. Optional `LOCAL_ADMIN_LOGIN=true` only works
 in development with a direct loopback request, the exact local database
 and no database token or email key. Clear the local session and rotate the

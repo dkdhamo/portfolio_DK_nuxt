@@ -1,4 +1,24 @@
+import { defineEventHandler } from 'h3'
+import { randomUUID } from 'node:crypto'
+import { directLocalRequest } from './server/database/local-access'
+
+// Nitro proxies dev requests to its worker. Verify the original socket before
+// proxying and replace any client-provided marker with a per-run value.
+const devEntry = defineEventHandler(({ node: { req } }) => {
+  delete req.headers['x-dk-dev-entry']
+  if (process.env.LOCAL_ADMIN_LOGIN !== 'true' || !process.env.DK_DEV_ENTRY) return
+  if (!directLocalRequest(req.socket, req.headers)) return
+  req.headers['x-dk-dev-entry'] = process.env.DK_DEV_ENTRY
+})
+
+
 export default defineNuxtConfig({
+  devServerHandlers: [{ handler: devEntry }],
+  hooks: {
+    'nitro:config'(config) {
+      if (config.dev && process.env.LOCAL_ADMIN_LOGIN === 'true') process.env.DK_DEV_ENTRY = randomUUID()
+    },
+  },
   compatibilityDate: '2025-01-01',
   future: { compatibilityVersion: 4 },
   // Cache component styles as compressed assets across page visits.
