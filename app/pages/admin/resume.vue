@@ -7,8 +7,8 @@
         You can change the download link below to point to a Google Drive, Dropbox, or any other URL — or keep the default bundled file.
       </p>
       <div class="admin-form-group">
-        <label class="admin-label">CV / Resume URL</label>
-        <input v-model="cvUrl" class="admin-input" :placeholder="bundledResume" />
+        <label for="resume-1" class="admin-label">CV / Resume URL</label>
+        <input id="resume-1" v-model="cvUrl" class="admin-input" :placeholder="bundledResume" />
         <p style="font-size:12px;color:#aaa;margin-top:4px;">
           Use <code>{{ bundledResume }}</code> for the bundled file, or paste an HTTP or HTTPS link.
         </p>

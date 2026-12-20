@@ -1,9 +1,10 @@
 <template>
   <div>
-    <h1 class="admin-title">Homepage</h1>
+    <h1 class="admin-title">Site editor</h1>
     <p v-if="error" class="admin-alert-error" role="alert">Unable to load revisions. Check the homepage migration and your session.</p>
     <form v-else novalidate @submit.prevent="publish">
       <AdminDraftShelf scope="home" :value="draft" @restore="restoreDraft" />
+      <AdminLayoutEditor :layout="draft.layout" />
       <section class="admin-card">
         <h2>Introduction</h2>
         <p><NuxtLink to="/admin/personal">Edit name, role and introduction →</NuxtLink></p>
@@ -14,12 +15,6 @@
             <input :id="'tech-' + i" v-model="draft.technologies[i]" class="admin-input" maxlength="28" required />
             <button type="button" class="remove" :aria-label="'Remove technology ' + (i+1)" :disabled="draft.technologies.length <= 1" @click="draft.technologies.splice(i,1)">Remove</button>
           </div>
-        </div>
-        <h2>Section order</h2>
-        <div v-for="(name, i) in draft.sections" :key="name" class="order">
-          <label><input type="checkbox" :checked="!draft.hidden.includes(name)" @change="toggle(name)" /> {{ name }}</label>
-          <button type="button" :disabled="!i" :aria-label="'Move ' + name + ' up'" @click="move(i, -1)">↑</button>
-          <button type="button" :disabled="i === draft.sections.length - 1" :aria-label="'Move ' + name + ' down'" @click="move(i, 1)">↓</button>
         </div>
       </section>
       <details class="admin-card">
@@ -58,42 +53,52 @@
       </details>
       <div class="publish admin-card">
         <span role="status">{{ status || (dirty ? 'Unpublished changes' : 'Revision ' + revision) }}</span>
-        <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+        <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" ref="previewButton" :aria-expanded="preview" @click="togglePreview">{{ preview ? 'Close preview' : 'Preview' }}</button>
         <button type="submit" class="admin-btn admin-btn-primary" :disabled="!dirty || busy">{{ busy ? 'Publishing…' : 'Publish changes' }}</button>
       </div>
-      <section v-if="preview" class="sample">
-        <h2>Content preview</h2>
+      <section v-if="preview" class="sample" tabindex="-1" ref="sample">
+        <h2>Content outline</h2>
+        <button type="button" class="admin-btn admin-btn-secondary" @click="togglePreview">Return to editor</button>
         <p>{{ draft.technologies.join(' · ') }}</p>
-        <template v-for="section in draft.sections" :key="section">
-          <article v-if="!draft.hidden.includes(section)">
-            <h3>{{ section }}</h3>
-            <p v-for="(item, i) in rows(previewKeys[section]!)" :key="i">
-              <strong>{{ item.title || item.name }}</strong><br />{{ item.detail || item.description || item.stack }}
-            </p>
-          </article>
-        </template>
+        <article v-for="key in groupKeys" :key="key">
+          <h3>{{ groupNames[key] }}</h3>
+          <p>{{ visible(draft.layout,key).join(' → ') }}</p>
+        </article>
+        <article v-for="key in collections" :key="key">
+          <h3>{{ labels[key] }}</h3>
+          <p v-for="(item,i) in rows(key)" :key="i">{{ Object.values(item).join(' · ') }}</p>
+        </article>
       </section>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
+import { initialLayout, visible, groupKeys, groupNames } from '#shared/layout'
 import { collections, defaults, validHome, type Homepage } from '#shared/home'
 definePageMeta({ layout: 'admin' })
-useHead({ title: 'Homepage editor · DK Studio' })
+useHead({ title: 'Site editor · DK Studio' })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
 const saved = computed(() => history.value?.[0]?.content ?? defaults)
 const copy = (data: Homepage): Required<Homepage> =>
-  JSON.parse(JSON.stringify({ seo: { title: '', description: '', image: '' }, ...data }))
+  JSON.parse(JSON.stringify({ layout:initialLayout(data), seo: { title: '', description: '', image: '' }, ...data }))
 const draft = ref(copy(saved.value))
 const busy = ref(false)
 const preview = ref(false)
+const sample = ref<HTMLElement>()
+const previewButton = ref<HTMLButtonElement>()
+async function togglePreview() {
+  preview.value = !preview.value
+  await nextTick()
+  const target = preview.value ? sample.value : previewButton.value
+  target?.focus({preventScroll:true})
+  target?.scrollIntoView({block:'start'})
+}
 const status = ref('')
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(copy(saved.value)))
 const labels = { impact: 'Engineering impact', stories: 'Applied AI', expertise: 'Expertise', passages: 'Search samples', builds: 'Build examples' }
 const longFields = ['detail','description','answer','text']
-const previewKeys: Record<string, keyof typeof labels> = { Impact: 'impact', 'Applied AI': 'stories', Background: 'expertise' }
 const rows = (key: keyof typeof labels): Record<string, string>[] => draft.value[key]
 
 function addRow(key: keyof typeof labels) {
@@ -107,18 +112,10 @@ function restoreDraft(data: Record<string,unknown>) {
   if (validHome(data, true)) draft.value = copy(data)
   else status.value = 'This draft needs a valid homepage structure. Check the saved fields.'
 }
-function toggle(name: string) {
-  const hidden = draft.value.hidden
-  draft.value.hidden = hidden.includes(name) ? hidden.filter(s => s !== name) : [...hidden, name]
-}
-function move(index: number, offset: number) {
-  const list = draft.value.sections
-  list.splice(index + offset, 0, list.splice(index, 1)[0]!)
-}
 function load(content: Homepage) {
   if (!dirty.value || confirm('Replace unpublished edits with this revision?')) draft.value = copy(content)
 }
-watch(draft, () => { status.value = '' }, { deep: true })
+watch(draft, () => { status.value = '' }, { deep: true, flush: 'sync' })
 onBeforeRouteLeave(() => !dirty.value || confirm('Leave without publishing your changes?'))
 function warn(e: BeforeUnloadEvent) {
   if (dirty.value) { e.preventDefault(); e.returnValue = true }
@@ -128,14 +125,19 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
 
 async function publish() {
   if (!validHome(draft.value)) {
-    status.value = 'Check all fields, internal links and share image path before publishing.'
+    status.value = 'Check the section fields, site text, links and sharing image before publishing.'
     return
   }
   busy.value = true
   try {
+    const legacy:Record<string,string> = {impact:'Impact',ai:'Applied AI',background:'Background'}
+    const placement = draft.value.layout.blocks.homepage
+    draft.value.sections = placement.order.filter(k=>legacy[k]).map(k=>legacy[k]!)
+    draft.value.hidden = placement.hidden.filter(k=>legacy[k]).map(k=>legacy[k]!)
     await $fetch('/api/admin/home', { method: 'PUT', body: { revision: revision.value, content: draft.value } })
     await refresh()
     clearNuxtData('published-home')
+    if (!error.value) draft.value = copy(saved.value)
     status.value = error.value ? 'Saved. Reload to see the new revision.' : 'Published revision ' + revision.value
   } catch (e) {
     status.value = (e as { statusCode?: number }).statusCode === 409
@@ -165,7 +167,10 @@ input[type=checkbox] { display: inline; accent-color: #275d54; }
 .tech>div:focus-within { border-color: #1f5249; }
 .admin-card :focus-visible { outline: 3px solid #107265; outline-offset: 3px; }
 .publish { position: sticky; bottom: 8px; border: 1px solid #98b5ab; z-index: 2; }
-.sample { background: #101515; color: white; padding: 24px; border-radius: 12px; }
+.sample { scroll-margin-top:80px; background: #101515; color: white; padding: 24px; border-radius: 12px; }
 .sample h3 { color: #ff914e; font-size: 1.2rem; }
 .sample article { border-top: 1px solid #456; padding-top: 20px; }
+.publish { bottom:max(8px,env(safe-area-inset-bottom)); box-shadow:0 4px 16px #122a2721!important; }
+.publish span { font-size:14px; }
+@media(max-width:550px){ .publish { display:grid; grid-template-columns:auto 1fr; gap:6px; padding:10px!important; } .publish span { grid-column:1/-1; } .publish .admin-btn { padding-inline:8px; } }
 </style>

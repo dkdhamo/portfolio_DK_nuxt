@@ -1,47 +1,73 @@
 <template>
   <section class="site-width work">
     <h1>Selected <span>work</span></h1>
-    <p class="lede">I build tools for developers and applications for the web. Follow a build request, a document search or a checkout from input to result.</p>
     <div v-if="error" role="alert">
       <p>Projects are temporarily unavailable.</p>
       <button type="button" :disabled="status === 'pending'" @click="refresh()">Try again</button>
     </div>
     <p v-else-if="!projectList.length">No projects are available yet.</p>
     <template v-else>
-      <nav aria-label="Filter projects">
-        <NuxtLink prefetch-on="interaction" v-for="category in categories" :key="category"
-          :to="{ path: '/portfolio', query: category === 'All' ? {} : { type: category } }"
-          :aria-current="active === category ? 'true' : undefined" :class="{ chosen: active === category }">
-          {{ category }}
-        </NuxtLink>
-      </nav>
-      <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
-      <ul :key="active" class="collection">
-        <li v-for="(item, index) in filtered" :key="item.id">
-          <NuxtLink prefetch-on="interaction" class="pf-card" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
-            <div v-if="item.steps || item.thumbnailUrl" class="study-cover" aria-hidden="true">
-              <ProjectModelCover v-if="item.steps && item.flow" :flow="item.flow" :steps="item.steps" />
-              <StudyFlow v-else-if="item.steps" :steps="item.steps" />
-              <AppProjectImage v-else-if="item.thumbnailUrl" :src="item.thumbnailUrl" alt="" :width="720" :height="360" :loading="index < 2 ? 'eager' : 'lazy'" />
-            </div>
-            <div class="copy">
-              <small>{{ item.context }}</small>
-              <h2>{{ item.title }}</h2>
-              <p v-if="item.summary">{{ item.summary }}</p>
-              <ol v-if="item.flow" class="pathway" aria-label="System stages">
-                <li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li>
-              </ol>
-              <div v-if="item.tools" class="stack-list">{{ item.tools }}</div>
-              <span class="read">{{ item.flow ? 'Explore in 3D' : 'Read case study' }} →</span>
-            </div>
-          </NuxtLink>
-        </li>
-      </ul>
+      <SiteBlocks group="portfolio">
+        <template #intro>
+          <p class="lede">{{ copy.portfolioIntro }}</p>
+        </template>
+        <template #filters>
+          <nav aria-label="Filter projects">
+            <NuxtLink prefetch-on="interaction" v-for="category in categories" :key="category"
+              :to="{ path: '/portfolio', query: category === 'All' ? {} : { type: category } }"
+              :aria-current="active === category ? 'true' : undefined" :class="{ chosen: active === category }">
+              {{ category }}
+            </NuxtLink>
+          </nav>
+        </template>
+        <template #projects>
+          <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
+          <ul :key="active" class="collection">
+            <li v-for="(item, index) in filtered" :key="item.id">
+              <NuxtLink prefetch-on="interaction" class="pf-card" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
+                <SiteBlocks group="card">
+                  <template #artwork>
+                    <div v-if="item.steps || item.thumbnailUrl" class="study-cover" aria-hidden="true">
+                      <ProjectModelCover v-if="item.steps && item.flow" :flow="item.flow" :steps="item.steps" />
+                      <StudyFlow v-else-if="item.steps" :steps="item.steps" />
+                      <AppProjectImage v-else-if="item.thumbnailUrl" :src="item.thumbnailUrl" alt="" :width="720" :height="360" :loading="index < 2 ? 'eager' : 'lazy'" />
+                    </div>
+                  </template>
+                  <template #description>
+                    <div class="copy">
+                      <small>{{ item.context }}</small>
+                      <h2>{{ item.title }}</h2>
+                      <SiteBlocks group="details">
+                        <template #summary>
+                          <p v-if="item.summary">{{ item.summary }}</p>
+                        </template>
+                        <template #path>
+                          <ol v-if="item.flow" class="pathway" aria-label="System stages">
+                            <li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li>
+                          </ol>
+                        </template>
+                        <template #technology>
+                          <div v-if="item.tools" class="stack-list">{{ item.tools }}</div>
+                        </template>
+                      </SiteBlocks>
+
+                      <span class="read">{{ item.flow && blocks('study').includes('diagram') ? 'Explore in 3D' : 'Read case study' }} →</span>
+                    </div>
+                  </template>
+                </SiteBlocks>
+
+              </NuxtLink>
+            </li>
+          </ul>
+        </template>
+      </SiteBlocks>
+
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+const {copy,blocks} = useSiteLayout()
 import { walkthrough } from '#shared/architecture'
 import { studyInfo } from '~/utils/studyInfo'
 
@@ -55,7 +81,7 @@ const projectList = computed(() => (data.value ?? []).map(p => {
   return { ...p, ...info, flow, steps: flow && (p.presentation?.flow || !p.thumbnailUrl) ? flow.stages.map(s => s.label) as [string, string, string] : info.steps }
 }))
 const categories = computed(() => [...new Set(['All', ...projectList.value.map(p => p.category)])])
-const active = computed(() => categories.value.find(c => c === route.query.type) ?? 'All')
+const active = computed(() => blocks('portfolio').includes('filters') ? categories.value.find(c => c === route.query.type) ?? 'All' : 'All')
 const filtered = computed(() => projectList.value.filter(p => active.value === 'All' || p.category === active.value))
 
 

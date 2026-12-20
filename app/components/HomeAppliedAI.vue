@@ -1,85 +1,93 @@
 <template>
-  <section id="applied-ai" aria-labelledby="ai-title">
-    <div class="stories">
-      <h2 id="ai-title">Applied AI</h2>
-      <p class="ai-intro">I use MCP to give an assistant access to developer tools. In my academic work, I used retrieval to ground answers in documents.</p>
-      <article v-for="(story, i) in home.stories" :key="i">
-        <small>{{ story.context }}</small>
-        <h3>{{ story.title }}</h3>
-        <p>{{ story.description }}</p>
-        <NuxtLink prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink>
-      </article>
-      <div class="build-demo" v-if="home.stories.some(story => story.to === '/portfolio/azure-devops-mcp-server')">
-        <small>MCP example · Simulated data</small>
-        <h3>Did build 42 pass?</h3>
-        <label class="record">Build record
-          <select v-model="record">
-            <option v-for="(build, i) in home.builds" :key="i" :value="i">{{ build.state }}</option>
-          </select>
-        </label>
-        <div class="route" aria-hidden="true" :key="record"><span>Assistant</span><i /><span>MCP</span><i /><span>DevOps</span></div>
-        <p role="status"><span class="answer-change" :key="record">{{ home.builds[record]?.answer }}</span></p>
-        <details class="exchange">
-          <summary>Inspect the tool call</summary>
-          <p>Illustrative MCP exchange · No external request</p>
-          <code>get_build({ "id": 42 })</code>
-          <code>{{ JSON.stringify({ id: 42, state: home.builds[record]?.state }, null, 2) }}</code>
-          <p>The API supplies the build record. The assistant explains it in plain language. A failure reason would require more evidence.</p>
-        </details>
-      </div>
-    </div>
-    <fieldset id="retrieval" tabindex="-1">
-      <legend>How retrieval works</legend>
-      <p class="sample">Local search · Three sample passages · No live AI</p>
-      <form class="query" @submit.prevent="search(draft)">
-        <input v-model="draft" aria-label="Search the sample guide" type="search" maxlength="120" autocomplete="off" required />
-        <button type="submit">Search</button>
-      </form>
-      <div class="prompts" aria-label="Sample searches" role="group">
-        <button v-for="(item, i) in guide" :key="i" type="button" @click="search(item.question)">{{ item.title }}</button>
-      </div>
-      <noscript>Sample question · {{ query }}</noscript>
-      <!-- The form remains interactive while the 3D controls hydrate near the viewport. -->
-      <LazyRetrievalInstrument :hydrate-on-visible="{ rootMargin: '180px' }"
-        :stage="active" :slot-index="result.best?.index ?? -1" />
-      <div class="steps">
-        <label v-for="(step, i) in steps" :key="step.title">
-          <input type="radio" name="rag-step" :checked="i === active" @change="active = i" :aria-describedby="'step-' + i" />
-          <span><b aria-hidden="true">0{{ i + 1 }}</b>{{ step.title }}</span>
-        </label>
-      </div>
-      <div role="status" class="sr-only">{{ query }} · {{ steps[active]?.description }}</div>
-      <p v-for="(step, i) in steps" :id="'step-' + i" :key="i" class="example">
-        <strong>{{ step.title }}</strong> {{ step.description }}
-      </p>
-      <div class="evidence" v-if="active !== 0" :key="query">
-        <template v-if="result.best">
-          <small>Source {{ result.best.index + 1 }} of {{ guide.length }} · {{ result.best.title }}</small>
-          <p v-if="active === 1">{{ result.best.text }}</p>
-          <p v-else>The answer quotes the selected passage directly. Change the question to check which source supports it.</p>
-        </template>
-        <template v-else>
-          <small>No supporting source</small>
-          <p>Without a matching passage, this demo leaves the question unanswered.</p>
-        </template>
-      </div>
-      <details class="rank">
-        <summary>How the matches rank</summary>
-        <p>This demo compares shared words using cosine similarity. My academic project used embeddings. The scores measure word overlap.</p>
-        <ol>
-          <li v-for="hit in result.matches" :key="hit.index">
-            <span>{{ hit.title }}</span>
-            <meter :value="hit.score" min="0" max="1" :aria-label="hit.title" />
-            {{ hit.score.toFixed(2) }}
-            <span class="matched">Shared terms · {{ hit.overlap.join(', ') || 'none' }}</span>
-          </li>
-        </ol>
-      </details>
-    </fieldset>
+  <section id="applied-ai" :aria-label="copy.ai">
+    <SiteBlocks group="ai">
+      <template #stories>
+        <div class="stories">
+          <h2 id="ai-title">{{ copy.ai }}</h2>
+          <p class="ai-intro">{{ copy.aiIntro }}</p>
+          <article v-for="(story, i) in home.stories" :key="i">
+            <small>{{ story.context }}</small>
+            <h3>{{ story.title }}</h3>
+            <p>{{ story.description }}</p>
+            <NuxtLink prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink>
+          </article>
+          <div class="build-demo" v-if="home.stories.some(story => story.to === '/portfolio/azure-devops-mcp-server')">
+            <small>MCP example · Simulated data</small>
+            <h3>Did build 42 pass?</h3>
+            <label class="record">Build record
+              <select v-model="record">
+                <option v-for="(build, i) in home.builds" :key="i" :value="i">{{ build.state }}</option>
+              </select>
+            </label>
+            <div class="route" aria-hidden="true" :key="record"><span>Assistant</span><i /><span>MCP</span><i /><span>DevOps</span></div>
+            <p role="status"><span class="answer-change" :key="record">{{ home.builds[record]?.answer }}</span></p>
+            <details class="exchange">
+              <summary>Inspect the tool call</summary>
+              <p>Illustrative MCP exchange · No external request</p>
+              <code>get_build({ "id": 42 })</code>
+              <code>{{ JSON.stringify({ id: 42, state: home.builds[record]?.state }, null, 2) }}</code>
+              <p>The API supplies the build record. The assistant explains it in plain language. A failure reason would require more evidence.</p>
+            </details>
+          </div>
+        </div>
+      </template>
+      <template #retrieval>
+        <fieldset id="retrieval" tabindex="-1">
+          <legend>{{ copy.retrieval }}</legend>
+          <p class="sample">Local search · Three sample passages · No live AI</p>
+          <form class="query" @submit.prevent="search(draft)">
+            <input v-model="draft" aria-label="Search the sample guide" type="search" maxlength="120" autocomplete="off" required />
+            <button type="submit">Search</button>
+          </form>
+          <div class="prompts" aria-label="Sample searches" role="group">
+            <button v-for="(item, i) in guide" :key="i" type="button" @click="search(item.question)">{{ item.title }}</button>
+          </div>
+          <noscript>Sample question · {{ query }}</noscript>
+          <!-- The form remains interactive while the 3D controls hydrate near the viewport. -->
+          <LazyRetrievalInstrument :hydrate-on-visible="{ rootMargin: '180px' }"
+            :stage="active" :slot-index="result.best?.index ?? -1" />
+          <div class="steps">
+            <label v-for="(step, i) in steps" :key="step.title">
+              <input type="radio" name="rag-step" :checked="i === active" @change="active = i" :aria-describedby="'step-' + i" />
+              <span><b aria-hidden="true">0{{ i + 1 }}</b>{{ step.title }}</span>
+            </label>
+          </div>
+          <div role="status" class="sr-only">{{ query }} · {{ steps[active]?.description }}</div>
+          <p v-for="(step, i) in steps" :id="'step-' + i" :key="i" class="example">
+            <strong>{{ step.title }}</strong> {{ step.description }}
+          </p>
+          <div class="evidence" v-if="active !== 0" :key="query">
+            <template v-if="result.best">
+              <small>Source {{ result.best.index + 1 }} of {{ guide.length }} · {{ result.best.title }}</small>
+              <p v-if="active === 1">{{ result.best.text }}</p>
+              <p v-else>The answer quotes the selected passage directly. Change the question to check which source supports it.</p>
+            </template>
+            <template v-else>
+              <small>No supporting source</small>
+              <p>Without a matching passage, this demo leaves the question unanswered.</p>
+            </template>
+          </div>
+          <details class="rank">
+            <summary>How the matches rank</summary>
+            <p>This demo compares shared words using cosine similarity. My academic project used embeddings. The scores measure word overlap.</p>
+            <ol>
+              <li v-for="hit in result.matches" :key="hit.index">
+                <span>{{ hit.title }}</span>
+                <meter :value="hit.score" min="0" max="1" :aria-label="hit.title" />
+                {{ hit.score.toFixed(2) }}
+                <span class="matched">Shared terms · {{ hit.overlap.join(', ') || 'none' }}</span>
+              </li>
+            </ol>
+          </details>
+        </fieldset>
+      </template>
+    </SiteBlocks>
+
   </section>
 </template>
 
 <script setup lang="ts">
+const { copy } = useSiteLayout()
 import type { Homepage } from '#shared/home'
 const props = defineProps<{ home: Homepage }>()
 const guide = computed(() => props.home.passages)
@@ -204,4 +212,5 @@ strong { color: var(--brand); }
   label span { font-size: .875rem; }
   .example { min-height: 6.4em; }
 }
+.stories:only-child, #retrieval:only-child { grid-column:1/-1; }
 </style>

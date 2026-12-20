@@ -3,17 +3,20 @@
     <h1 class="admin-title">Portfolio Projects</h1>
 
     <p role="alert" v-if="issue" class="admin-alert-error">{{ issue }}</p>
-    <div class="admin-card">
-      <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">Add Project</h3>
+    <details class="admin-card">
+      <summary style="font-weight:700">Add Project</summary>
       <AdminDraftShelf scope="project-new" :value="newProject" @restore="loadProject(newProject,$event)" />
       <AdminProjectForm :model-value="newProject" @update:model-value="v => Object.assign(newProject, v)" />
       <button @click="addProject" :disabled="adding" class="admin-btn admin-btn-primary mt-2">
         {{ adding ? 'Adding...' : 'Add Project' }}
       </button>
-    </div>
+    </details>
 
-    <!-- Projects List -->
-    <div class="admin-card" v-for="project in projectList" :key="project.id">
+    <label class="admin-search">Find projects
+      <input type="search" class="admin-input" v-model.trim="search" placeholder="Title, technology or type" />
+    </label>
+    <p role="status" v-if="search">{{ results.length }} matches</p>
+    <div class="admin-card" v-for="project in results" :key="project.id">
       <template v-if="editing === project.id">
         <AdminDraftShelf :scope="'project-' + project.id" :value="editForm" @restore="loadProject(editForm,$event)" />
         <AdminProjectForm :model-value="editForm" @update:model-value="v => Object.assign(editForm, v)" />
@@ -58,7 +61,10 @@ definePageMeta({ layout: 'admin' })
 useHead({ title: 'Projects – Admin' })
 
 const { data, refresh } = await useFetch('/api/admin/projects')
+const search = ref('')
 const projectList = computed(() => (data.value as any[]) || [])
+const results = computed(() => projectList.value.filter(item => item.id === editing.value ||
+  [item.title,item.tools,item.projectType,item.slug].join(' ').toLowerCase().includes(search.value.toLowerCase())))
 
 const emptyProject = () => ({
   slug: '', title: '', projectType: 'Web App', client: '', tools: '', year: '',

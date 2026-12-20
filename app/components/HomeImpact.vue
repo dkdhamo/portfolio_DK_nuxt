@@ -1,6 +1,6 @@
 <template>
   <section class="impact" aria-labelledby="impact-title">
-    <h2 id="impact-title">Engineering Impact</h2>
+    <h2 id="impact-title">{{ copy.impact }}</h2>
     <div class="outcomes">
       <details v-for="(item, i) in outcomes" :key="i">
         <summary>
@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+const { copy } = useSiteLayout()
 import type { Homepage } from '#shared/home'
 defineProps<{ outcomes: Homepage['impact'] }>()
 </script>

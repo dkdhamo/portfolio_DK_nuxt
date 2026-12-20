@@ -1,30 +1,38 @@
 <template>
   <section class="background" aria-label="Engineering background">
-    <section aria-labelledby="expertise">
-      <h2 id="expertise">Technical Expertise</h2>
-      <ul>
-        <li v-for="(area, i) in areas" :key="i">
-          <h3>{{ area.name }}</h3>
-          <p>{{ area.stack }}</p>
-          <NuxtLink prefetch-on="interaction" :to="area.to" :external="area.to.startsWith('#')">{{ area.link }} <span aria-hidden="true">→</span></NuxtLink>
-        </li>
-      </ul>
-    </section>
-    <section v-if="entries.length" aria-labelledby="experience">
-      <h2 id="experience">Experience &amp; Education</h2>
-      <ol>
-        <li v-for="entry in entries" :id="'experience-' + entry.id" :key="entry.id" tabindex="-1">
-          <small>{{ entry.type === 'certification' ? 'Certification · ' : '' }}{{ entry.year }}</small>
-          <h3>{{ entry.title }}</h3>
-          <p v-if="entry.type === 'education' || entry.type === 'certification'">{{ entry.company }}</p>
-          <p v-if="entry.description">{{ entry.description }}</p>
-        </li>
-      </ol>
-    </section>
+    <SiteBlocks group="background">
+      <template #expertise>
+        <section aria-labelledby="expertise">
+          <h2 id="expertise">{{ copy.expertise }}</h2>
+          <ul>
+            <li v-for="(area, i) in areas" :key="i">
+              <h3>{{ area.name }}</h3>
+              <p>{{ area.stack }}</p>
+              <NuxtLink prefetch-on="interaction" :to="area.to" :external="area.to.startsWith('#')">{{ area.link }} <span aria-hidden="true">→</span></NuxtLink>
+            </li>
+          </ul>
+        </section>
+      </template>
+      <template #experience>
+        <section v-if="entries.length" aria-labelledby="experience">
+          <h2 id="experience">{{ copy.experience }}</h2>
+          <ol>
+            <li v-for="entry in entries" :id="'experience-' + entry.id" :key="entry.id" tabindex="-1">
+              <small>{{ entry.type === 'certification' ? 'Certification · ' : '' }}{{ entry.year }}</small>
+              <h3>{{ entry.title }}</h3>
+              <p v-if="entry.type === 'education' || entry.type === 'certification'">{{ entry.company }}</p>
+              <p v-if="entry.description">{{ entry.description }}</p>
+            </li>
+          </ol>
+        </section>
+      </template>
+    </SiteBlocks>
+
   </section>
 </template>
 
 <script setup lang="ts">
+const { copy, blocks } = useSiteLayout()
 import type { Homepage } from '#shared/home'
 type Entry = {
   id: number
@@ -37,7 +45,7 @@ type Entry = {
 const props = defineProps<{ entries: Entry[]; expertise: Homepage['expertise'] }>()
 const roleLink = (title: string) => {
   const entry = props.entries.find(e => e.type === 'work' && e.title === title)
-  return entry ? '#experience-' + entry.id : '/about'
+  return entry && blocks('background').includes('experience') ? '#experience-' + entry.id : '/about'
 }
 const areas = computed(() => props.expertise.map(item => ({
   ...item, to: item.to.startsWith('role:') ? roleLink(item.to.slice(5)) : item.to,
@@ -71,4 +79,5 @@ li:target h3 { color: var(--brand); }
   .background { grid-template-columns: 1fr; }
   h2 { margin-bottom: 24px; }
 }
+.background section:only-child { grid-column:1/-1; }
 </style>

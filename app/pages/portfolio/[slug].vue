@@ -6,63 +6,87 @@
       <h1>{{ project.title }}</h1>
       <p>{{ project.summary }}</p>
       <nav class="study-jumps" aria-label="In this case study">
-        <a v-if="flow" href="#diagram">3D walkthrough</a>
-        <a v-if="project.problem" href="#challenge">Challenge</a>
-        <a v-if="project.approach" href="#approach">Approach</a>
-        <a v-if="project.outcome" href="#outcome">{{ study.context === 'Learning exercise' ? 'Lessons' : 'Outcome' }}</a>
+        <a v-if="flow && blocks('study').includes('diagram')" href="#diagram">3D walkthrough</a>
+        <a v-if="project.problem && hasStory('challenge')" href="#challenge">Challenge</a>
+        <a v-if="project.approach && hasStory('approach')" href="#approach">Approach</a>
+        <a v-if="project.outcome && hasStory('outcome')" href="#outcome">{{ study.context === 'Learning exercise' ? 'Lessons' : 'Outcome' }}</a>
       </nav>
     </header>
-    <ArchitectureView id="diagram" tabindex="-1" v-if="flow" :flow="flow" />
-    <div class="columns">
-      <div>
-        <section id="challenge" tabindex="-1" v-if="project.problem">
-          <h2>The challenge</h2>
-          <p>{{ project.problem }}</p>
-        </section>
-        <section id="approach" tabindex="-1" v-if="project.approach">
-          <h2>My approach</h2>
-          <p>{{ project.approach }}</p>
-        </section>
-        <section id="outcome" tabindex="-1" v-if="project.outcome" class="outcome">
-          <h2>{{ study.context === 'Learning exercise' ? 'What I learned' : 'Outcome' }}</h2>
-          <p>{{ project.outcome }}</p>
-        </section>
-        <section v-if="slug === 'azure-devops-mcp-server'">
-          <h2>Example build lookup</h2>
-          <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
-          <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
-            <summary>{{ sample.state }}</summary>
-            <p>{{ sample.answer }}</p>
-          </details>
-          <small>Illustrative responses using fictional builds.</small>
-        </section>
-        <section v-else-if="slug === 'rag-knowledge-assistant' && !content?.data.value?.hidden.includes('Applied AI')">
-          <h2>How a passage becomes an answer</h2>
-          <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports. Try an unrelated question next. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
-        </section>
-      </div>
-      <aside aria-label="Project details">
-        <StudyFlow v-if="study.steps && !flow" :steps="study.steps" />
-        <dl>
-          <template v-if="project.tools"><dt>Tools</dt><dd>{{ project.tools }}</dd></template>
-          <template v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></template>
-        </dl>
-        <a v-if="isLiveLink && project.previewUrl" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live ↗</a>
-        <a v-if="project.repoUrl && /^https?:\/\//.test(project.repoUrl)" :href="project.repoUrl" target="_blank" rel="noopener" :data-track="'repo:' + slug">Source code ↗</a>
-      </aside>
-    </div>
-    <div v-if="gallery.length" class="gallery">
-      <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
-        :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
-    </div>
-    <footer v-if="nextProject">
-      <NuxtLink :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
-      <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">Next · {{ nextProject.title }}&nbsp;→</NuxtLink>
-    </footer>
+    <SiteBlocks group="study">
+      <template #diagram>
+        <ArchitectureView id="diagram" tabindex="-1" v-if="flow" :flow="flow" />
+      </template>
+      <template #story>
+        <div class="columns">
+          <div>
+            <SiteBlocks group="story">
+              <template #challenge>
+                <section id="challenge" tabindex="-1" v-if="project.problem">
+                  <h2>{{ copy.challenge }}</h2>
+                  <p>{{ project.problem }}</p>
+                </section>
+              </template>
+              <template #approach>
+                <section id="approach" tabindex="-1" v-if="project.approach">
+                  <h2>{{ copy.approach }}</h2>
+                  <p>{{ project.approach }}</p>
+                </section>
+              </template>
+              <template #outcome>
+                <section id="outcome" tabindex="-1" v-if="project.outcome" class="outcome">
+                  <h2>{{ study.context === 'Learning exercise' ? copy.lessons : copy.outcome }}</h2>
+                  <p>{{ project.outcome }}</p>
+                </section>
+              </template>
+              <template #example>
+                <section v-if="slug === 'azure-devops-mcp-server'">
+                  <h2>Example build lookup</h2>
+                  <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
+                  <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
+                    <summary>{{ sample.state }}</summary>
+                    <p>{{ sample.answer }}</p>
+                  </details>
+                  <small>Illustrative responses using fictional builds.</small>
+                </section>
+                <section v-else-if="slug === 'rag-knowledge-assistant' && blocks('homepage').includes('ai') && blocks('ai').includes('retrieval')">
+                  <h2>How a passage becomes an answer</h2>
+                  <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports. Try an unrelated question next. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
+                </section>
+              </template>
+            </SiteBlocks>
+
+          </div>
+          <aside aria-label="Project details">
+            <StudyFlow v-if="study.steps && !flow" :steps="study.steps" />
+            <dl>
+              <template v-if="project.tools"><dt>Tools</dt><dd>{{ project.tools }}</dd></template>
+              <template v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></template>
+            </dl>
+            <a v-if="isLiveLink && project.previewUrl" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live ↗</a>
+            <a v-if="project.repoUrl && /^https?:\/\//.test(project.repoUrl)" :href="project.repoUrl" target="_blank" rel="noopener" :data-track="'repo:' + slug">Source code ↗</a>
+          </aside>
+        </div>
+      </template>
+      <template #gallery>
+        <div v-if="gallery.length" class="gallery">
+          <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
+            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
+        </div>
+      </template>
+      <template #next>
+        <footer v-if="nextProject">
+          <NuxtLink :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
+          <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">Next · {{ nextProject.title }}&nbsp;→</NuxtLink>
+        </footer>
+      </template>
+    </SiteBlocks>
+
   </article>
 </template>
 
 <script setup lang="ts">
+const {copy,blocks} = useSiteLayout()
+const hasStory = (key:string) => blocks('study').includes('story') && blocks('story').includes(key)
 import { defaults } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
@@ -75,7 +99,7 @@ const slug = computed(() => String(route.params.slug))
 
 const [{ data, error }, content] = await Promise.all([
   useFetch(() => `/api/projects/${slug.value}`),
-  ['azure-devops-mcp-server', 'rag-knowledge-assistant'].includes(slug.value) ? useFetch('/api/content/home', { key: 'published-home' }) : null,
+  useNuxtData<import('#shared/home').Homepage>('published-home'),
 ])
 const buildExamples = computed(() => content?.data.value?.builds ?? defaults.builds)
 

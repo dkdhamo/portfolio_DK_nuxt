@@ -322,3 +322,9 @@ Apply migrations/homepage.sql and migrations/studio.sql to a backed-up local dat
 With Node 24 from the project directory, run `node scripts/local-backup.mjs backup before-edit` for .data/local.db. Store backups securely outside source control. Run `node scripts/local-backup.mjs restore before-edit` to verify a separate .data/restored-before-edit.db. Both commands reject existing destination files and check SQLite integrity and foreign keys. Inspect the recovered file separately. These commands do not connect to Turso.
 
 Run `npm test` for unit, migration and recovery tests. With the local preview running, use `npm run test:browser` and `npm run test:engines` for browser coverage. Firefox and WebKit require the matching Playwright binaries.
+
+### Site layout controls
+
+Open **Site editor** and choose an area in **Page layout**. Arrows rearrange blocks in reading order for all screen sizes. Checkboxes hide optional blocks. Hidden elements are still public data. Fixed navigation destinations, required contact fields and core content remain available. Use the record editors for individual project content, skills, experience and their sort order. Project cards and case studies share common layouts. The content outline is a text preview.
+
+The layout and shared copy are saved in the existing homepage revision, with a fallback for older records. Private drafts are separate. Publishing checks the revision number to detect concurrent editing. To undo a publication, open Recent revisions, load the desired revision and republish. No database schema change is needed if the homepage and studio migrations are already installed.

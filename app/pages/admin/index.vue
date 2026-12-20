@@ -1,13 +1,13 @@
 <template>
   <div>
     <header class="studio">
-      <p>Portfolio overview</p>
-      <h1>Welcome back, {{ user?.name || user?.login }}</h1>
-      <NuxtLink to="/admin/home">Edit homepage →</NuxtLink>
+      <p>DK / Portfolio studio</p>
+      <h1>Your portfolio</h1>
+      <NuxtLink to="/admin/home">Edit site →</NuxtLink>
       <NuxtLink to="/" target="_blank">View portfolio ↗</NuxtLink>
     </header>
-    <div class="row">
-      <div class="col-md-6 col-xl-3" v-for="card in cards" :key="card.label">
+    <div class="metrics">
+      <div class="metric" v-for="card in cards" :key="card.label">
         <NuxtLink :to="card.link" class="admin-dash-card">
           <i :class="`fa ${card.icon} admin-dash-icon`"></i>
           <div>
@@ -18,18 +18,28 @@
       </div>
     </div>
     <section class="admin-card">
-      <h2>Publishing</h2>
-      <p>Manage your role, portrait and introduction in Personal Info. Edit the homepage sections and restore earlier versions in Homepage.</p>
-      <NuxtLink to="/admin/personal" class="admin-btn admin-btn-primary">Edit profile</NuxtLink>
+      <h2>Manage content</h2>
+      <div class="shortcuts">
+        <NuxtLink v-for="link in shortcuts" :key="link.path" :to="'/admin/'+link.path">
+          <strong>{{ link.name }} <span aria-hidden="true">↗</span></strong>{{ link.hint }}
+        </NuxtLink>
+      </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+const shortcuts = [
+  {path:'home', name:'Site editor', hint:'Order, visibility, headings and links'},
+  {path:'personal', name:'Profile', hint:'Portrait, bio and contact details'},
+  {path:'projects', name:'Projects', hint:'Case studies and 3D walkthroughs'},
+  {path:'media', name:'Media', hint:'Upload and reuse images'},
+  {path:'experience', name:'Experience', hint:'Work, education and certifications'},
+  {path:'resume', name:'Resume', hint:'Update your download link'},
+]
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Admin Dashboard – DK Portfolio' })
 
-const { user } = useUserSession()
 
 const [{ data: skillsData }, { data: expData }, { data: projectsData }, { data: contactsData }] = await Promise.all([
   useFetch('/api/content/skills'),
@@ -72,4 +82,15 @@ h2 { font-size: 1.2rem; }
 .admin-dash-icon { font-size: 28px; color: #1a1a2e; }
 .admin-dash-label { font-size: 12px; color: #526361; text-transform: uppercase; letter-spacing: 1px; }
 .admin-dash-count { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+.metrics, .shortcuts { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:20px; }
+.metric .admin-dash-card { height:100%; padding:16px; margin:0; gap:10px; color:#133d36; border:1px solid #dae6e2; border-radius:14px; }
+.metric .admin-dash-icon { font-size:20px; color:#286457; }
+.metric .admin-dash-label { font-size:12px; letter-spacing:0; text-transform:none; }
+.shortcuts { margin:16px 0 0; }
+.shortcuts a { display:grid; gap:5px; padding:16px; border:1px solid #dae6e2; border-radius:12px; text-decoration:none!important; background:#f7faf9; font-size:14px; }
+.shortcuts strong { display:flex; justify-content:space-between; font-size:17px; color:#133d36; }
+.shortcuts a:hover { background:#e2f1eb; }
+.studio a:first-of-type { margin-right:14px; }
+@media(max-width:540px){ .shortcuts { grid-template-columns:1fr; } .metric .admin-dash-card { padding:12px; gap:6px; } .studio { padding:18px; } }
+@media(min-width:760px){ .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); } .shortcuts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 </style>

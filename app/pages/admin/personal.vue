@@ -6,68 +6,68 @@
       <div class="row">
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">First Name</label>
-            <input v-model="form.firstName" class="admin-input" required />
+            <label for="personal-1" class="admin-label">First Name</label>
+            <input id="personal-1" v-model="form.firstName" class="admin-input" required />
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">Last Name</label>
-            <input v-model="form.lastName" class="admin-input" required />
+            <label for="personal-2" class="admin-label">Last Name</label>
+            <input id="personal-2" v-model="form.lastName" class="admin-input" required />
           </div>
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label class="admin-label">Title / Role <span class="admin-hint">enter a single homepage role. Older lists use the default heading.</span></label>
-            <input v-model="form.title" aria-label="Homepage role" maxlength="100" class="admin-input" required />
+            <label for="personal-3" class="admin-label">Title / Role <span class="admin-hint">enter a single homepage role. Older lists use the default heading.</span></label>
+            <input id="personal-3" v-model="form.title" aria-label="Homepage role" maxlength="100" class="admin-input" required />
           </div>
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label class="admin-label">Current Role <span class="admin-hint">small line above the bio on /about</span></label>
-            <input v-model="form.currentRole" class="admin-input" placeholder="Software Engineer at TransPerfect, Chennai" />
+            <label for="personal-4" class="admin-label">Current Role <span class="admin-hint">small line above the bio on /about</span></label>
+            <input id="personal-4" v-model="form.currentRole" class="admin-input" placeholder="Software Engineer at TransPerfect, Chennai" />
           </div>
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label class="admin-label">Bio <span class="admin-hint">shown on About</span></label>
-            <textarea v-model="form.bio" class="admin-input" rows="4" required></textarea>
+            <label for="personal-5" class="admin-label">Bio <span class="admin-hint">shown on About</span></label>
+            <textarea id="personal-5" v-model="form.bio" class="admin-input" rows="4" required></textarea>
           </div>
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label class="admin-label">Focus <span class="admin-hint">homepage introduction and About, up to 180 characters</span></label>
-            <textarea v-model="form.focus" aria-label="Homepage focus" maxlength="180" class="admin-input" rows="2"></textarea>
+            <label for="personal-6" class="admin-label">Focus <span class="admin-hint">homepage introduction and About, up to 180 characters</span></label>
+            <textarea id="personal-6" v-model="form.focus" aria-label="Homepage focus" maxlength="180" class="admin-input" rows="2"></textarea>
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">City</label>
-            <input v-model="form.city" class="admin-input" />
+            <label for="personal-7" class="admin-label">City</label>
+            <input id="personal-7" v-model="form.city" class="admin-input" />
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">Phone</label>
-            <input v-model="form.phone" class="admin-input" />
+            <label for="personal-8" class="admin-label">Phone</label>
+            <input id="personal-8" v-model="form.phone" class="admin-input" />
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">Email (shown on about page)</label>
-            <input v-model="form.email" type="email" class="admin-input" />
+            <label for="personal-9" class="admin-label">Email (shown on about page)</label>
+            <input id="personal-9" v-model="form.email" type="email" class="admin-input" />
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">Contact Email (shown on contact page)</label>
-            <input v-model="form.contactEmail" type="email" class="admin-input" />
+            <label for="personal-10" class="admin-label">Contact Email (shown on contact page)</label>
+            <input id="personal-10" v-model="form.contactEmail" type="email" class="admin-input" />
           </div>
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label class="admin-label">Profile Image URL</label>
-            <input v-model="form.profileImageUrl" class="admin-input" />
+            <label for="personal-11" class="admin-label">Profile Image URL</label>
+            <input id="personal-11" v-model="form.profileImageUrl" class="admin-input" />
           </div>
         </div>
       </div>
@@ -83,14 +83,14 @@
       <div class="row">
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">LinkedIn URL</label>
-            <input v-model="form.linkedinUrl" class="admin-input" />
+            <label for="personal-12" class="admin-label">LinkedIn URL</label>
+            <input id="personal-12" v-model="form.linkedinUrl" class="admin-input" />
           </div>
         </div>
         <div class="col-md-6">
           <div class="admin-form-group">
-            <label class="admin-label">GitHub URL</label>
-            <input v-model="form.githubUrl" class="admin-input" />
+            <label for="personal-13" class="admin-label">GitHub URL</label>
+            <input id="personal-13" v-model="form.githubUrl" class="admin-input" />
           </div>
         </div>
       </div>
@@ -109,16 +109,16 @@
 
       <div class="row">
         <div class="col-md-4">
-          <label class="admin-label">Value</label>
-          <input v-model="newHighlight.value" class="admin-input" placeholder="40% → 85%" />
+          <label for="personal-14" class="admin-label">Value</label>
+          <input id="personal-14" v-model="newHighlight.value" class="admin-input" placeholder="40% → 85%" />
         </div>
         <div class="col-md-5">
-          <label class="admin-label">Label</label>
-          <input v-model="newHighlight.label" class="admin-input" placeholder="Test coverage raised on a high-traffic product" />
+          <label for="personal-15" class="admin-label">Label</label>
+          <input id="personal-15" v-model="newHighlight.label" class="admin-input" placeholder="Test coverage raised on a high-traffic product" />
         </div>
         <div class="col-md-1">
-          <label class="admin-label">Order</label>
-          <input v-model.number="newHighlight.sortOrder" type="number" class="admin-input" />
+          <label for="personal-16" class="admin-label">Order</label>
+          <input id="personal-16" v-model.number="newHighlight.sortOrder" type="number" class="admin-input" />
         </div>
         <div class="col-md-2 d-flex align-items-end">
           <button @click="addHighlight" :disabled="addingHighlight" class="admin-btn admin-btn-primary w-100" style="margin-bottom:12px;">
@@ -134,19 +134,19 @@
         </thead>
         <tbody>
           <tr v-for="h in highlightList" :key="h.id">
-            <td>
-              <input v-if="editingHighlight === h.id" v-model="highlightForm.value" class="admin-input" style="margin:0;" />
+            <td data-label="Value">
+              <input v-if="editingHighlight === h.id" v-model="highlightForm.value" aria-label="Edit value" class="admin-input" style="margin:0;" />
               <span v-else>{{ h.value }}</span>
             </td>
-            <td>
-              <input v-if="editingHighlight === h.id" v-model="highlightForm.label" class="admin-input" style="margin:0;" />
+            <td data-label="Label">
+              <input v-if="editingHighlight === h.id" v-model="highlightForm.label" aria-label="Edit label" class="admin-input" style="margin:0;" />
               <span v-else>{{ h.label }}</span>
             </td>
-            <td>
-              <input v-if="editingHighlight === h.id" v-model.number="highlightForm.sortOrder" type="number" class="admin-input" style="margin:0;width:70px;" />
+            <td data-label="Order">
+              <input v-if="editingHighlight === h.id" v-model.number="highlightForm.sortOrder" aria-label="Edit sortOrder" type="number" class="admin-input" style="margin:0;width:70px;" />
               <span v-else>{{ h.sortOrder }}</span>
             </td>
-            <td>
+            <td data-label="Actions">
               <template v-if="editingHighlight === h.id">
                 <button @click="saveHighlight(h.id)" class="admin-btn admin-btn-primary" style="margin-right:6px;">Save</button>
                 <button @click="editingHighlight = null" class="admin-btn admin-btn-secondary">Cancel</button>

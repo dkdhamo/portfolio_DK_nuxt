@@ -9,124 +9,140 @@
     <section class="main-content reveal reach">
       <div class="container">
         <div class="row">
-          <!-- Left: Contact Info -->
-          <div class="col-12 col-lg-4 channels">
-            <div aria-hidden="true" class="mail" :class="{ sent, sending }">
-              <span class="flap"></span><span class="paper"></span><span class="fold"></span>
-            </div>
-            <h2 class="text-uppercase custom-title mb-0 ft-wt-600 pb-3">Let's talk</h2>
-            <p class="open-sans-font mb-4">
-              I'm open to full-stack engineering roles and interesting build problems &mdash;
-              APIs, front ends, or AI tooling. Send a note and I'll reply within a couple of days.
-            </p>
-            <div class="contactinfo open-sans-font">
-              <ul class="list-unstyled">
-                <li class="media">
-                  <AppGlyph name="envelope-open" class="align-self-start mr-3" />
-                  <span class="media-body">{{ info?.contactEmail || 'webtechians.dev@gmail.com' }}</span>
-                </li>
-                <li v-if="info?.phone" class="media mt-2">
-                  <AppGlyph name="phone-square" class="align-self-start mr-3" />
-                  <span class="media-body">{{ info?.phone }}</span>
-                </li>
-              </ul>
-            </div>
-            <ul class="social list-unstyled pt-1">
-              <li v-if="info?.linkedinUrl">
-                <a :href="info.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn profile">
-                  <AppGlyph name="linkedin" />
-                </a>
-              </li>
-              <li v-if="info?.githubUrl">
-                <a :href="info.githubUrl" target="_blank" rel="noopener" aria-label="GitHub profile">
-                  <AppGlyph name="github" />
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Right: Contact Form -->
-          <div class="col-12 col-lg-8">
-            <form class="contactform" :class="{ delivered: sent }" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
-              <div class="row">
-                <div class="col-12 col-sm-6">
-                  <label for="contact-name" class="field-label">Your Name</label>
-                  <input
-                    id="contact-name" required
-                    :readonly="sending" v-model="form.name"
-                    type="text"
-                    name="name"
-                    :maxlength="contactLimits.name"
-                    @input="errors.name = ''"
-                    :class="['form-control', { 'has-error': errors.name }]"
-                    autocomplete="name"
-                    :aria-describedby="errors.name ? 'contact-name-error' : undefined"
-                    :aria-invalid="errors.name ? 'true' : undefined"
-                    @blur="validateField('name')"
-                  />
-                  <span v-if="errors.name" id="contact-name-error" class="field-error" role="alert">{{ errors.name }}</span>
+          <SiteBlocks group="contact">
+            <template #channels>
+              <!-- Left: Contact Info -->
+              <div class="col-12 col-lg-4 channels">
+                <div aria-hidden="true" class="mail" :class="{ sent, sending }">
+                  <span class="flap"></span><span class="paper"></span><span class="fold"></span>
                 </div>
-                <div class="col-12 col-sm-6">
-                  <label for="contact-email" class="field-label">Your Email</label>
-                  <input
-                    id="contact-email" required
-                    :readonly="sending" v-model="form.email"
-                    type="email"
-                    name="email"
-                    :maxlength="contactLimits.email"
-                    @input="errors.email = ''"
-                    :class="['form-control', { 'has-error': errors.email }]"
-                    autocomplete="email"
-                    :aria-describedby="errors.email ? 'contact-email-error' : undefined"
-                    :aria-invalid="errors.email ? 'true' : undefined"
-                    @blur="validateField('email')"
-                  />
-                  <span v-if="errors.email" id="contact-email-error" class="field-error" role="alert">{{ errors.email }}</span>
+                <h2 class="text-uppercase custom-title mb-0 ft-wt-600 pb-3">{{ copy.talk }}</h2>
+                <p class="open-sans-font mb-4">
+                  {{ copy.note }}
+                </p>
+                <div class="contactinfo open-sans-font">
+                  <ul class="list-unstyled">
+                    <li class="media">
+                      <AppGlyph name="envelope-open" class="align-self-start mr-3" />
+                      <span class="media-body">{{ info?.contactEmail || 'webtechians.dev@gmail.com' }}</span>
+                    </li>
+                    <li v-if="info?.phone" class="media mt-2">
+                      <AppGlyph name="phone-square" class="align-self-start mr-3" />
+                      <span class="media-body">{{ info?.phone }}</span>
+                    </li>
+                  </ul>
                 </div>
-                <div class="col-12">
-                  <label for="contact-subject" class="field-label">Subject (optional)</label>
-                  <input
-                    id="contact-subject"
-                    :readonly="sending" v-model="form.subject"
-                    type="text"
-                    name="subject"
-                    :maxlength="contactLimits.subject"
-                    @input="errors.subject = ''"
-                    :class="['form-control', { 'has-error': errors.subject }]"
-                    :aria-describedby="errors.subject ? 'contact-subject-error' : undefined"
-                    :aria-invalid="errors.subject ? 'true' : undefined"
-                    @blur="validateField('subject')"
-                    autocomplete="off"
-                  />
-                  <span v-if="errors.subject" id="contact-subject-error" class="field-error" role="alert">{{ errors.subject }}</span>
-                </div>
-                <div class="col-12">
-                  <label for="contact-message" class="field-label">Your Message</label>
-                  <textarea
-                    id="contact-message" required
-                    :readonly="sending" v-model="form.message"
-                    name="message"
-                    :maxlength="contactLimits.message"
-                    @input="errors.message = ''"
-                    :class="['form-control', { 'has-error': errors.message }]"
-                    rows="4"
-                    :aria-describedby="errors.message ? 'contact-message-error' : undefined"
-                    :aria-invalid="errors.message ? 'true' : undefined"
-                    @blur="validateField('message')"
-                  ></textarea>
-                  <span v-if="errors.message" id="contact-message-error" class="field-error" role="alert">{{ errors.message }}</span>
-                </div>
-                <div class="col-12">
-                  <button type="submit" :disabled="sending || sent" class="send" :class="{ sending, sent }">
-                    <span :key="sending ? 'busy' : sent ? 'done' : 'ready'" class="action-label">{{ sending ? 'Sending…' : sent ? 'Message sent' : 'Send Message' }}</span>
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path :d="sending ? 'M21 12a9 9 0 1 1-9-9' : sent ? 'M4 12l6 6L21 5' : 'M3 10L21 3l-7 18-3-8zM11 13L21 3'" />
-                    </svg>
-                  </button>
-                </div>
+                <ul class="social list-unstyled pt-1">
+                  <li v-if="info?.linkedinUrl">
+                    <a :href="info.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn profile">
+                      <AppGlyph name="linkedin" />
+                    </a>
+                  </li>
+                  <li v-if="info?.githubUrl">
+                    <a :href="info.githubUrl" target="_blank" rel="noopener" aria-label="GitHub profile">
+                      <AppGlyph name="github" />
+                    </a>
+                  </li>
+                </ul>
               </div>
-            </form>
-          </div>
+            </template>
+            <template #form>
+              <!-- Right: Contact Form -->
+              <div class="col-12 col-lg-8">
+                <form class="contactform" :class="{ delivered: sent }" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
+                  <div class="row">
+                    <SiteBlocks group="fields">
+                      <template #name>
+                        <div class="col-12 col-sm-6">
+                          <label for="contact-name" class="field-label">{{ copy.name }}</label>
+                          <input
+                            id="contact-name" required
+                            :readonly="sending" v-model="form.name"
+                            type="text"
+                            name="name"
+                            :maxlength="contactLimits.name"
+                            @input="errors.name = ''"
+                            :class="['form-control', { 'has-error': errors.name }]"
+                            autocomplete="name"
+                            :aria-describedby="errors.name ? 'contact-name-error' : undefined"
+                            :aria-invalid="errors.name ? 'true' : undefined"
+                            @blur="validateField('name')"
+                          />
+                          <span v-if="errors.name" id="contact-name-error" class="field-error" role="alert">{{ errors.name }}</span>
+                        </div>
+                      </template>
+                      <template #email>
+                        <div class="col-12 col-sm-6">
+                          <label for="contact-email" class="field-label">{{ copy.email }}</label>
+                          <input
+                            id="contact-email" required
+                            :readonly="sending" v-model="form.email"
+                            type="email"
+                            name="email"
+                            :maxlength="contactLimits.email"
+                            @input="errors.email = ''"
+                            :class="['form-control', { 'has-error': errors.email }]"
+                            autocomplete="email"
+                            :aria-describedby="errors.email ? 'contact-email-error' : undefined"
+                            :aria-invalid="errors.email ? 'true' : undefined"
+                            @blur="validateField('email')"
+                          />
+                          <span v-if="errors.email" id="contact-email-error" class="field-error" role="alert">{{ errors.email }}</span>
+                        </div>
+                      </template>
+                      <template #subject>
+                        <div class="col-12">
+                          <label for="contact-subject" class="field-label">{{ copy.subject }}</label>
+                          <input
+                            id="contact-subject"
+                            :readonly="sending" v-model="form.subject"
+                            type="text"
+                            name="subject"
+                            :maxlength="contactLimits.subject"
+                            @input="errors.subject = ''"
+                            :class="['form-control', { 'has-error': errors.subject }]"
+                            :aria-describedby="errors.subject ? 'contact-subject-error' : undefined"
+                            :aria-invalid="errors.subject ? 'true' : undefined"
+                            @blur="validateField('subject')"
+                            autocomplete="off"
+                          />
+                          <span v-if="errors.subject" id="contact-subject-error" class="field-error" role="alert">{{ errors.subject }}</span>
+                        </div>
+                      </template>
+                      <template #message>
+                        <div class="col-12">
+                          <label for="contact-message" class="field-label">{{ copy.message }}</label>
+                          <textarea
+                            id="contact-message" required
+                            :readonly="sending" v-model="form.message"
+                            name="message"
+                            :maxlength="contactLimits.message"
+                            @input="errors.message = ''"
+                            :class="['form-control', { 'has-error': errors.message }]"
+                            rows="4"
+                            :aria-describedby="errors.message ? 'contact-message-error' : undefined"
+                            :aria-invalid="errors.message ? 'true' : undefined"
+                            @blur="validateField('message')"
+                          ></textarea>
+                          <span v-if="errors.message" id="contact-message-error" class="field-error" role="alert">{{ errors.message }}</span>
+                        </div>
+                      </template>
+                    </SiteBlocks>
+
+                    <div class="col-12">
+                      <button type="submit" :disabled="sending || sent" class="send" :class="{ sending, sent }">
+                        <span :key="sending ? 'busy' : sent ? 'done' : 'ready'" class="action-label">{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}</span>
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path :d="sending ? 'M21 12a9 9 0 1 1-9-9' : sent ? 'M4 12l6 6L21 5' : 'M3 10L21 3l-7 18-3-8zM11 13L21 3'" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </template>
+          </SiteBlocks>
+
         </div>
       </div>
     </section>
@@ -134,6 +150,7 @@
 </template>
 
 <script setup lang="ts">
+const { copy } = useSiteLayout()
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
 
 const BASE = SITE_URL
@@ -302,4 +319,5 @@ async function submitForm() {
   @keyframes label-in { from { opacity:.5; translate:0 4px; } }
   @keyframes delivered { 40% { box-shadow:0 0 0 5px #8ddbc122; } }
 }
+.reach .container > .row > div:only-child { flex:0 0 100%; max-width:100%; }
 </style>

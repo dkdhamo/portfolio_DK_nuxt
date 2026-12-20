@@ -1,61 +1,94 @@
 <template>
   <div class="landing site-width">
-    <section class="intro" aria-labelledby="intro-name">
-      <div class="showcase">
-        <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
-        <button class="tour" type="button" aria-haspopup="dialog" @click="openTour">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v5" />
-          </svg>
-          3D project tour <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-      <div class="copy">
-        <p class="role">{{ role }}</p>
-        <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
-        <p class="tagline">{{ tagline }}</p>
-        <ul class="tools" aria-label="Selected technologies">
-          <li v-for="(tool, i) in home.technologies" :key="i">{{ tool }}</li>
-          <li v-if="!home.hidden.includes('Applied AI')"><a href="#retrieval">Try 3D search ↓</a></li>
-        </ul>
-        <div class="actions">
-          <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
-            Explore My Work
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M2 12h19m-8-8 8 8-8 8" />
-            </svg>
-          </NuxtLink>
-          <NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">Get in Touch</NuxtLink>
-        </div>
-      </div>
-    </section>
+    <SiteBlocks group="homepage">
+      <template #intro>
+        <section class="intro" :class="{ flipped: blocks('hero')[0] === 'introduction' }" aria-labelledby="intro-name">
+          <SiteBlocks group="hero">
+            <template #portrait>
+              <div class="showcase">
+                <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
+                <button class="tour" type="button" aria-haspopup="dialog" @click="openTour">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v5" />
+                  </svg>
+                  {{ copy.tour }} <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </template>
+            <template #introduction>
+              <div class="copy">
+                <p class="role">{{ role }}</p>
+                <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
+                <p class="tagline">{{ tagline }}</p>
+                <ul class="tools" aria-label="Selected technologies">
+                  <li v-for="(tool, i) in home.technologies" :key="i">{{ tool }}</li>
+                  <li v-if="blocks('homepage').includes('ai') && blocks('ai').includes('retrieval')"><a href="#retrieval">{{ copy.search }} ↓</a></li>
+                </ul>
+                <div class="actions">
+                  <SiteBlocks group="actions">
+                    <template #projects>
+                      <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
+                        {{ copy.projects }}
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M2 12h19m-8-8 8 8-8 8" />
+                        </svg>
+                      </NuxtLink>
+                    </template>
+                    <template #contact>
+                      <NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">{{ copy.contact }}</NuxtLink>
+                    </template>
+                  </SiteBlocks>
 
-    <dialog ref="tour" aria-labelledby="tour-name" @close="showTour = false">
-      <header>
-        <h2 id="tour-name">Inside my projects</h2>
-        <button class="dismiss" type="button" aria-label="Close project tour" autofocus @click="tour?.close()">×</button>
-      </header>
-      <LazyProjectTheater v-if="showTour" />
-    </dialog>
+                </div>
+              </div>
+            </template>
+          </SiteBlocks>
 
-    <template v-for="section in visibleSections" :key="section">
-      <HomeImpact v-if="section === 'Impact'" :outcomes="home.impact" />
-      <HomeAppliedAI v-else-if="section === 'Applied AI'" :home="home" />
-      <HomeBackground v-else :expertise="home.expertise" :entries="experienceFetch.data.value ?? []" />
-    </template>
+        </section>
 
-    <section class="connect" aria-label="More about DK">
-      <NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">More about me <span aria-hidden="true">→</span></NuxtLink>
-      <div>
-        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn</a>
-        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub</a>
-        <NuxtLink prefetch-on="interaction" to="/contact">Contact</NuxtLink>
-      </div>
-    </section>
+        <dialog ref="tour" aria-labelledby="tour-name" @close="showTour = false">
+          <header>
+            <h2 id="tour-name">Inside my projects</h2>
+            <button class="dismiss" type="button" aria-label="Close project tour" autofocus @click="tour?.close()">×</button>
+          </header>
+          <LazyProjectTheater v-if="showTour" />
+        </dialog>
+      </template>
+      <template #impact>
+        <HomeImpact :outcomes="home.impact" />
+      </template>
+      <template #ai>
+        <HomeAppliedAI :home="home" />
+      </template>
+      <template #background>
+        <HomeBackground :expertise="home.expertise" :entries="experienceFetch.data.value ?? []" />
+      </template>
+      <template #connect>
+        <section class="connect" aria-label="More about DK">
+          <SiteBlocks group="connect">
+            <template #about>
+              <NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">{{ copy.about }} <span aria-hidden="true">→</span></NuxtLink>
+            </template>
+            <template #linkedin>
+              <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn</a>
+            </template>
+            <template #github>
+              <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub</a>
+            </template>
+            <template #contact>
+              <NuxtLink prefetch-on="interaction" to="/contact">Contact</NuxtLink>
+            </template>
+          </SiteBlocks>
+
+        </section>
+      </template>
+    </SiteBlocks>
+
   </div>
 </template>
 
 <script setup lang="ts">
+const { blocks, copy } = useSiteLayout()
 import { homepageIntro } from '#shared/intro'
 
 import { defaults, type Homepage } from '#shared/home'
@@ -72,10 +105,9 @@ const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
   useFetch('/api/content/personal'),
   useFetch('/api/content/skills'),
   useFetch('/api/content/experience'),
-  useFetch('/api/content/home', { key: 'published-home' }),
+  useNuxtData<Homepage>('published-home'),
 ])
 const home = computed<Homepage>(() => homeFetch.data.value ?? defaults)
-const visibleSections = computed(() => home.value.sections.filter(s => !home.value.hidden.includes(s)))
 const info = computed(() => data.value?.info)
 const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')
 const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
@@ -140,6 +172,13 @@ html:has(.landing dialog[open]) { overflow: hidden; }
 .home svg { vertical-align:middle; overflow:hidden; }
 .home summary { cursor:pointer; }
 .home .landing label { display:inline-block; }
+.connect { gap: 8px 20px; justify-content:flex-start; }
+.connect > a:first-child { margin-right:auto; }
+.intro .copy:only-child { grid-column:1/-1; }
+@media(min-width:761px) {
+  .intro.flipped { grid-template-columns:40% minmax(0,1fr); }
+  .intro.flipped .copy:not(:only-child) { grid-area:1/2; }
+}
 </style>
 <style scoped>
 .showcase { position:relative; min-width:0; }
@@ -251,9 +290,9 @@ h1 span, .connect span { color: var(--brand); }
 @media (prefers-reduced-motion: no-preference) {
   .actions .primary:is(:hover,:focus-visible) svg { transform: translateX(3px); }
 }
-.connect { justify-content: space-between; padding-block: clamp(32px, 4vw, 60px); }
+.connect { justify-content: flex-start; gap:8px 20px; padding-block: clamp(32px, 4vw, 60px); }
 .connect a { color: var(--paper); padding-block: 10px; font-size: 1rem; }
-.connect > a { font-size: clamp(1.3rem, 2.3vw, 2rem); font-weight: 600; letter-spacing: -.04em; }
+.connect > a[data-track="cta_more_about_me"] { font-size: clamp(1.3rem, 2.3vw, 2rem); font-weight: 600; letter-spacing: -.04em; }
 .connect a:hover { color: var(--brand); }
 @media (min-width: 761px) and (max-width: 940px) {
   .intro { grid-template-columns: minmax(0,1fr) 37%; padding-block: 40px; }
@@ -266,7 +305,7 @@ h1 span, .connect span { color: var(--brand); }
   .role { font-size: .9375rem; }
   .tagline { font-size: 1rem; margin-bottom: 1.25em; }
   .connect { gap: 0 20px; }
-  .connect div { gap: 20px; }
+  .connect { flex-wrap:wrap; }
 }
 @media (max-width: 470px) {
   .tools { display: grid; grid-template-columns: auto 1fr; gap: 5px 24px; margin-bottom: 18px; }

@@ -1,18 +1,19 @@
 <template>
+  <div class="compact-bar" :inert="open"><NuxtLink to="/admin">DK <span>/ Studio</span></NuxtLink><NuxtLink to="/" target="_blank">View site ↗</NuxtLink></div>
   <button
     ref="trigger" class="admin-menu-toggle"
     type="button"
     :aria-expanded="open"
     aria-controls="admin-sidebar"
     aria-label="Toggle admin menu"
-    @click="open = !open"
+    @click="open = !open" @keydown.esc="dismiss"
   >
     <i class="fa" :class="open ? 'fa-times' : 'fa-bars'" aria-hidden="true"></i>
   </button>
 
-  <div v-if="open" class="admin-sidebar-backdrop" @click="open = false"></div>
+  <div v-if="open" class="admin-sidebar-backdrop" @click="dismiss"></div>
 
-  <nav id="admin-sidebar" aria-label="Admin sections" @keydown.esc="dismiss" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
+  <nav ref="menu" id="admin-sidebar" aria-label="Admin sections" @keydown.esc="dismiss" class="admin-sidebar" :class="{ 'admin-sidebar--open': open }">
     <div class="admin-sidebar-brand">
       <span>DK / Studio</span>
     </div>
@@ -29,7 +30,7 @@
       </li>
       <li>
         <NuxtLink to="/admin/home" active-class="active">
-          <i class="fa fa-home" aria-hidden="true"></i> Homepage
+          <i class="fa fa-home" aria-hidden="true"></i> Site editor
         </NuxtLink>
       </li>
       <li>
@@ -80,6 +81,8 @@
 <script setup lang="ts">
 const { user } = useUserSession()
 
+const emit = defineEmits<{ drawer: [value:boolean] }>()
+const menu = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
 const open = ref(false)
 function dismiss() {
@@ -87,6 +90,16 @@ function dismiss() {
   open.value = false
   trigger.value?.focus()
 }
+watch(open, async value => {
+  emit('drawer', value)
+  if (value) {
+    await nextTick()
+    menu.value?.querySelector<HTMLElement>('a.active, a')?.focus()
+  }
+})
+function closeOnResize() { if (window.innerWidth > 1024) open.value = false }
+onMounted(() => window.addEventListener('resize', closeOnResize))
+onBeforeUnmount(() => window.removeEventListener('resize', closeOnResize))
 const route = useRoute()
 watch(() => route.path, () => { open.value = false })
 </script>
@@ -145,7 +158,7 @@ watch(() => route.path, () => { open.value = false })
 .admin-menu-toggle { display: none; }
 .admin-sidebar-backdrop { display: none; }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .admin-sidebar-brand { padding-left: 76px; }
   .admin-sidebar {
     width: 260px;
@@ -185,8 +198,21 @@ watch(() => route.path, () => { open.value = false })
     z-index: 999;
   }
 }
-@media(max-width:768px) and (prefers-reduced-motion:no-preference) {
+@media(max-width:1024px) and (prefers-reduced-motion:no-preference) {
   .admin-sidebar--open { animation: enter-drawer .22s ease-out; }
   @keyframes enter-drawer { from { transform: translateX(-100%); } }
+}
+.compact-bar { display:none; }
+.admin-nav li a { min-height:46px; color:#c0d1cc; }
+.admin-sidebar :focus-visible,.admin-menu-toggle:focus-visible { outline:3px solid #ffad76; outline-offset:-4px; }
+@media(max-width:1024px) {
+  .compact-bar { display:flex; align-items:center; justify-content:space-between; position:fixed; z-index:998; inset:0 0 auto; height:64px; padding-inline:70px 16px; background:#102524; }
+  .compact-bar a { color:white; font-size:14px; padding-block:13px; font-weight:600; }
+  .compact-bar a:first-child { color:#ffab76; font-size:17px; }
+  .compact-bar span { color:#fff; }
+  .admin-menu-toggle { top:10px; left:12px; background:#25413c; }
+  .admin-sidebar { width:min(300px,90vw); }
+  .admin-sidebar-brand { min-height:64px; padding-top:17px; }
+  :global(body:has(.admin-sidebar--open)) { overflow:hidden; }
 }
 </style>

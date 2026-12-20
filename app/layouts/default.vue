@@ -12,7 +12,12 @@
 </template>
 
 <script setup lang="ts">
+import { initialLayout } from '#shared/layout'
+import type { Homepage } from '#shared/home'
+import { siteLayoutKey } from '~/composables/useSiteLayout'
 usePortfolioMotion()
+const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
+provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout(published.value ?? undefined)))
 </script>
 
 <style>

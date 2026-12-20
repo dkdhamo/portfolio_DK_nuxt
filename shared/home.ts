@@ -1,3 +1,4 @@
+import { validLayout, type Layout } from './layout'
 export const defaults = {
   "sections": [
     "Impact",
@@ -102,7 +103,7 @@ export const defaults = {
   ]
 }
 
-export type Homepage = typeof defaults & { seo?: { title: string; description: string; image: string } }
+export type Homepage = typeof defaults & { layout?: Layout; seo?: { title: string; description: string; image: string } }
 
 function validSeo(seo: Homepage['seo']) {
   if (seo === undefined) return true
@@ -125,7 +126,8 @@ export function validHome(value: unknown, incomplete = false): value is Homepage
   if (!sections(data.sections) || data.sections.length !== defaults.sections.length ||
       !sections(data.hidden) || !Array.isArray(data.technologies) ||
       data.technologies.length < 1 || data.technologies.length > 6 || !data.technologies.every(v => validText(v, 28))) return false
-  if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && !Object.hasOwn(defaults, key))) return false
+  if (data.layout !== undefined && !validLayout(data.layout, incomplete)) return false
+  if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && key !== 'layout' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]
     const fields = Object.keys(defaults[key][0]!)
