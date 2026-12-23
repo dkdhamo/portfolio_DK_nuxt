@@ -1,0 +1,134 @@
+import type { Group, Object3D } from 'three'
+import { at, ball, box, cone, group, ink, pill, ring, tube, type Tone } from './kit'
+import type { ProjectModel } from '#shared/projectMeta'
+
+// One recognisable object per project, each about 3 units wide and standing on y = 0.
+// `move` receives 0..1 (how much the visitor is interacting) and the time in seconds.
+export type Model = { object: Group; move?: (interest: number, time: number) => void }
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** Assistant screen plugged into a hub with three tools. */
+function toolhub(tone: Tone): Model {
+  const tools = [
+    group(box(.62, .62, .3, tone.light), box(.34, .08, .32, ink.dark, [0, .1, .01]), box(.34, .08, .32, ink.dark, [0, -.1, .01])),
+    group(box(.62, .62, .3, tone.light), at(ring(.16, .05, ink.dark), 0, 0, .15)),
+    group(box(.62, .62, .3, tone.light), at(cone(.17, .3, ink.dark), 0, 0, .16)),
+  ]
+  const arms = tools.map((tool, i) => {
+    const angle = -.75 + i * .75
+    const arm = group(tube(.05, 1, ink.paper, [0, .5, 0]), at(tool, 0, 1.15, 0))
+    arm.position.set(Math.sin(angle) * .5, 1.05, 0)
+    arm.rotation.z = -angle
+    tool.rotation.z = angle
+    return arm
+  })
+  const screen = group(
+    box(1.5, 1.02, .16, ink.paper, [0, .62, 0]), box(1.28, .78, .05, ink.dark, [0, .63, .08]),
+    box(.6, .09, .05, tone.light, [-.22, .8, .11]), box(.86, .09, .05, tone.light, [-.09, .62, .11]), box(.4, .09, .05, ink.request, [-.32, .44, .11], .04, .5),
+    box(.5, .12, .5, tone.body, [0, .06, 0]),
+  )
+  const hub = group(tube(.78, .9, tone.body, [0, .45, 0], .78, 6), tube(.6, .12, ink.paper, [0, .95, 0], .6, 6), ...arms)
+  const cable = pill(.05, .9, ink.request, [-.42, .1, .35], .5)
+  cable.rotation.z = Math.PI / 2
+  const object = group(at(screen, -1.15, 0, .35, .35), at(hub, .72, 0, -.1), cable)
+  return { object, move: (n, t) => arms.forEach((arm, i) => { arm.position.y = 1.05 + n * .14 * (1 + Math.sin(t * 3 + i * 1.6)) }) }
+}
+
+/** Shelves of documents. One matching page slides out. */
+function library(tone: Tone): Model {
+  const books: Object3D[] = []
+  const object = group(
+    box(2.7, .14, 1, tone.deep, [0, .07, 0]), box(2.7, .12, 1, tone.deep, [0, 1.12, 0]), box(2.7, .12, 1, tone.deep, [0, 2.16, 0]),
+    box(.14, 2.2, 1, tone.deep, [-1.35, 1.1, 0]), box(.14, 2.2, 1, tone.deep, [1.35, 1.1, 0]), box(2.7, 2.1, .08, tone.body, [0, 1.1, -.46]),
+  )
+  const colors = [tone.light, ink.paper, tone.body, ink.stone]
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 9; i++) {
+    const height = .66 + ((i * 7 + row * 5) % 4) * .06
+    const match = row === 1 && i === 4
+    const book = box(.2, height, .72, match ? ink.request : colors[(i + row) % 4]!, [-1.08 + i * .27, .14 + row * 1.04 + height / 2, 0], .03, match ? .35 : 0)
+    if (match) books.push(book)
+    object.add(book)
+  }
+  return { object, move: n => { books[0]!.position.z = lerp(.12, .62, n) } }
+}
+
+/** A single old block on the left becomes separate modules on the right. */
+function migration(tone: Tone): Model {
+  const old = group(box(1.1, 2.1, 1.1, '#7c8079', [0, 1.05, 0], .04))
+  for (let i = 0; i < 5; i++) old.add(box(.8, .05, .04, '#565a54', [0, .4 + i * .34, .56]))
+  const modules: Object3D[] = []
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 2; x++) {
+    const part = box(.62, .58, .9, (x + y) % 2 ? tone.light : ink.paper, [.72 + x * .7, .32 + y * .66, 0], .1)
+    part.userData.home = part.position.clone()
+    modules.push(part)
+  }
+  const traveller = box(.5, .46, .7, ink.request, [-.1, 1.7, .25], .09, .35)
+  const object = group(at(old, -1.2, 0, 0), ...modules, traveller)
+  return {
+    object,
+    move: (n, t) => {
+      const go = n ? (t * .55) % 1 : .5
+      traveller.position.set(lerp(-1.1, .75, go), 1.55 + Math.sin(go * Math.PI) * .95, .55)
+      modules.forEach((part, i) => part.position.setX(part.userData.home.x + n * .06 * (i % 2 ? 1 : -1)))
+    },
+  }
+}
+
+/** A headset with a small world floating in front of it. */
+function headset(tone: Tone): Model {
+  const strap = ring(.98, .1, tone.deep, [0, 1.15, -.55])
+  strap.rotation.x = Math.PI / 2
+  strap.scale.set(1, .95, 1.6)
+  const orbit = group(ball(.3, tone.light), at(ball(.1, ink.request, undefined, .4), .55, 0, 0))
+  const halo = ring(.55, .025, ink.paper)
+  halo.rotation.x = Math.PI / 2.3
+  const planet = at(group(orbit, halo), 0, 2.2, .75)
+  const object = group(
+    strap, box(2.1, 1.08, .86, ink.paper, [0, 1.12, .3], .3), box(1.82, .8, .3, ink.dark, [0, 1.12, .66], .14),
+    box(.5, .07, .05, tone.light, [-.45, 1.32, .82]), tube(.16, .5, tone.deep, [0, .3, .1]), tube(.62, .12, tone.deep, [0, .06, .1]), planet,
+  )
+  return { object, move: (n, t) => { orbit.rotation.y = t * (.4 + n * 2); planet.position.y = 2.2 + n * .12 * Math.sin(t * 2.4) } }
+}
+
+/** One basket in front of two shops, with a parcel from each. */
+function storefront(tone: Tone): Model {
+  const shop = (color: string) => {
+    const s = group(box(1.15, 1.3, .8, ink.paper, [0, .65, 0]), box(.36, .66, .05, ink.dark, [.28, .36, .4], .02), box(.4, .36, .05, tone.light, [-.24, .56, .4], .02))
+    for (let i = 0; i < 5; i++) {
+      const awning = box(.25, .1, .6, i % 2 ? ink.paper : color, [-.5 + i * .25, 1.24, .5], .03)
+      awning.rotation.x = .5
+      s.add(awning)
+    }
+    return s
+  }
+  const parcels = [box(.32, .32, .32, tone.light, undefined, .04), box(.32, .32, .32, tone.body, undefined, .04)]
+  const basket = group(box(1, .08, .7, ink.request, [0, .1, 0], .03, .2))
+  for (const x of [-.46, .46]) basket.add(box(.08, .42, .7, ink.request, [x, .3, 0], .03, .2))
+  for (const z of [-.32, .32]) basket.add(box(1, .42, .06, ink.request, [0, .3, z], .03, .2))
+  const object = group(at(shop(tone.body), -.82, 0, -.5, .16), at(shop(tone.deep), .82, 0, -.5, -.16), at(basket, 0, 0, .85), ...parcels)
+  return {
+    object,
+    move: (n, t) => parcels.forEach((parcel, i) => {
+      const side = i ? 1 : -1, go = n ? Math.min(1, (t * .6 + i * .5) % 1.35) : 1
+      parcel.position.set(side * lerp(.95, .2, go), lerp(.5, .42, go) + Math.sin(go * Math.PI) * .75, lerp(.15, .85, go))
+    }),
+  }
+}
+
+/** Neutral model for projects without a dedicated one: interface, service, data. */
+function stack(tone: Tone): Model {
+  const layers = [
+    group(tube(.95, .32, tone.deep, [0, .16, 0]), tube(.95, .32, tone.body, [0, .52, 0])),
+    group(box(1.9, .42, 1.3, tone.light), box(.5, .1, .05, ink.dark, [-.5, 0, .65])),
+    group(box(2.1, .12, 1.45, ink.paper), box(1.5, .03, .9, ink.dark, [0, .07, 0], .01), box(.6, .04, .2, ink.request, [-.3, .09, .1], .01, .4)),
+  ]
+  const object = group(...layers)
+  return { object, move: n => { layers[1]!.position.y = lerp(.98, 1.2, n); layers[2]!.position.y = lerp(1.38, 1.95, n) } }
+}
+
+const makers: Record<ProjectModel, (tone: Tone) => Model> = { toolhub, library, migration, headset, storefront, stack }
+export function projectModel(name: ProjectModel, tone: Tone) {
+  const model = makers[name](tone)
+  model.move?.(0, 0)
+  return model
+}

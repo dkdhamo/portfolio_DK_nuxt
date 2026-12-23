@@ -24,6 +24,8 @@ export default defineNuxtConfig({
   // Cache component styles as compressed assets across page visits.
   features: { inlineStyles: false },
 
+  vite: { optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] } },
+
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {
     // Must match the host that actually serves: the apex 308-redirects to www.
@@ -33,7 +35,6 @@ export default defineNuxtConfig({
 
   modules: [
     'nuxt-auth-utils',
-    '@nuxt/fonts',
     '@nuxt/image',
     ...(process.env.VERCEL ? ['@vercel/speed-insights'] : []),
     '@nuxtjs/sitemap',
@@ -54,14 +55,6 @@ export default defineNuxtConfig({
   css: [
     '~/assets/css/style.css',
   ],
-
-  // @nuxt/fonts: auto-detects Poppins + Open Sans from style.css, serves them locally
-  fonts: {
-    defaults: { preload: false },
-    families: [
-      { name: 'Poppins', weights: [400, 600, 800], styles: ['normal'] },
-    ],
-  },
 
   // @nuxt/image: quality + formats; Vercel provider auto-selected via nitro preset
   image: {
@@ -119,6 +112,7 @@ export default defineNuxtConfig({
       '/css/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/img/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+      '/img/world/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/js/**':    { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // API routes: short cache, revalidate in background
       '/api/**':   { headers: { 'cache-control': 'public, s-maxage=60, stale-while-revalidate=600' } },

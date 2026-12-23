@@ -48,9 +48,9 @@
                   </details>
                   <small>Illustrative responses using fictional builds.</small>
                 </section>
-                <section v-else-if="slug === 'rag-knowledge-assistant' && blocks('homepage').includes('ai') && blocks('ai').includes('retrieval')">
+                <section v-else-if="slug === 'rag-knowledge-assistant' && blocks('homepage').includes('ai')">
                   <h2>How a passage becomes an answer</h2>
-                  <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports. Try an unrelated question next. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
+                  <p>Ask the <NuxtLink to="/#ai">assistant on my homepage</NuxtLink> how to undo a release and see the source it used. Then type an unrelated question. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
                 </section>
               </template>
             </SiteBlocks>
@@ -87,7 +87,7 @@
 <script setup lang="ts">
 const {copy,blocks} = useSiteLayout()
 const hasStory = (key:string) => blocks('study').includes('story') && blocks('story').includes(key)
-import { defaults } from '#shared/home'
+import { defaultHome } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
 import { studyInfo } from '~/utils/studyInfo'
@@ -101,7 +101,7 @@ const [{ data, error }, content] = await Promise.all([
   useFetch(() => `/api/projects/${slug.value}`),
   useNuxtData<import('#shared/home').Homepage>('published-home'),
 ])
-const buildExamples = computed(() => content?.data.value?.builds ?? defaults.builds)
+const buildExamples = computed(() => content?.data.value?.builds ?? defaultHome().builds)
 
 if (error.value || !data.value) {
   const status = error.value?.statusCode ?? error.value?.status
@@ -228,7 +228,7 @@ useHead({
 header { padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
 strong, dt { color: var(--brand); font-weight: 600; }
 h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; margin: 10px 0 16px; }
-p, dd { font: 1rem/1.7 'Open Sans', sans-serif; color: #dfdedc; max-width: 68ch; }
+p, dd { font: 1rem/1.7 'DK Archivo', sans-serif; color: #dfdedc; max-width: 68ch; }
 header p { font-size: 1.18rem; }
 .columns { display: grid; grid-template-columns: 1.6fr minmax(340px, 1fr); gap: 6%; padding-block: 40px; align-items: start; }
 section + section { margin-top: 32px; }

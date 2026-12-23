@@ -1,0 +1,5 @@
+// Page colours of each stop. The 3D world uses the same values (app/world/kit.ts).
+export const skies: Record<string, string> = {
+  intro: '#12302a', search: '#17265a', workers: '#3b1d46', tests: '#0c3d49',
+  ai: '#281f57', projects: '#24391f', background: '#1d2b3a', connect: '#12302a',
+}

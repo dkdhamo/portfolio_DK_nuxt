@@ -158,11 +158,11 @@ button:hover { border-color:var(--brand); }
 small { color:var(--brand); font-size:.83rem; font-weight:600; }
 .model small { display:block; margin-top:10px; color:#bfceca; font-weight:400; }
 .explain { padding:28px 28px 28px 0; }
-h2 { font:600 clamp(1.18rem,2vw,1.48rem)/1.32 Poppins,sans-serif; letter-spacing:-.03em; margin:8px 0 18px; }
+h2 { font:600 clamp(1.18rem,2vw,1.48rem)/1.32 'DK Archivo',sans-serif; letter-spacing:-.03em; margin:8px 0 18px; }
 .stages button { flex:1; font-size:.81rem; }
 span { display:block; font:12px/1.5 monospace; }
 [aria-pressed=true] { background:var(--brand); border-color:var(--brand); color:#101818; font-weight:600; }
-p { font:1rem/1.58 'Open Sans',sans-serif; color:#d2e1dd; margin:16px 0 0; }
+p { font:1rem/1.58 'DK Archivo',sans-serif; color:#d2e1dd; margin:16px 0 0; }
 @media(scripting:enabled) {
   p:not(.selected),strong { display:none; }
   .explain div[aria-live] { min-height:7.2em; }
@@ -180,7 +180,7 @@ p { font:1rem/1.58 'Open Sans',sans-serif; color:#d2e1dd; margin:16px 0 0; }
   .selected { animation:arrive .28s ease-out; }
   @keyframes arrive { from { opacity:.25; translate:0 5px; } }
 }
-.constraint { border-top:1px solid #39544e; padding-top:14px; font: .96rem/1.55 'Open Sans',sans-serif; color:#cad8d6; }
+.constraint { border-top:1px solid #39544e; padding-top:14px; font: .96rem/1.55 'DK Archivo',sans-serif; color:#cad8d6; }
 .constraint b { display:block; margin-bottom:5px; color:#a2ded2; }
 .trace { margin:18px 16px 0; padding:14px; border-radius:12px; border:1px solid #364c48; background:#0d1819; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; text-align:left; }
 .readout { flex:1 1 200px; font-size:.93rem; }

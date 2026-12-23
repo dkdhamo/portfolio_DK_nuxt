@@ -25,9 +25,29 @@
         <label>Share image path<input v-model="draft.seo.image" placeholder="/img/dk-share.png" class="admin-input" maxlength="256" /></label>
         <img class="share" v-if="validHome(draft)" :src="draft.seo.image || '/img/dk-share.png'" loading="lazy" alt="Homepage share preview" />
       </details>
+      <details v-for="key in stopKeys" :key="key" class="admin-card">
+        <summary>Stop: {{ draft.stops[key].label || key }}</summary>
+        <label>Name in the progress bar<input v-model="draft.stops[key].label" class="admin-input" maxlength="16" required /></label>
+        <label>Heading<input v-model="draft.stops[key].title" class="admin-input" maxlength="90" required /></label>
+        <label>Text<textarea v-model="draft.stops[key].detail" class="admin-input" rows="4" maxlength="450" required /></label>
+        <label>Small print (optional)<input v-model="draft.stops[key].note" class="admin-input" maxlength="200" /></label>
+        <div v-if="key === 'search'" class="tech">
+          <label>Time before (ms)<input v-model.number="draft.world.searchBefore" type="number" min="50" max="5000" class="admin-input" /></label>
+          <label>Time after (ms)<input v-model.number="draft.world.searchAfter" type="number" min="20" max="5000" class="admin-input" /></label>
+        </div>
+        <div v-if="key === 'tests'" class="tech">
+          <label>Coverage before (%)<input v-model.number="draft.world.coverageBefore" type="number" min="0" max="100" class="admin-input" /></label>
+          <label>Coverage after (%)<input v-model.number="draft.world.coverageAfter" type="number" min="0" max="100" class="admin-input" /></label>
+        </div>
+      </details>
+      <section class="admin-card">
+        <h2>3D scenes</h2>
+        <label class="check"><input v-model="draft.world.enabled" type="checkbox" /> Show the 3D world. When this is off, visitors see still pictures of each scene.</label>
+        <label class="check"><input v-model="draft.world.idleMotion" type="checkbox" /> Let models move gently while nobody touches them.</label>
+      </section>
       <details v-for="key in collections" :key="key" class="admin-card">
         <summary>{{ labels[key] }}</summary>
-        <p v-if="key === 'expertise' || key === 'stories'">Use /about, /portfolio or /portfolio/project-slug for links. Expertise also supports role:Job title.</p>
+        <p v-if="key === 'stories'">Links under the AI stop. Use /about, /portfolio or /portfolio/project-slug.</p>
         <p v-if="key === 'passages' || key === 'builds'">Use fictional examples only. Published text is public.</p>
         <button v-if="key !== 'passages'" type="button" class="admin-btn admin-btn-secondary" :disabled="rows(key).length >= 9" @click="addRow(key)">Add entry</button>
         <fieldset v-for="(row, i) in rows(key)" :key="i">
@@ -37,7 +57,7 @@
             <button type="button" :disabled="i === rows(key).length - 1" @click="moveRow(key,i,1)">Move down</button>
             <button v-if="key !== 'passages'" type="button" :disabled="rows(key).length <= 1" @click="rows(key).splice(i,1)">Remove</button>
           </div>
-          <label v-for="field in Object.keys(row)" :key="field">{{ field === 'to' ? 'Destination' : field }}
+          <label v-for="field in Object.keys(row)" :key="field">{{ fieldLabels[field] ?? field }}
             <textarea v-if="longFields.includes(field)" v-model="row[field]" class="admin-input" rows="3" maxlength="450" required />
             <input v-else v-model="row[field]" class="admin-input" maxlength="120" required />
           </label>
@@ -64,6 +84,10 @@
           <h3>{{ groupNames[key] }}</h3>
           <p>{{ visible(draft.layout,key).join(' → ') }}</p>
         </article>
+        <article v-for="key in stopKeys" :key="'stop-' + key">
+          <h3>{{ draft.stops[key].title }}</h3>
+          <p>{{ draft.stops[key].detail }}</p>
+        </article>
         <article v-for="key in collections" :key="key">
           <h3>{{ labels[key] }}</h3>
           <p v-for="(item,i) in rows(key)" :key="i">{{ Object.values(item).join(' · ') }}</p>
@@ -74,15 +98,17 @@
 </template>
 
 <script setup lang="ts">
-import { initialLayout, visible, groupKeys, groupNames } from '#shared/layout'
-import { collections, defaults, validHome, type Homepage } from '#shared/home'
+import { stopKeys, validWorld } from '#shared/journey'
+import { visible, groupKeys, groupNames } from '#shared/layout'
+import { collections, defaults, upgradeHome, validHome, type Homepage } from '#shared/home'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Site editor · DK Studio' })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
-const saved = computed(() => history.value?.[0]?.content ?? defaults)
-const copy = (data: Homepage): Required<Homepage> =>
-  JSON.parse(JSON.stringify({ layout:initialLayout(data), seo: { title: '', description: '', image: '' }, ...data }))
+const saved = computed(() => history.value?.[0]?.content ?? {})
+// Older revisions are brought up to the current structure before editing.
+const copy = (data: unknown): Required<Homepage> =>
+  ({ seo: { title: '', description: '', image: '' }, ...JSON.parse(JSON.stringify(upgradeHome(data))) })
 const draft = ref(copy(saved.value))
 const busy = ref(false)
 const preview = ref(false)
@@ -97,7 +123,8 @@ async function togglePreview() {
 }
 const status = ref('')
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(copy(saved.value)))
-const labels = { impact: 'Engineering impact', stories: 'Applied AI', expertise: 'Expertise', passages: 'Search samples', builds: 'Build examples' }
+const labels = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents the assistant reads', builds: 'Sample build records' }
+const fieldLabels: Record<string, string> = { to: 'Destination', link: 'Link text', name: 'Skill area', stack: 'Technologies', state: 'Build state' }
 const longFields = ['detail','description','answer','text']
 const rows = (key: keyof typeof labels): Record<string, string>[] => draft.value[key]
 
@@ -109,7 +136,8 @@ function moveRow(key: keyof typeof labels, index: number, amount: number) {
   list.splice(index + amount, 0, ...list.splice(index, 1))
 }
 function restoreDraft(data: Record<string,unknown>) {
-  if (validHome(data, true)) draft.value = copy(data)
+  const upgraded = copy(data)
+  if (validHome(upgraded, true)) draft.value = upgraded
   else status.value = 'This draft needs a valid homepage structure. Check the saved fields.'
 }
 function load(content: Homepage) {
@@ -124,16 +152,16 @@ onMounted(() => window.addEventListener('beforeunload', warn))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
 
 async function publish() {
+  if (!validWorld(draft.value.world)) {
+    status.value = 'Check the numbers: search must get faster (whole milliseconds) and coverage must go up (0 to 100).'
+    return
+  }
   if (!validHome(draft.value)) {
-    status.value = 'Check the section fields, site text, links and sharing image before publishing.'
+    status.value = 'Fill in every heading, text and link, and check the share image path before publishing.'
     return
   }
   busy.value = true
   try {
-    const legacy:Record<string,string> = {impact:'Impact',ai:'Applied AI',background:'Background'}
-    const placement = draft.value.layout.blocks.homepage
-    draft.value.sections = placement.order.filter(k=>legacy[k]).map(k=>legacy[k]!)
-    draft.value.hidden = placement.hidden.filter(k=>legacy[k]).map(k=>legacy[k]!)
     await $fetch('/api/admin/home', { method: 'PUT', body: { revision: revision.value, content: draft.value } })
     await refresh()
     clearNuxtData('published-home')
@@ -153,9 +181,11 @@ h2, summary { font-weight: 600; font-size: 1.1rem; }
 summary { cursor: pointer; }
 fieldset { margin: 18px 0; border-top: 1px solid #ddd; }
 legend { font-size: .95rem; padding-top: 18px; color: #275d54; }
-label { display: block; font-size: .9rem; font-weight: 600; text-transform: capitalize; }
+label { display: block; font-size: .9rem; font-weight: 600; }
+label::first-letter { text-transform: uppercase; }
 input, textarea { display: block; margin-top: 5px; text-transform: none; }
-input[type=checkbox] { display: inline; accent-color: #275d54; }
+input[type=checkbox] { display: inline; accent-color: #275d54; width: 20px; height: 20px; flex: none; margin: 0; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 44px; text-transform: none; }
 .tech { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 10px; }
 .order, .revision, .publish { display: flex; align-items: center; gap: 10px; padding-block: 10px; flex-wrap: wrap; }
 .order label, .publish span, .revision span { margin: 0 auto 0 0; }

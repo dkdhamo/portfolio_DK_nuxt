@@ -1,0 +1,51 @@
+<template>
+  <JourneyStop name="ai" hint="Click a tool to send it a question.">
+    <h2 id="ai-title">{{ stop.title }}</h2>
+    <p>{{ stop.detail }}</p>
+    <div class="questions" role="group" aria-label="Questions to ask">
+      <button v-for="item in questions" :key="item" type="button" :aria-pressed="item === question" @click="send(item)">{{ item }}</button>
+    </div>
+    <div class="answer">
+      <ol aria-hidden="true"><li v-for="(name, i) in route" :key="i" :class="{ lit: lookup.asked && lookup.step >= i }">{{ name }}</li></ol>
+      <p role="status"><template v-if="lookup.done"><strong>{{ reply.text }}</strong><small>{{ reply.source }}</small></template>
+        <template v-else-if="lookup.running">Looking it up…</template><template v-else>Pick a question. The assistant chooses the tool.</template></p>
+      <label v-if="lookup.asked && lookup.tool === 'builds'">Sample build record
+        <select v-model="build"><option v-for="(item, i) in home.builds" :key="i" :value="i">{{ item.state }}</option></select>
+      </label>
+    </div>
+    <p class="more"><NuxtLink v-for="story in home.stories" :key="story.to + story.link" prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink></p>
+    <p v-if="stop.note" class="note">{{ stop.note }}</p>
+  </JourneyStop>
+</template>
+
+<script setup lang="ts">
+import type { StopText } from '#shared/journey'
+import type { Homepage } from '#shared/home'
+import { chooseTool } from '#shared/sims'
+import { retrieve } from '#shared/retrieval'
+
+const props = defineProps<{ stop: StopText; home: Homepage; sent: string }>()
+const journey = useJourney()
+const lookup = journey.lookup
+const buildQuestion = 'Did build 42 pass?'
+const question = ref('')
+const build = ref(0)
+const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), buildQuestion, props.home.passages[0]!.question, props.home.passages[2]!.question])].slice(0, 4))
+const route = computed(() => ['Assistant', 'MCP server', lookup.tool === 'builds' ? 'Azure DevOps' : 'Documents', 'MCP server', 'Assistant'])
+const reply = computed(() => {
+  if (lookup.tool === 'builds') return { text: props.home.builds[build.value]?.answer ?? '', source: 'Source: sample build record' }
+  const { best } = retrieve(question.value, props.home.passages)
+  return best ? { text: best.text, source: `Source: “${best.title}” in the sample guide` }
+    : { text: 'No document matches, so the assistant does not guess.', source: 'Try a question about rollbacks, builds or tests.' }
+})
+function send(text: string) {
+  question.value = text
+  journey.ask(chooseTool(text))
+}
+/** The 3D tools use the same questions as the buttons. */
+function useTool(index: number) { send(index ? props.home.passages[0]!.question : buildQuestion) }
+defineExpose({ useTool })
+// The question typed at the start is answered when the visitor arrives here.
+watch(journey.current, name => { if (name === 'ai' && props.sent && question.value !== props.sent && !lookup.asked) send(props.sent) })
+watch(() => props.sent, () => { lookup.asked = 0; lookup.position = 0; question.value = '' })
+</script>

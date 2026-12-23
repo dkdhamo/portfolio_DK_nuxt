@@ -173,7 +173,7 @@ ul { list-style: none; padding: 0; }
 .copy { padding: 0; display: flex; flex-direction: column; flex: 1; }
 small { font-weight: 600; font-size: .88rem; }
 h2 { font-size: 1.32rem; letter-spacing: -.03em; font-weight: 600; margin: 10px 0; }
-p { font: 1rem/1.6 'Open Sans', sans-serif; color: #d4d3d0; }
+p { font: 1rem/1.6 'DK Archivo', sans-serif; color: #d4d3d0; }
 .read { margin-top: auto; padding-top: 8px; font-weight: 600; }
 @media(max-width: 760px) { .work .pf-card { flex-direction: column; align-items: stretch; gap: 14px; }
   .study-cover { width: 100%; height: 150px; } nav a { padding-inline: 14px; } }

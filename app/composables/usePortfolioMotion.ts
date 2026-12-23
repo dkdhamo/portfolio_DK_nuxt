@@ -1,7 +1,6 @@
 // Animate once on entry. Content is always visible before hydration and on fallback browsers.
 const targets = [
-  '.outcomes details', '.stories article', '.build-demo', '#retrieval legend',
-  '.background li', '.connect', '.study .columns section',
+  '.study .columns section',
   '.study aside', '.cs-next', '.highlight', '.skill-group-title', '.skill-tags',
   '.resume-box li', '.contactform .row > div', '.site-footer__inner',
 ].join(',')

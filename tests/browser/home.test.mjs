@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { checkWidth, visit } from './helpers.mjs'
+
+const no3D = { disableGL: true }
+const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
+
+test('name, role, work and contact are readable without scripts', async t => {
+  const page = await visit(t, '/', 320, { javaScriptEnabled: false })
+  assert.equal(await page.locator('h1').count(), 1)
+  assert.match(await page.locator('link[rel=canonical]').getAttribute('href'), /^https:\/\//)
+  for (const block of await page.locator('script[type="application/ld+json"]').allTextContents()) JSON.parse(block)
+  for (const id of ['search', 'workers', 'tests', 'ai', 'projects', 'background', 'connect']) assert.ok(await page.locator('#' + id + ' h2').first().isVisible(), id)
+  assert.equal(await page.locator('.picks a:visible').count(), 5)
+  assert.ok(await page.locator('.actions a, .moves a[href="/contact"]').first().isVisible())
+  // Controls that need scripts are not offered.
+  assert.equal(await page.locator('.stop button:visible:not(.picks button)').count(), 0)
+  await checkWidth(page)
+})
+
+test('a typed question travels to the assistant and gets a sourced answer', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  const sent = []
+  page.on('request', request => sent.push(request.url() + (request.postData() ?? '')))
+  await page.locator('#request').fill('Where can I check a build canary?')
+  await page.locator('#request').press('Enter')
+  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await show(page, 'ai')
+  const answer = page.locator('.answer')
+  await answer.getByText('Source:').waitFor()
+  assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), 'Where can I check a build canary?')
+  assert.ok(!sent.some(text => text.includes('canary')), 'the question stays in the browser')
+  await page.getByRole('button', { name: 'How do I undo a release?' }).press('Enter')
+  await answer.getByText('redeploy the last stable version').waitFor()
+  await checkWidth(page)
+})
+
+test('build answers separate a finished run from a passed one', async t => {
+  const page = await visit(t, '/', 820, { ...no3D, reducedMotion: 'reduce' })
+  await show(page, 'ai')
+  await page.getByRole('button', { name: 'Did build 42 pass?' }).click()
+  const record = page.getByLabel('Sample build record')
+  await record.selectOption({ index: 1 })
+  assert.match(await page.locator('.answer [role=status]').innerText(), /failed/)
+  await record.selectOption({ index: 2 })
+  assert.match(await page.locator('.answer [role=status]').innerText(), /deployment/)
+})
+
+test('the race, the workers and the test wall respond without WebGL', async t => {
+  const page = await visit(t, '/', 360, no3D)
+  await show(page, 'search')
+  await page.getByRole('button', { name: 'Race at real speed' }).click()
+  await page.getByText('The new search finished in 200 ms').waitFor({ state: 'attached' })
+  await show(page, 'workers')
+  const workers = page.locator('.crew button')
+  for (let i = 0; i < 3; i++) await workers.nth(i).click()
+  assert.match(await page.locator('#workers [role=status]').innerText(), /Everything is stopped/)
+  await workers.first().click()
+  assert.equal(await workers.first().getAttribute('aria-pressed'), 'false')
+  await show(page, 'tests')
+  const result = page.locator('#tests [role=status]')
+  await page.getByRole('button', { name: 'Send 20 bugs' }).click()
+  await result.getByText('Caught 8 of 20 at 40%').waitFor()
+  await page.getByRole('button', { name: '85%' }).click()
+  await page.getByRole('button', { name: 'Send 20 bugs' }).click()
+  await result.getByText(/Caught 1\d of 20 at 85%/).waitFor()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await checkWidth(page)
+})
+
+test('projects open one at a time and lead to their case study', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, hasTouch: true })
+  await show(page, 'projects')
+  const picks = page.locator('.picks button')
+  assert.equal(await picks.count(), 5)
+  await picks.nth(2).tap()
+  assert.equal(await picks.nth(2).getAttribute('aria-expanded'), 'true')
+  assert.equal(await page.locator('.picks a:visible').count(), 1)
+  await page.locator('.picks a:visible').tap()
+  await page.waitForURL('**/portfolio/java-ee-to-spring-boot-migration')
+})
+
+test('the 3D world starts on demand, takes clicks and turns off for good', async t => {
+  const page = await visit(t, '/', 1000, { reducedMotion: 'reduce' })
+  // The test browser draws on the processor, which starts with still pictures.
+  await page.mouse.move(700, 300)
+  await page.waitForTimeout(1500)
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await page.getByRole('button', { name: '3D off' }).click()
+  await page.locator('.journey.live').waitFor({ timeout: 20000 })
+  await show(page, 'workers')
+  const label = page.locator('.tags span', { hasText: /^Worker 3$/ })
+  await page.waitForFunction(() => [...document.querySelectorAll('.tags span')].some(tag => tag.textContent === 'Worker 3' && tag.style.opacity === '1'))
+  const box = await label.boundingBox()
+  await page.mouse.click(box.x + box.width / 2, box.y + 45)
+  await page.locator('.crew li').nth(2).getByText('Stopped').waitFor()
+  await page.getByRole('button', { name: '3D on' }).click()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await page.reload()
+  await page.mouse.move(600, 200)
+  await page.getByRole('button', { name: '3D off' }).waitFor()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+})
+
+test('the trace bar links to every stop and reduced motion jumps without animation', async t => {
+  const page = await visit(t, '/', 1280, { ...no3D, reducedMotion: 'reduce' })
+  const links = page.locator('.trace a')
+  assert.equal(await links.count(), 8)
+  await links.nth(5).click()
+  await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#projects')
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
+  await page.waitForFunction(() => !document.getAnimations().some(item => item.playState === 'running'))
+  await checkWidth(page)
+})

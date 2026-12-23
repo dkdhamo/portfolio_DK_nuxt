@@ -1,14 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initialLayout, groupKeys, visible, validLayout} from '../shared/layout'
-import {defaults,validHome} from '../shared/home'
+import {normalizeLayout, initialLayout, groupKeys, visible, validLayout} from '../shared/layout'
+import {upgradeHome,validHome} from '../shared/home'
 
-test('legacy homepage order, visibility and publication remain compatible',()=>{
-  const home={...defaults,sections:['Background','Impact','Applied AI'],hidden:['Impact']}
-  const layout=initialLayout(home)
-  assert.ok(validHome(home))
-  assert.deepEqual(visible(layout,'homepage'),['intro','background','ai','connect'])
-  assert.ok(validHome({...home,layout}))
+test('legacy homepage order and visibility carry over',()=>{
+  const old={sections:['Background','Impact','Applied AI'],hidden:['Impact']}
+  assert.deepEqual(visible(initialLayout(old),'homepage'),['intro','projects','background','ai','connect'])
+  assert.ok(validHome(upgradeHome(old)))
+})
+test('a saved layout keeps its choices when slots are added or removed',()=>{
+  const saved={blocks:{homepage:{order:['intro','background','impact','ai','connect'],hidden:['ai']},hero:{order:['introduction','portrait'],hidden:[]}},copy:{projects:'My work',tour:'gone'}}
+  const layout=normalizeLayout(saved)
+  assert.ok(validLayout(layout))
+  assert.equal(layout.copy.projects,'My work')
+  assert.ok(!visible(layout,'homepage').includes('ai'))
+  assert.equal(layout.blocks.hero.order[0],'introduction')
+  assert.ok(layout.blocks.homepage.order.includes('tests'))
+  assert.ok(validLayout(normalizeLayout(null)))
 })
 test('every placement group accepts new order and rejects duplicate or unknown slots',()=>{
   for (const key of groupKeys) {

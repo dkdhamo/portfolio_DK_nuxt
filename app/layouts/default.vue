@@ -17,11 +17,19 @@ import type { Homepage } from '#shared/home'
 import { siteLayoutKey } from '~/composables/useSiteLayout'
 usePortfolioMotion()
 const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
-provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout(published.value ?? undefined)))
+provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()))
 </script>
 
 <style>
+@font-face {
+  font-family: 'DK Archivo';
+  src: url('/fonts/archivo/archivo-latin.woff2') format('woff2');
+  font-weight: 400 750;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
 .public-site {
+  font-family: 'DK Archivo', 'Arial', sans-serif;
   --brand: #ff914e;
   --paper: #fbf9f5;
   --rule: #394442;
@@ -69,8 +77,8 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout(p
   @keyframes outcome-stroke { from { border-left-color: transparent; } }
   .public-site .work nav a.chosen { animation: select-category .29s var(--motion); }
   @keyframes select-category { from { box-shadow: inset 0 -4px #ffdea1; } }
-  .public-site .stories a span, .public-site .background a span { display:inline-block; transition: translate .26s var(--motion); }
-  .public-site :is(.stories, .background) a:is(:hover,:focus-visible) span { translate: 5px; }
+  .public-site .picks a span { display:inline-block; transition: translate .26s var(--motion); }
+  .public-site .picks a:is(:hover,:focus-visible) span { translate: 5px; }
   @supports (animation-timeline: view()) {
     .public-site .background ol li:not(:last-child)::before {
       background: linear-gradient(var(--brand),var(--brand)) no-repeat;
@@ -169,14 +177,14 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout(p
     transition: scale .18s var(--motion), background-color .2s, border-color .2s, color .2s, translate .22s var(--motion);
   }
   .public-site :is(.steps label,.work nav a):active { scale: .94; }
-  .public-site :is(.connect a,.cs-back,.stories a,.background a) {
+  .public-site :is(.connect a,.cs-back,.picks a) {
     background-image: linear-gradient(var(--brand),var(--brand));
     background-size: 0 2px;
     background-repeat: no-repeat;
     background-position: left bottom;
     transition: background-size .32s var(--motion), color .22s;
   }
-  .public-site :is(.connect a,.cs-back,.stories a,.background a):is(:hover,:focus-visible) { background-size:100% 2px; }
+  .public-site :is(.connect a,.cs-back,.picks a):is(:hover,:focus-visible) { background-size:100% 2px; }
   .public-site details[open] > :is(p,ol,code,div),
   .public-site :is(.readout .event,.answer-change,.example,.evidence,.rank li) {
     animation: dk-update .36s var(--motion) both;

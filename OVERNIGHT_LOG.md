@@ -3,7 +3,47 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-Work in progress. No version has been tagged yet.
+**Status:** in progress. Two versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+
+### See it
+1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
+2. Admin: open http://localhost:3000/admin on the same computer. Local sign-in is automatic in development. The live site still uses GitHub sign-in.
+3. Move the mouse or scroll on the homepage to start the 3D. The "3D on/off" switch is in the bottom bar (top right on phones).
+
+### What changed
+| Tag | Change |
+|---|---|
+| `overnight-v1` | Broken admin saves repaired, security audit findings closed, dependencies updated |
+| `overnight-v2` | New homepage: the visitor sends a request through eight 3D stops built from your real results |
+
+### Performance, before and now (local production build)
+| Page | Before | Now |
+|---|---|---|
+| Home, phone | 99 | 97 (LCP 2.3 s, blocking 160 ms) |
+| Home, desktop | 100 | 100 |
+| Home, 3D frame rate | not measured | 61 fps still, 59 fps scrolling, on Intel Iris Xe graphics |
+| Projects, phone | 89 | not improved yet |
+
+Accessibility, best practices and SEO are still 100. The homepage transfers 429 KB instead of 210 KB because it now has a real 3D engine. The engine loads after the text.
+
+### I need your decision
+1. **Codingmart start date.** The live site says August 2023. Your resume and the seed file say May 2024. August 2023 also overlaps your degree. The fix is ready but commented out in `migrations/content-fixes.sql`.
+2. **Java migration project.** The text describes client work, the label says "Learning exercise", and your full-stack resume does not mention it. Which is right?
+3. **Knowledge assistant (RAG).** Your data calls it a "Personal project", the site code calls it "Academic project". I kept "Academic project".
+4. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run the first part of `migrations/content-fixes.sql`.
+5. **Technical assessment.** You mentioned one, but I found no such file in the repository.
+
+### Known issues and unverified
+- GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
+- Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
+- The repository has no lint script. I ran a type check instead.
+- Lighthouse sometimes fails to record a trace on this laptop, on pages with and without 3D. Those runs were repeated.
+
+### Merge or go back
+- Merge: `git checkout master && git merge portfolio-overnight`
+- Look at one version: `git checkout overnight-v2`
+- Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
+- Before going live, open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
 
 ---
 
@@ -40,8 +80,8 @@ Client JS (all routes): 392 KB, 157 KB gzip. CSS: 151 KB, 40 KB gzip.
 Unit tests 28/28. Browser tests 17/18 (the homepage tour test already failed).
 
 ### P0: broken or wrong today
-- [ ] **Admin > Resume cannot save.** The page sends the record's `id`; the server rejects unknown fields (400) and the page shows nothing.
-- [ ] **Focus text cannot be edited unless shortened.** Live text is over the 180-character limit.
+- [x] **Admin > Resume cannot save.** The page sends the record's `id`; the server rejects unknown fields (400) and the page shows nothing.
+- [x] **Focus text cannot be edited unless shortened.** Live text is over the 180-character limit.
 - [ ] Skills, experience, highlight and delete actions fail silently in the admin.
 - [ ] **AR-VR case study shows a fashion-store screenshot** (Screenshot 668). This is live database content.
 - [ ] **Job dates conflict.** Live site: Codingmart from Aug 2023. Resume and seed file: May 2024.
@@ -73,12 +113,12 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 
 ### Security
 - Good already: server-side `requireAdmin` on every admin route, same-origin write check, image re-encoding, contact validation and rate limit. No secrets found in git history.
-- [ ] No Content-Security-Policy, nosniff, frame, referrer or permissions headers on public pages.
-- [ ] npm audit (production): 8 critical, 18 high, 15 moderate, 2 low. Includes nuxt, vue, devalue, seroval, sharp.
-- [ ] `/api/track`: no rate limit or body limit, and it writes to the database. Salt has a hardcoded fallback.
-- [ ] `/auth/github`: no rate limit. Logout is a GET, so another site can sign the owner out.
-- [ ] Upload limit trusts the Content-Length header only.
-- [ ] Several dependencies are set to "latest", so builds are only stable because of the lockfile.
+- [x] No Content-Security-Policy, nosniff, frame, referrer or permissions headers on public pages.
+- [x] npm audit (production): 8 critical, 18 high, 15 moderate, 2 low. Includes nuxt, vue, devalue, seroval, sharp.
+- [x] `/api/track`: no rate limit or body limit, and it writes to the database. Salt has a hardcoded fallback.
+- [x] `/auth/github`: no rate limit. Logout is a GET, so another site can sign the owner out.
+- [x] Upload limit trusts the Content-Length header only.
+- [x] Several dependencies are set to "latest", so builds are only stable because of the lockfile.
 
 ### Accessibility, SEO, mobile
 - Lighthouse 100 for both. Page titles and descriptions for About, Work and Contact are hardcoded.
@@ -88,7 +128,7 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - [ ] Theme colours
 - [ ] SEO for About, Work, Contact
 - [ ] Project category, context label, 3D model
-- [ ] 3D settings (on/off, numbers used in demos)
+- [x] 3D settings (on/off, numbers used in demos)
 - [ ] Hiding a single skill, experience entry or highlight without deleting it
 - [ ] Deleting or renaming images; choosing an image from the library in a form
 - [ ] Reordering without typing sort numbers
@@ -120,3 +160,30 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Verified** Unit 31/31, browser 18/18, build passes, no console errors with the policy on, resume and focus saved through the real admin page.
 
 **Not covered** The repo has no lint script, so there was none to run. GitHub sign-in itself needs your OAuth keys and was not tested.
+
+### overnight-v2: the homepage is a request's journey
+**Why** The old homepage followed the usual template order, hid its best numbers in a paragraph, and had 3D that looked good but did not explain anything.
+
+**Changed**
+- Eight stops in one 3D world, joined by a line that the visitor's orange request travels along. Type a question at the start and the assistant answers it when you arrive at the AI stop.
+
+| Stop | What the 3D shows | What the visitor can do |
+|---|---|---|
+| Start | Your DK mark | Turn it, send a request |
+| Search | A lane that reads everything next to one with an index and a cache | Race 850 ms against 200 ms at real speed or 5 times slower |
+| Workers | Three workers and a queue | Stop and resume each one, watch the queue grow and recover |
+| Tests | A wall with 40% or 85% of its squares filled | Send the same 20 bugs at both levels |
+| AI tools | Assistant, MCP server, Azure DevOps, documents | Ask a question and see which tool it uses |
+| Projects | One distinct model per project | Choose and open a case study |
+| Background | Steps for degree, Codingmart, TransPerfect | Read, open the resume |
+| Contact | An open envelope and a receipt of the visit | Write to you |
+
+- Every 3D action also has a normal button. Without 3D the page shows still pictures of the same scenes (`scripts/posters.mjs` makes them again after a scene changes).
+- Lighter paths: still pictures for data saver, very weak computers and computers without a graphics card. Instant results for reduced motion. Resolution drops automatically if frames are slow. Motion starts with the first input and rests after 20 seconds.
+- One typeface (Archivo, 52 KB, on this site's own server) replaces Poppins and Open Sans.
+- Site editor: text and numbers of every stop, 3D on/off, idle motion. Fields that no longer had an effect were removed.
+- Removed the retrieval instrument, impact icons, portrait dial and tour dialog.
+
+**Verified** Unit 39/39. Browser 16/16, including no scripts, no WebGL, keyboard, touch and a real click on a 3D worker. Type check clean. No console errors, no sideways scrolling from 320 to 1440 px. Edited, rejected and published through the real editor on local data.
+
+**Decisions** The simulations use your published figures, and the page says they are simulations. "Under 200 ms" is shown as 200 ms. Jobs now come before skills in Background, unless you had arranged that section yourself.
