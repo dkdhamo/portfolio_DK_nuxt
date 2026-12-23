@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { walkthroughs, walkthrough } from '../shared/architecture'
-import { camera } from '../app/utils/scene'
+import { modelNames, projectMeta } from '../shared/projectMeta'
+import { modelTones, skies } from '../app/utils/skies'
 
 test('only published walkthrough definitions are resolved', () => {
   for (const flow of Object.values(walkthroughs)) {
@@ -12,16 +13,12 @@ test('only published walkthrough definitions are resolved', () => {
   assert.equal(walkthrough('no-such-study'), undefined)
 })
 
-test('orthographic camera preserves 3D distances and keeps all modules selectable', () => {
-  for (const yaw of [-.63,0,.63]) for (const pitch of [.26,.48,.61]) {
-    const project = camera(yaw,pitch)
-    const [x, y, z] = project(204,0,0)
-    assert.ok(Math.abs(Math.hypot(x-350,y-198,z)-204) < .001)
-    const [left, top] = project(-204,40,0)
-    assert.ok(left > 70 && top > 60)
-    assert.ok(x < 630 && y < 280)
-    assert.ok(x-left > 310)
-  }
+test('each project resolves to a model with its own colours, and saved choices win', () => {
+  for (const model of Object.keys(modelNames) as (keyof typeof modelNames)[]) assert.ok(skies[modelTones[model]])
+  assert.equal(new Set(Object.values(modelTones)).size, Object.keys(modelNames).length)
+  assert.equal(projectMeta('azure-devops-mcp-server', 'Tool').model, 'toolhub')
+  assert.deepEqual(projectMeta('new-project', 'Mobile'), { category: 'Mobile', context: 'Mobile', model: 'stack' })
+  assert.deepEqual(projectMeta('new-project', 'Mobile', { category: 'Web', context: '', model: 'headset' }), { category: 'Web', context: 'Mobile', model: 'headset' })
 })
 
 test('every trace reaches all three modules and has a readable trade-off', () => {

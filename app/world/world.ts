@@ -3,18 +3,12 @@ import {
   PerspectiveCamera, Raycaster, Scene, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { ball, disposeKit, group, ink, pill, tones } from './kit'
+import { drawsOnProcessor } from './support'
 import { stations, type Act, type Content, type Station } from './stations'
 
 const gap = 26
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n))
 const smooth = (t: number) => t * t * (3 - 2 * t)
-
-/** Without a graphics card the scene would stutter, so visitors get still pictures. */
-function drawsOnProcessor(renderer: WebGLRenderer) {
-  const gl = renderer.getContext()
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  return !!info && /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))
-}
 
 export type WorldOptions = {
   canvas: HTMLCanvasElement

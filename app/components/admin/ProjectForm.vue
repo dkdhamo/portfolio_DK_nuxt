@@ -115,7 +115,7 @@
       </div>
     </div>
     <div class="col-12">
-      <AdminPresentationEditor v-if="modelValue.presentation" :value="modelValue.presentation" />
+      <AdminPresentationEditor v-if="modelValue.presentation" :value="modelValue.presentation" :slug="String(modelValue.slug ?? '')" :project-type="String(modelValue.projectType ?? '')" />
     </div>
   </div>
 </template>

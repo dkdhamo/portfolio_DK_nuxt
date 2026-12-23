@@ -47,7 +47,7 @@ const names:Record<string,string> = {
   bio:'Biography', timeline:'Work and education', filters:'Category filters',
   path:'Architecture stages', technology:'Technology stack', artwork:'Image or model', next:'Next project',
   diagram:'3D walkthrough', story:'Engineering story', example:'Interactive example', channels:'Contact details',
-  form:'Message form', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', projects:'Projects',
+  form:'Message form', portfolio:'Projects', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', projects:'Projects',
 }
 const fieldNames:Record<string,string> = {
   name:'Name field',email:'Email field',subject:'Optional subject field',message:'Message field',

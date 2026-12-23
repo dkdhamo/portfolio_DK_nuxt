@@ -7,7 +7,7 @@
         </a>
       </li>
     </ol>
-    <button v-if="available" type="button" :aria-pressed="on" @click="$emit('toggle')">3D {{ on ? 'on' : 'off' }}</button>
+    <button v-if="available" type="button" data-3d-switch :aria-pressed="on" @click="$emit('toggle')">3D {{ on ? 'on' : 'off' }}</button>
   </nav>
 </template>
 

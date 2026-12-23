@@ -13,7 +13,7 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-export async function visit(t, path, width, { disableGL, ...options } = {}) {
+export async function visit(t, path, width, { disableGL, world, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 860 }, ...options })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -30,6 +30,7 @@ export async function visit(t, path, width, { disableGL, ...options } = {}) {
     if (/^\/(?:_vercel\/|api\/track)/.test(url.pathname)) return route.fulfill({ status: 204 })
     return route.continue()
   })
+  if (world) await page.addInitScript(value => localStorage.setItem('dk-3d', value), world)
   if (disableGL) {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext

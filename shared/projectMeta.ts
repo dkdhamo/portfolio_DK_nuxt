@@ -14,7 +14,7 @@ const known: Record<string, ProjectMeta> = {
 }
 
 /** Values saved in the admin win. The rest keeps older projects working. */
-export function projectMeta(slug: string, projectType: string, saved?: Partial<ProjectMeta> | null): ProjectMeta {
+export function projectMeta(slug: string, projectType: string, saved?: { category?: string; context?: string; model?: ProjectModel | '' } | null): ProjectMeta {
   const base = Object.hasOwn(known, slug) ? known[slug]!
     : { category: projectType || 'Other', context: projectType || 'Project', model: 'stack' as const }
   return {

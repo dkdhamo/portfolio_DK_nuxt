@@ -66,7 +66,7 @@ const tagline = computed(() => intro.value.tagline)
 const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])
 const projects = computed(() => (projectsFetch.data.value ?? []).map(project => ({
-  slug: project.slug, title: project.title, summary: project.summary, meta: projectMeta(project.slug, project.projectType),
+  slug: project.slug, title: project.title, summary: project.summary, meta: projectMeta(project.slug, project.projectType, project.presentation),
 })))
 const image = useImage()
 const photo = computed(() => {
@@ -113,46 +113,15 @@ function act({ name, value = 0 }: Act) {
 }
 
 // ── When to load 3D ──
-const wanted = ref(false)
-const force = ref(false)
-const failed = ref(false)
-function fail() {
-  wanted.value = false
-  // The visitor asked for 3D and it still does not work, so the switch goes away.
-  if (force.value) failed.value = true
-}
-const preference = 'dk-3d'
-function toggle() {
-  cancelWait()
-  force.value = wanted.value = !wanted.value
-  try { localStorage.setItem(preference, wanted.value ? 'on' : 'off') } catch { /* storage may be blocked */ }
-}
+const { wanted, force, failed, toggle, fail } = use3D(() => home.value.world.enabled, { quiet: true })
 const times = reactive<Record<string, number>>({})
 let timer: ReturnType<typeof setInterval> | undefined
-let cancelWait = () => {}
 onMounted(() => {
   timer = setInterval(() => {
     if (!document.hidden) times[journey.current.value] = (times[journey.current.value] ?? 0) + 500
   }, 500)
-  let saved: string | null = null
-  try { saved = localStorage.getItem(preference) } catch { /* storage may be blocked */ }
-  const hints = navigator as Navigator & { connection?: { saveData?: boolean } }
-  if (!home.value.world.enabled || saved === 'off') return
-  force.value = saved === 'on'
-  if (saved !== 'on' && (hints.connection?.saveData || (navigator.hardwareConcurrency || 4) <= 2)) return
-  // The page is complete without 3D, so the engine waits for the first sign of interest or a quiet moment.
-  const signals = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'] as const
-  const begin = (event?: Event) => {
-    // The 3D switch decides for itself.
-    if (event?.target instanceof Element && event.target.closest('.trace button')) return
-    cancelWait()
-    wanted.value = true
-  }
-  const wait = setTimeout(() => begin(), 3500)
-  for (const signal of signals) addEventListener(signal, begin, { passive: true })
-  cancelWait = () => { clearTimeout(wait); for (const signal of signals) removeEventListener(signal, begin) }
 })
-onBeforeUnmount(() => { clearInterval(timer); cancelWait() })
+onBeforeUnmount(() => { clearInterval(timer) })
 
 const ogImage = computed(() => absoluteUrl(info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'))
 const seoTitle = computed(() => home.value.seo?.title.trim() || `${fullName.value} (DK) — ${role.value}`)

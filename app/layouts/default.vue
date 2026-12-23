@@ -36,9 +36,10 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()
   --measure: 1104px;
   --gutter: clamp(20px, 4.5vw, 80px);
   min-height: 100svh;
-  background: #101515;
+  background: #0d1a17;
   color: var(--paper);
 }
+.public-site .masthead.site-width { width: auto; max-width: calc(1440px - 2 * var(--gutter)); margin-inline: max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)); }
 .public-site .site-width {
   width: min(var(--measure), 100% - 2 * var(--gutter));
   margin-inline: auto;
@@ -142,11 +143,11 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a, .cs-next__link) {
+  .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a) {
     transition: translate .2s ease, scale .18s ease, background-color .23s, box-shadow .23s, border-color .2s;
   }
   @media (hover: hover) {
-    .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a, .cs-next__link):hover {
+    .public-site :is(.actions a, .btn, .resume-link, .tools button, .query button, .social a):hover {
       translate: 0 -2px; box-shadow: 0 6px 16px #0003;
     }
   }

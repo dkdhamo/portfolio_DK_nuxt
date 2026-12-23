@@ -44,25 +44,13 @@ test('private revision history requires authentication', async t => {
   }), false)
 })
 
-test('five project scenes rotate, explain each step and fit a phone', async t => {
-  const page = await visit(t, '/portfolio', 360, { reducedMotion: 'reduce', hasTouch: true })
+test('five walkthroughs explain each part and fit a phone without 3D', async t => {
+  const page = await visit(t, '/portfolio', 360, { reducedMotion: 'reduce', hasTouch: true, disableGL: true })
   const links = await page.locator('.pf-card').evaluateAll(nodes => nodes.map(link => link.href))
-  assert.ok(links.length >= 5)
-  let tested = 0
+  assert.equal(links.length, 5)
   for (const link of links) {
     await page.goto(link)
     const scene = page.locator('.architecture')
-    if (await scene.count() === 0) continue
-    tested++
-    const canvas = scene.locator('canvas')
-    await canvas.scrollIntoViewIfNeeded()
-    await page.waitForFunction(() => {
-      const c = document.querySelector('.architecture canvas')
-      return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3] > 0
-    })
-    const before = await canvas.screenshot()
-    await scene.getByRole('button', { name: 'Rotate diagram right' }).press('Enter')
-    assert.ok(!before.equals(await canvas.screenshot()))
     const buttons = scene.locator('.stages button')
     assert.equal(await buttons.count(), 3)
     for (let stage = 0; stage < 3; stage++) {
@@ -70,16 +58,52 @@ test('five project scenes rotate, explain each step and fit a phone', async t =>
       assert.equal(await buttons.nth(stage).getAttribute('aria-pressed'), 'true')
       assert.ok((await scene.locator('p.selected').innerText()).length > 40)
     }
-    await scene.getByRole('button', { name: 'Reset diagram' }).click()
-    assert.equal(await buttons.first().getAttribute('aria-pressed'), 'true')
+    assert.equal(await scene.locator('.stills img').count(), 3)
+    assert.equal(await scene.locator('canvas.ready').count(), 0)
     await checkWidth(page)
   }
-  assert.equal(tested, 5)
+})
+
+test('3D parts can be clicked and dragging a project model does not open it', async t => {
+  const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1000, { reducedMotion: 'reduce', world: 'on' })
+  await page.mouse.move(500, 300)
+  await page.locator('.architecture .model').scrollIntoViewIfNeeded()
+  await page.locator('canvas.ready').waitFor({ timeout: 20000 })
+  const label = page.locator('.architecture .tags span', { hasText: 'DevOps API' })
+  await page.waitForTimeout(500)
+  const box = await label.boundingBox()
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height + 45)
+  await page.locator('.stages [aria-pressed=true]', { hasText: 'DevOps API' }).waitFor()
+  await page.goto(new URL('/portfolio', page.url()).href)
+  await page.mouse.move(500, 300)
+  const model = page.locator('.pf-card .model-view.ready').first()
+  await model.waitFor({ timeout: 20000 })
+  const area = await model.boundingBox()
+  await page.mouse.move(area.x + 150, area.y + 120)
+  await page.mouse.down()
+  await page.mouse.move(area.x + 260, area.y + 125, { steps: 5 })
+  await page.mouse.up()
+  await page.waitForTimeout(400)
+  assert.equal(new URL(page.url()).pathname, '/portfolio')
+  await model.click()
+  await page.waitForURL('**/portfolio/*')
+})
+
+test('the retrieval example shows its evidence and declines unrelated questions', async t => {
+  const page = await visit(t, '/portfolio/rag-knowledge-assistant', 390, { disableGL: true })
+  const lab = page.locator('.lab')
+  await lab.getByLabel('Ask the sample guide').fill('undo release')
+  await page.keyboard.press('Enter')
+  assert.match(await lab.locator('.best').innerText(), /Rollback[\s\S]*undo, release/)
+  await lab.getByRole('button', { name: 'What is the weather?' }).click()
+  assert.match(await lab.locator('[role=status]').innerText(), /No passage matches/)
+  assert.equal(await lab.locator('.best').count(), 0)
+  await checkWidth(page)
 })
 
 test('walkthrough content remains available without client scripts', async t => {
   const page = await visit(t, '/portfolio/rag-knowledge-assistant', 320, { javaScriptEnabled: false })
-  assert.equal(await page.locator('.architecture p:visible').count(), 3)
+  assert.equal(await page.locator('.architecture .details p:visible').count(), 3)
   assert.equal(await page.locator('.architecture button:visible').count(), 0)
   await checkWidth(page)
 })
@@ -99,7 +123,7 @@ test('the example request reaches DevOps, returns, and restarts', async t => {
   await next.click()
   await next.click()
   assert.ok(await prev.isDisabled())
-  assert.match(await page.locator('.readout').innerText(), /1\/5/)
+  assert.match(await page.locator('.readout').innerText(), /step 1 of 5/)
 })
 
 test('case study jump links keep the controls and progress in sync', async t => {

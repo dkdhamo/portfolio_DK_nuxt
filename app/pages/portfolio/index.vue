@@ -1,84 +1,63 @@
 <template>
-  <section class="site-width work">
-    <h1>Selected <span>work</span></h1>
-    <div v-if="error" role="alert">
-      <p>Projects are temporarily unavailable.</p>
-      <button type="button" :disabled="status === 'pending'" @click="refresh()">Try again</button>
-    </div>
-    <p v-else-if="!projectList.length">No projects are available yet.</p>
-    <template v-else>
-      <SiteBlocks group="portfolio">
-        <template #intro>
-          <p class="lede">{{ copy.portfolioIntro }}</p>
-        </template>
+  <section class="work">
+    <header>
+      <h1>{{ copy.work }}</h1>
+      <SiteBlocks v-if="projectList.length" group="portfolio">
+        <template #intro><p class="lede">{{ copy.portfolioIntro }}</p></template>
         <template #filters>
           <nav aria-label="Filter projects">
             <NuxtLink prefetch-on="interaction" v-for="category in categories" :key="category"
               :to="{ path: '/portfolio', query: category === 'All' ? {} : { type: category } }"
-              :aria-current="active === category ? 'true' : undefined" :class="{ chosen: active === category }">
-              {{ category }}
-            </NuxtLink>
+              :aria-current="active === category ? 'true' : undefined">{{ category }}</NuxtLink>
           </nav>
         </template>
-        <template #projects>
-          <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
-          <ul :key="active" class="collection">
-            <li v-for="(item, index) in filtered" :key="item.id">
-              <NuxtLink prefetch-on="interaction" class="pf-card" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
-                <SiteBlocks group="card">
-                  <template #artwork>
-                    <div v-if="item.steps || item.thumbnailUrl" class="study-cover" aria-hidden="true">
-                      <ProjectModelCover v-if="item.steps && item.flow" :flow="item.flow" :steps="item.steps" />
-                      <StudyFlow v-else-if="item.steps" :steps="item.steps" />
-                      <AppProjectImage v-else-if="item.thumbnailUrl" :src="item.thumbnailUrl" alt="" :width="720" :height="360" :loading="index < 2 ? 'eager' : 'lazy'" />
-                    </div>
-                  </template>
-                  <template #description>
-                    <div class="copy">
-                      <small>{{ item.context }}</small>
-                      <h2>{{ item.title }}</h2>
-                      <SiteBlocks group="details">
-                        <template #summary>
-                          <p v-if="item.summary">{{ item.summary }}</p>
-                        </template>
-                        <template #path>
-                          <ol v-if="item.flow" class="pathway" aria-label="System stages">
-                            <li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li>
-                          </ol>
-                        </template>
-                        <template #technology>
-                          <div v-if="item.tools" class="stack-list">{{ item.tools }}</div>
-                        </template>
-                      </SiteBlocks>
-
-                      <span class="read">{{ item.flow && blocks('study').includes('diagram') ? 'Explore in 3D' : 'Read case study' }} →</span>
-                    </div>
-                  </template>
-                </SiteBlocks>
-
-              </NuxtLink>
-            </li>
-          </ul>
-        </template>
       </SiteBlocks>
-
-    </template>
+      <div v-if="error" role="alert">
+        <p>Projects are temporarily unavailable.</p>
+        <button type="button" :disabled="status === 'pending'" @click="refresh()">Try again</button>
+      </div>
+      <p v-else-if="!projectList.length">No projects are available yet.</p>
+    </header>
+    <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
+    <ul class="collection">
+      <li v-for="(item, index) in filtered" :key="item.id" :class="{ lead: !index && filtered.length % 2 }">
+        <NuxtLink prefetch-on="interaction" class="pf-card" :style="{ '--sky': item.sky }" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
+          <SiteBlocks group="card">
+            <template #artwork><ModelView class="art" :model="item.model" :eager="index < 2" /></template>
+            <template #description>
+              <div class="copy">
+                <small>{{ item.context }}<template v-if="item.year">, {{ item.year }}</template></small>
+                <h2>{{ item.title }}</h2>
+                <SiteBlocks group="details">
+                  <template #summary><p v-if="item.summary">{{ item.summary }}</p></template>
+                  <template #path><ol v-if="item.flow" class="pathway" aria-label="System stages"><li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li></ol></template>
+                  <template #technology><p v-if="item.tools" class="stack-list">{{ item.tools }}</p></template>
+                </SiteBlocks>
+                <span class="read">Read the case study <span aria-hidden="true">→</span></span>
+              </div>
+            </template>
+          </SiteBlocks>
+        </NuxtLink>
+      </li>
+    </ul>
   </section>
 </template>
 
 <script setup lang="ts">
 const {copy,blocks} = useSiteLayout()
 import { walkthrough } from '#shared/architecture'
-import { studyInfo } from '~/utils/studyInfo'
+import { projectMeta } from '#shared/projectMeta'
+import type { Homepage } from '#shared/home'
 
 const BASE = SITE_URL
+const { data: home } = useNuxtData<Homepage>('published-home')
+provide(switch3DKey, use3D(() => home.value?.world.enabled ?? true))
 const route = useRoute()
 const { data, error, refresh, status } = await useFetch('/api/projects')
 if (import.meta.server && error.value) setResponseStatus(503)
 const projectList = computed(() => (data.value ?? []).map(p => {
-  const flow = walkthrough(p.slug, p.presentation)
-  const info = studyInfo(p.slug, p.projectType)
-  return { ...p, ...info, flow, steps: flow && (p.presentation?.flow || !p.thumbnailUrl) ? flow.stages.map(s => s.label) as [string, string, string] : info.steps }
+  const meta = projectMeta(p.slug, p.projectType, p.presentation)
+  return { ...p, ...meta, sky: modelSky(meta.model), flow: walkthrough(p.slug, p.presentation) }
 }))
 const categories = computed(() => [...new Set(['All', ...projectList.value.map(p => p.category)])])
 const active = computed(() => blocks('portfolio').includes('filters') ? categories.value.find(c => c === route.query.type) ?? 'All' : 'All')
@@ -146,59 +125,44 @@ useHead({
 </script>
 
 <style scoped>
-.stack-list { color: #9acdc5; font-size: .92rem; line-height: 1.6; margin-bottom: 16px; overflow-wrap: anywhere; }
-.work { padding-block: 44px 80px; overflow-wrap: anywhere; }
-h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; }
-span, small { color: var(--brand); }
-nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 32px; }
-nav a, button { border: 1px solid #647471; border-radius: 22px; padding: 10px 16px; font-size: .95rem; color: inherit; }
-nav a:hover { border-color: var(--brand); }
-nav .chosen, button { color: #101010; background: var(--brand); border-color: var(--brand); }
-ul { list-style: none; padding: 0; }
-.work .pf-card {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  color: var(--paper);
-  border: 0;
-  border-top: 1px solid var(--rule);
-  border-radius: 0;
-  background: transparent;
-  padding: 22px 0;
-  gap: 4%;
+.work { padding: 44px var(--gutter) 88px; max-width: 1440px; margin: auto; overflow-wrap: anywhere; }
+.work, .work :deep(*) { box-sizing: border-box; }
+h1 { font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
+.lede { max-width: 56ch; margin: 18px 0 0; font-size: 1.125rem; line-height: 1.55; color: #e3e2da; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; padding: 4px; background: #ffffff14; border-radius: 11px; width: fit-content; }
+nav a, button { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; padding: 0 18px; font-size: 1rem; font-weight: 600; color: var(--paper); text-decoration: none; }
+nav a:hover { background: #ffffff1a; }
+nav [aria-current] { color: #14201e; background: var(--paper); }
+button { background: var(--brand); border: 0; color: #1a0f07; cursor: pointer; }
+.collection { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lead { grid-column: 1 / -1; }
+.pf-card { height: 100%; display: flex; flex-direction: column; background: var(--sky); color: var(--paper); border-radius: 16px; overflow: hidden; text-decoration: none; }
+.art { width: 100%; aspect-ratio: 8 / 5; flex: none; }
+.copy { padding: 8px clamp(20px, 2.6vw, 38px) 28px; display: flex; flex-direction: column; flex: 1; }
+.lead .pf-card { flex-direction: row; align-items: center; }
+.lead .art { width: 54%; aspect-ratio: 8 / 6; }
+.lead .art:not(:first-child) { order: 0; }
+.lead .copy { padding-block: 34px; }
+small { font-size: .9375rem; color: #dcdcd4; }
+h2 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.14; margin: 8px 0 0; }
+.lead h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+p { font-size: 1.0625rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
+.stack-list { font-size: .9375rem; color: #d4d5ce; }
+.pathway { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 0; margin: 14px 0 0; list-style: none; font-size: .9375rem; font-weight: 600; }
+.pathway li + li::before { content: '→'; margin-inline: 9px; font-weight: 400; }
+.read { margin-top: auto; padding-top: 20px; font-weight: 650; }
+.read { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.pf-card:is(:hover, :focus-visible) .read { color: #ffc9a6; }
+@media (max-width: 760px) {
+  .work { padding-top: 30px; }
+  .collection { grid-template-columns: minmax(0, 1fr); }
+  .lead .pf-card { flex-direction: column; align-items: stretch; }
+  .lead .art { width: 100%; aspect-ratio: 8 / 5; }
+  .lead .copy { padding-block: 8px 28px; }
+  nav a { padding-inline: 13px; }
 }
-.work .pf-card:is(:hover,:focus-visible) h2 { color: var(--brand); }
-.study-cover { border-radius: 14px; border:1px solid #384542; width: 38%; height: 176px; overflow: hidden; }
-.study-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.copy { padding: 0; display: flex; flex-direction: column; flex: 1; }
-small { font-weight: 600; font-size: .88rem; }
-h2 { font-size: 1.32rem; letter-spacing: -.03em; font-weight: 600; margin: 10px 0; }
-p { font: 1rem/1.6 'DK Archivo', sans-serif; color: #d4d3d0; }
-.read { margin-top: auto; padding-top: 8px; font-weight: 600; }
-@media(max-width: 760px) { .work .pf-card { flex-direction: column; align-items: stretch; gap: 14px; }
-  .study-cover { width: 100%; height: 150px; } nav a { padding-inline: 14px; } }
-@media(prefers-reduced-motion:no-preference) {
-  .copy { transition: translate .32s var(--motion); }
-  .pf-card:is(:hover,:focus-visible) .copy { translate: 4px 0; }
-  nav a { transition: background .22s, color .22s; }
-}
-.lede { max-width:60ch; margin:14px 0; color:#bbcfc8; }
-@media(prefers-reduced-motion:no-preference) {
-  @supports(animation-timeline:view()) {
-    .study-cover { animation:develop linear both; animation-timeline:view(); animation-range:entry 0% entry 85%; }
-    @keyframes develop { from { clip-path:inset(6% 4% round 16px); opacity:.82; } to { clip-path:inset(0 round 14px); opacity:1; } }
-  }
-}
-.work .pathway { display:flex; flex-wrap:wrap; gap:6px 10px; padding:0; margin:0 0 14px; list-style:none; color:#d2e0dc; font: .82rem/1.6 monospace; }
-.work .pathway li { margin:0; padding:0; border:0; }
-.pathway li + li::before { content:'→'; color:var(--brand); margin-right:10px; display:inline-block; }
-@media(prefers-reduced-motion:no-preference){
-  .collection > li { animation: card-in .42s var(--motion) backwards; }
-  .collection > li:nth-child(2) { animation-delay:55ms; }
-  .collection > li:nth-child(3) { animation-delay:100ms; }
-  @keyframes card-in { from { opacity:.6; translate:0 9px; } }
-  .pathway li::before { transition:translate .24s var(--motion); }
-  .pathway li:last-child::before { transition-delay:70ms; }
-  .pf-card:is(:hover,:focus-visible) .pathway li::before { translate:3px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .read span { display: inline-block; transition: translate .25s var(--motion); }
+  .pf-card:is(:hover, :focus-visible) .read span { translate: 6px; }
 }
 </style>

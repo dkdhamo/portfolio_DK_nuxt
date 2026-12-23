@@ -1,4 +1,5 @@
 import type { Walkthrough } from './architecture'
+import { modelNames, type ProjectModel } from './projectMeta'
 
 export interface Presentation {
   title: string
@@ -6,6 +7,10 @@ export interface Presentation {
   image: string
   alt: string
   flow?: Walkthrough | null
+  /** Optional. Empty values fall back to sensible defaults for the project. */
+  category?: string
+  context?: string
+  model?: ProjectModel | ''
 }
 
 export const emptyPresentation = (): Presentation => ({ title: '', description: '', image: '', alt: '' })
@@ -36,7 +41,8 @@ export function validPresentation(input: Presentation): boolean {
   return !!input && bounded(input.title,90) && bounded(input.description,200) &&
     bounded(input.alt,160) && bounded(input.image,500) && webLink(input.image,true) &&
     (!input.image || !!input.alt.trim()) &&
-    (input.flow == null || validFlow(input.flow))
+    (input.flow == null || validFlow(input.flow)) &&
+    bounded(input.category ?? '',24) && bounded(input.context ?? '',32) && (!input.model || Object.hasOwn(modelNames,input.model))
 }
 export function validProject(p: Record<string,unknown>) {
   return !!p && bounded(p.title,150,true) && bounded(p.slug ?? '',90) && /[a-z0-9]/i.test(String(p.slug || p.title)) && bounded(p.projectType,90,true) &&

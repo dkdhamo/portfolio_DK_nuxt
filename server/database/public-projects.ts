@@ -8,6 +8,7 @@ const order = [asc(projects.sortOrder), asc(projects.id)]
 export function publicProjects<T extends Record<string, unknown>>(db: LibSQLDatabase<T>) {
   return db.select({
     id: projects.id, slug: projects.slug, title: projects.title,
+    year: projects.year,
     projectType: projects.projectType, summary: projects.summary,
     thumbnailUrl: projects.thumbnailUrl, tools: projects.tools,
   }).from(projects).where(eq(projects.active, true)).orderBy(...order)
@@ -27,6 +28,7 @@ export async function publicStudy<T extends Record<string, unknown>>(db: LibSQLD
 
   const row = await db.select({
     ...getTableColumns(projects),
+    nextId: nextProject.id,
     nextSlug: nextProject.slug,
     nextTitle: nextProject.title,
   }).from(projects)
@@ -35,6 +37,6 @@ export async function publicStudy<T extends Record<string, unknown>>(db: LibSQLD
     .where(eq(projects.slug, slug)).get()
 
   if (!row) return null
-  const { nextSlug, nextTitle, ...project } = row
-  return { ...project, next: nextSlug === slug ? null : { slug: nextSlug, title: nextTitle } }
+  const { nextId, nextSlug, nextTitle, ...project } = row
+  return { ...project, next: nextSlug === slug ? null : { id: nextId, slug: nextSlug, title: nextTitle } }
 }

@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Two versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Three versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -15,14 +15,18 @@
 |---|---|
 | `overnight-v1` | Broken admin saves repaired, security audit findings closed, dependencies updated |
 | `overnight-v2` | New homepage: the visitor sends a request through eight 3D stops built from your real results |
+| `overnight-v3` | Projects page and case studies: each project has its own 3D model and a 3D walkthrough you can click through |
 
 ### Performance, before and now (local production build)
 | Page | Before | Now |
 |---|---|---|
-| Home, phone | 99 | 97 (LCP 2.3 s, blocking 160 ms) |
+| Home, phone | 99 | 97 (93 to 97 across runs) |
 | Home, desktop | 100 | 100 |
 | Home, 3D frame rate | not measured | 61 fps still, 59 fps scrolling, on Intel Iris Xe graphics |
-| Projects, phone | 89 | not improved yet |
+| Projects, phone | 89 | 95 to 99 |
+| Projects, desktop | not measured | 100 |
+| Case study, phone | not measured | 99 |
+| Projects and case study, 3D scrolling | not measured | 55 and 60 fps |
 
 Accessibility, best practices and SEO are still 100. The homepage transfers 429 KB instead of 210 KB because it now has a real 3D engine. The engine loads after the text.
 
@@ -41,7 +45,7 @@ Accessibility, best practices and SEO are still 100. The homepage transfers 429 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v2`
+- Look at one version: `git checkout overnight-v3`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - Before going live, open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
 
@@ -86,7 +90,7 @@ Unit tests 28/28. Browser tests 17/18 (the homepage tour test already failed).
 - [ ] **AR-VR case study shows a fashion-store screenshot** (Screenshot 668). This is live database content.
 - [ ] **Job dates conflict.** Live site: Codingmart from Aug 2023. Resume and seed file: May 2024.
 - [ ] **Java migration conflict.** Described as client work in the text, labelled "Learning exercise" in code. Not on the full-stack resume.
-- [ ] Case study context labels ("Professional work", "Learning exercise") and categories are hardcoded per slug.
+- [x] Case study context labels ("Professional work", "Learning exercise") and categories are hardcoded per slug.
 
 ### 3D, scene by scene
 | Scene | Meant to say | Understood by a first-time visitor? |
@@ -127,7 +131,7 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - [ ] Uploading a resume PDF (only a link can be changed)
 - [ ] Theme colours
 - [ ] SEO for About, Work, Contact
-- [ ] Project category, context label, 3D model
+- [x] Project category, context label, 3D model
 - [x] 3D settings (on/off, numbers used in demos)
 - [ ] Hiding a single skill, experience entry or highlight without deleting it
 - [ ] Deleting or renaming images; choosing an image from the library in a form
@@ -187,3 +191,17 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Verified** Unit 39/39. Browser 16/16, including no scripts, no WebGL, keyboard, touch and a real click on a 3D worker. Type check clean. No console errors, no sideways scrolling from 320 to 1440 px. Edited, rejected and published through the real editor on local data.
 
 **Decisions** The simulations use your published figures, and the page says they are simulations. "Under 200 ms" is shown as 200 ms. Jobs now come before skills in Background, unless you had arranged that section yourself.
+
+### overnight-v3: one model and one walkthrough per project
+**Why** Every project cover used the same few blocks, painted on a 2D canvas, so nobody could tell the projects apart. Drawing them also blocked phones for 400 ms.
+
+**Changed**
+- Each project has its own 3D model: a tool hub (MCP server), a bookshelf with one glowing book (knowledge assistant), blocks moving out of a monolith (Java migration), a headset (AR-VR) and two stalls with one basket (shop). Hover plays its idea, dragging turns it.
+- The case study walkthrough is real 3D. The orange request rolls between three parts. Click a part or use the buttons.
+- The knowledge assistant case study has a small working search over sample passages. It shows which words matched and declines unrelated questions.
+- Category, type of work and 3D model can be chosen in the project editor, with a picture preview. No migration is needed because they live in an existing field.
+- All models on a page share one graphics context. They are built only when near the screen, one at a time. Still pictures show before that and whenever 3D is off.
+
+**Verified** Unit 39/39, browser 19/19, type check clean, no sideways scrolling at 320, 390 and 1366 px. Saved a model and category through the real editor on local data, then restored them.
+
+**Failed first** A case study scored 89 on phones because the walkthrough was built while still off screen. It now waits, and scores 99.

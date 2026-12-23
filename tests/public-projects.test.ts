@@ -35,7 +35,8 @@ test('navigation wraps, skips drafts, breaks ties by ID and uses one statement p
     const study = await publicStudy(db, slug)
     assert.equal(statements, 1)
     assert.equal(study?.outcome, 'Full detail')
-    assert.deepEqual(study?.next, { slug: next, title: next.toUpperCase() })
+    assert.equal(study?.next?.slug, next)
+    assert.equal(study?.next?.title, next.toUpperCase())
   }
   for (const slug of ['hidden', 'draft', 'missing']) assert.equal(await publicStudy(db, slug), null)
 })

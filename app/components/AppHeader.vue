@@ -36,12 +36,12 @@ import { resumeUrl } from '#shared/resume'
 
 const {blocks} = useSiteLayout()
 const destinations = [
-  { label: 'Home', to: '/', icon: 'M3 10l9-7 9 7v10h-6v-7H9v7H3z' },
-  { label: 'About', to: '/about', icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2' },
-  { label: 'Portfolio', to: '/portfolio', icon: 'M3 7h18v13H3zM8 7V4h8v3M3 12l9 2 9-2M12 12v4' },
-  { label: 'Contact', to: '/contact', icon: 'M3 5h18v14H3zM3 6l9 7 9-7' },
+  { key: 'home', label: 'Home', to: '/', icon: 'M3 10l9-7 9 7v10h-6v-7H9v7H3z' },
+  { key: 'about', label: 'About', to: '/about', icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 5 0 0 1 16 0v2' },
+  { key: 'portfolio', label: 'Projects', to: '/portfolio', icon: 'M3 7h18v13H3zM8 7V4h8v3M3 12l9 2 9-2M12 12v4' },
+  { key: 'contact', label: 'Contact', to: '/contact', icon: 'M3 5h18v14H3zM3 6l9 7 9-7' },
 ]
-const links = computed(() => blocks('navigation').map(key => destinations.find(item => item.label.toLowerCase() === key)!))
+const links = computed(() => blocks('navigation').map(key => destinations.find(item => item.key === key)!))
 const route = useRoute()
 const active = computed(() => links.value.findIndex(item =>
   route.path === item.to || route.path.startsWith(item.to + '/')))
