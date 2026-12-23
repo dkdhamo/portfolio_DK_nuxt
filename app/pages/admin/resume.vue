@@ -18,6 +18,7 @@
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
         <a :href="resumeUrl(cvUrl)" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary">Preview Current CV</a>
+        <span v-if="saveError" role="alert" class="admin-alert-error">{{ saveError }}</span>
         <span v-if="saved" class="admin-alert-success" style="display:inline-block;">Saved!</span>
       </div>
     </div>
@@ -33,6 +34,7 @@ useHead({ title: 'Resume – Admin' })
 const { data, refresh } = await useFetch('/api/content/personal')
 const cvUrl = ref('')
 const saving = ref(false)
+const saveError = ref('')
 const saved = ref(false)
 
 watchEffect(() => {
@@ -42,12 +44,14 @@ watchEffect(() => {
 async function save() {
   saving.value = true
   saved.value = false
-  const d = data.value as any
+  saveError.value = ''
   try {
-    await $fetch('/api/content/personal', { method: 'PUT', body: { ...d.info, cvUrl: resumeUrl(cvUrl.value) } })
+    await $fetch('/api/content/personal', { method: 'PUT', body: { cvUrl: resumeUrl(cvUrl.value) } })
     saved.value = true
     refresh()
     setTimeout(() => { saved.value = false }, 3000)
+  } catch {
+    saveError.value = 'The resume link was not saved. Use a path on this site or a full https link.'
   } finally {
     saving.value = false
   }

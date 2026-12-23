@@ -14,5 +14,5 @@ export function validIntroPatch(body: unknown): boolean {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return false
   const { title, focus } = body as Record<string, unknown>
   return (title === undefined || (typeof title === 'string' && !!title.trim() && title.length <= 100))
-    && (focus === undefined || (typeof focus === 'string' && focus.length <= 180))
+    && (focus === undefined || (typeof focus === 'string' && focus.length <= 280))
 }

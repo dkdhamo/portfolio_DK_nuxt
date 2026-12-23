@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { useDb } from '../database/client'
 import { analyticsEvents } from '../database/schema'
 import { lt } from 'drizzle-orm'
@@ -11,9 +12,17 @@ import {
   clampFloat,
 } from '../utils/analytics'
 
+function safeDecode(value: string) {
+  try { return decodeURIComponent(value) } catch { return '' }
+}
+
 // How long raw events are kept. Turso's free tier has row limits and nothing
 // on the dashboard looks further back than this.
 const RETENTION_DAYS = 180
+
+const limit = createLimiter(120, 60_000)
+// Without a configured secret, visitor hashes stay private but reset on restart.
+const processSalt = randomBytes(32).toString('hex')
 
 export default defineEventHandler(async (event) => {
   const ua = getRequestHeader(event, 'user-agent') || ''
@@ -22,7 +31,9 @@ export default defineEventHandler(async (event) => {
   // add noise to logs for something that happens constantly.
   if (isBot(ua)) return { ok: true }
 
-  const body = await readBody(event).catch(() => null)
+  enforceLimit(event, limit, 'Too many events')
+
+  const body = await readJson(event, 8192).catch(() => null) as Record<string, any> | null
   if (!body || typeof body !== 'object') {
     throw createError({ statusCode: 400, message: 'Invalid payload' })
   }
@@ -41,7 +52,7 @@ export default defineEventHandler(async (event) => {
   const country = clampStr(getRequestHeader(event, 'x-vercel-ip-country') || '', 8)
   const region = clampStr(getRequestHeader(event, 'x-vercel-ip-country-region') || '', 32)
   const city = clampStr(
-    decodeURIComponent(getRequestHeader(event, 'x-vercel-ip-city') || ''),
+    safeDecode(getRequestHeader(event, 'x-vercel-ip-city') || ''),
     64,
   )
 
@@ -51,7 +62,7 @@ export default defineEventHandler(async (event) => {
     'unknown'
 
   const config = useRuntimeConfig()
-  const salt = (config.analyticsSalt as string) || 'dk-portfolio-fallback-salt'
+  const salt = (config.analyticsSalt as string) || processSalt
 
   const { browser, browserVersion, os, deviceType } = parseUserAgent(ua)
   const referrer = clampStr(body.referrer, 500)

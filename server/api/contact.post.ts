@@ -11,14 +11,7 @@ export default defineEventHandler(async (event) => {
   const input = parseContact(await readContactBody(event))
   if (!input) throw createError({ statusCode: 400, statusMessage: 'Invalid contact fields' })
 
-  const forwarded = process.env.VERCEL === '1'
-    ? getRequestHeader(event, 'x-vercel-forwarded-for')?.split(',')[0]?.trim()
-    : undefined
-  const retry = limit(forwarded || getRequestIP(event) || 'unknown')
-  if (retry) {
-    setResponseHeader(event, 'Retry-After', retry)
-    throw createError({ statusCode: 429, statusMessage: 'Too many messages' })
-  }
+  enforceLimit(event, limit, 'Too many messages')
 
   await useDb().insert(contactSubmissions).values({
     ...input,

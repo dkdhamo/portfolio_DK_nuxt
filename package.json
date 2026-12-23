@@ -18,22 +18,24 @@
     "db:seed:local": "tsx server/database/seed.ts --local"
   },
   "dependencies": {
-    "@libsql/client": "latest",
+    "@libsql/client": "^0.17.3",
     "@nuxt/fonts": "^0.14.0",
     "@nuxt/image": "^2.0.0",
     "@nuxtjs/sitemap": "^8.0.15",
-    "@vercel/speed-insights": "^2.0.0",
-    "drizzle-orm": "latest",
-    "nuxt": "^4.4.6",
-    "nuxt-auth-utils": "latest",
-    "resend": "latest",
-    "sharp": "0.34.5"
+    "@vercel/speed-insights": "^2.1.1",
+    "drizzle-orm": "^0.45.2",
+    "nuxt": "^4.7.1",
+    "nuxt-auth-utils": "^0.5.29",
+    "resend": "^6.12.4",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/node": "latest",
-    "drizzle-kit": "latest",
+    "@types/node": "^25.9.1",
+    "@types/three": "^0.188.0",
+    "drizzle-kit": "^0.31.11",
     "playwright-core": "1.56.1",
-    "tsx": "latest",
-    "typescript": "latest"
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
   }
 }

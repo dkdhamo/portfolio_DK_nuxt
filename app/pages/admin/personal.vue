@@ -36,8 +36,8 @@
         </div>
         <div class="col-12">
           <div class="admin-form-group">
-            <label for="personal-6" class="admin-label">Focus <span class="admin-hint">homepage introduction and About, up to 180 characters</span></label>
-            <textarea id="personal-6" v-model="form.focus" aria-label="Homepage focus" maxlength="180" class="admin-input" rows="2"></textarea>
+            <label for="personal-6" class="admin-label">Focus <span class="admin-hint">homepage introduction and About, up to 280 characters</span></label>
+            <textarea id="personal-6" v-model="form.focus" aria-label="Homepage focus" maxlength="280" class="admin-input" rows="2"></textarea>
           </div>
         </div>
         <div class="col-md-6">
@@ -189,7 +189,7 @@ async function save() {
     ([key, value]) => value !== (data.value?.info as Record<string, unknown>)?.[key],
   ))
   if (!validIntroPatch(changes)) {
-    saveError.value = 'Enter a role of 1–100 characters and keep the focus text under 181 characters.'
+    saveError.value = 'Enter a role of 1–100 characters and keep the focus text within 280 characters.'
     return
   }
   if (!Object.keys(changes).length) return

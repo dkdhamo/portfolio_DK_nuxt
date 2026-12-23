@@ -108,6 +108,13 @@ export default defineNuxtConfig({
     // Gzip + Brotli compress all public assets
     compressPublicAssets: { brotli: true, gzip: true },
     routeRules: {
+      '/**': { headers: {
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'SAMEORIGIN',
+        'referrer-policy': 'strict-origin-when-cross-origin',
+        'cross-origin-opener-policy': 'same-origin',
+        'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      } },
       // Long-lived cache for all static assets (hashed filenames mean safe to cache forever)
       '/css/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },

@@ -11,6 +11,6 @@ test('editor and homepage use the same role and focus text', () => {
 })
 
 test('validate only edited intro fields', () => {
-  for (const value of [{}, { focus: '' }, { title: 'A'.repeat(100), focus: 'B'.repeat(180) }]) assert.ok(validIntroPatch(value))
-  for (const value of [null, [], { title: ' ' }, { title: 2 }, { focus: [] }, { title: 'A'.repeat(101) }, { focus: 'B'.repeat(181) }]) assert.equal(validIntroPatch(value), false)
+  for (const value of [{}, { focus: '' }, { title: 'A'.repeat(100), focus: 'B'.repeat(280) }]) assert.ok(validIntroPatch(value))
+  for (const value of [null, [], { title: ' ' }, { title: 2 }, { focus: [] }, { title: 'A'.repeat(101) }, { focus: 'B'.repeat(281) }]) assert.equal(validIntroPatch(value), false)
 })

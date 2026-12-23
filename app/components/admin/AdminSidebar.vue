@@ -71,9 +71,9 @@
         <img v-if="user.avatar" :src="user.avatar" alt="" class="admin-avatar" />
         <span>{{ user.name || user.login }}</span>
       </a>
-      <a href="/auth/logout" class="admin-logout">
+      <button type="button" class="admin-logout" @click="logout">
         <i class="fa fa-sign-out"></i> Logout
-      </a>
+      </button>
     </div>
   </nav>
 </template>
@@ -102,6 +102,10 @@ onMounted(() => window.addEventListener('resize', closeOnResize))
 onBeforeUnmount(() => window.removeEventListener('resize', closeOnResize))
 const route = useRoute()
 watch(() => route.path, () => { open.value = false })
+async function logout() {
+  await $fetch('/auth/logout', { method: 'POST', body: {} })
+  await navigateTo('/admin/login', { external: true })
+}
 </script>
 
 <style scoped>
@@ -152,7 +156,7 @@ watch(() => route.path, () => { open.value = false })
   color: #ccc; text-decoration: none; font-size: 13px;
 }
 .admin-avatar { width: 32px; height: 32px; border-radius: 50%; }
-.admin-logout { color: #aaa; text-decoration: none; font-size: 13px; }
+.admin-logout { background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; color: #aaa; text-decoration: none; font-size: 13px; }
 .admin-logout:hover { color: #fff; }
 
 .admin-menu-toggle { display: none; }

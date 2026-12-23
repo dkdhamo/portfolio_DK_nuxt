@@ -107,3 +107,16 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 ---
 
 ## Versions
+
+### overnight-v1: repairs and security
+**Changed**
+- Admin > Resume saves again (was always rejected) and shows errors. Focus text limit raised from 180 to 280 characters, since the live text is 196.
+- Content-Security-Policy using hashes of the real inline scripts (works with cached pages), plus nosniff, frame, referrer, opener and permissions headers.
+- Rate limits: sign-in 20 requests per 10 minutes, analytics 120 per minute with an 8 KB cap. Uploads are measured as they arrive.
+- Sign-out is now a same-origin POST. Removed the hardcoded analytics salt.
+- Dependencies: critical 8 to 0, high 18 to 0 or 1 (build tools). Nuxt 4.7, sharp 0.35. "latest" ranges replaced with real versions.
+- `migrations/content-fixes.sql` corrects swapped project screenshots. **Not run. Review it first.**
+
+**Verified** Unit 31/31, browser 18/18, build passes, no console errors with the policy on, resume and focus saved through the real admin page.
+
+**Not covered** The repo has no lint script, so there was none to run. GitHub sign-in itself needs your OAuth keys and was not tested.
