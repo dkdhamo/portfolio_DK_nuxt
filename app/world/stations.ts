@@ -2,7 +2,7 @@ import { InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Color, Vector3, type G
 import type { Lookup, Race, TestWall, WorkerPool } from '#shared/sims'
 import type { ProjectModel } from '#shared/projectMeta'
 import { at, ball, box, boxShape, group, ink, logo, paint, pill, plinth, ring, tones, tube, type Tone } from './kit'
-import { projectModel, type Model } from './models'
+import { envelope, projectModel, type Model } from './models'
 
 export type Act = { name: string; value?: number }
 export type Label = { text: () => string; at: Vector3; strong?: boolean }
@@ -328,16 +328,8 @@ function background({ roles }: Content): Station {
 
 function connect({ idle }: Content): Station {
   const tone = tones.connect!
-  const flap = group(box(3, .1, 1.5, tone.light, [0, 0, .75], .05))
-  flap.position.set(0, 1.95, -.98)
-  const letter = box(2.6, 1.7, .1, ink.paper, [0, 1.5, .1], .05)
-  const lines = [0, 1, 2].map(i => box([1.7, 1.9, 1.1][i]!, .1, .04, i ? ink.stone : ink.request, [[-.2, -.1, -.5][i]!, 1.95 - i * .3, .17], .02))
-  const mail = act(group(
-    box(3.1, 1.9, .16, tone.body, [0, 1, -.98], .08), box(3.1, .16, 2, tone.deep, [0, .16, 0], .06),
-    box(.16, 1.5, 2, tone.body, [-1.5, .85, 0], .06), box(.16, 1.5, 2, tone.body, [1.5, .85, 0], .06), box(3.1, 1.35, .16, tone.light, [0, .8, .98], .08),
-    letter, ...lines, flap,
-  ), 'reply')
-  const object = group(plinth(tone), at(mail, 0, .06, 0))
+  const mail = envelope(tone)
+  const object = group(plinth(tone), at(act(mail.object, 'reply'), 0, .06, 0))
   let open = .75
   return {
     object, tone, view: { turn: -.4, lift: .46, size: 8.4, height: 1.2 }, labels: [],
@@ -345,10 +337,7 @@ function connect({ idle }: Content): Station {
       const next = ease(open, pointer ? 1 : .75, dt, 7)
       const moving = next !== open
       open = next
-      flap.rotation.x = -open * 1.9
-      const lift = (open - .75) * 2.4 + (idle ? Math.sin(time * 1.4) * .04 : 0)
-      letter.position.y = 1.5 + lift
-      lines.forEach((line, i) => { line.position.y = 1.95 - i * .3 + lift })
+      mail.pose(open, (open - .75) * 2.4 + (idle ? Math.sin(time * 1.4) * .04 : 0))
       return moving || idle
     },
   }

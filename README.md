@@ -275,6 +275,8 @@ The visitor is a request that travels through 3D stops, each showing one result 
 - `shared/journey.ts` holds the text and numbers of the stops, and `shared/sims.ts` the small simulations. The page, the 3D and the tests all use the same classes.
 - `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
 - `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion.
+- `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
+- `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.
 - After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures.
 - `shared/architecture.ts` holds the default walkthrough of each project. Use fictional examples and keep employer details out.
 

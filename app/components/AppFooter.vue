@@ -1,24 +1,19 @@
 <template>
-  <footer class="site-footer open-sans-font">
-    <div class="site-footer__inner">
-      <SiteBlocks group="footer">
-        <template #identity>
-          <span class="site-footer__identity">
-            {{ copy.identity }} <span class="site-footer__alias">{{ copy.alias }}</span>
-          </span>
-        </template>
-        <template #copyright>
-          <span class="site-footer__copy">&copy; {{ year }} {{ copy.copyright }}</span>
-        </template>
-      </SiteBlocks>
-
-    </div>
+  <footer class="site-footer">
+    <SiteBlocks group="footer">
+      <template #identity><p><b>{{ copy.identity }}</b> {{ copy.alias }}</p></template>
+      <template #copyright><p>&copy; {{ year }} {{ copy.copyright }}</p></template>
+    </SiteBlocks>
   </footer>
 </template>
 
 <script setup lang="ts">
 const { copy } = useSiteLayout()
-// Computed once per render rather than tracked reactively — the footer
-// doesn't need to update itself as the year ticks over mid-visit.
 const year = new Date().getFullYear()
 </script>
+
+<style scoped>
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; padding: 24px max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)); font-size: .9375rem; color: #c3cdc9; border-top: 1px solid #ffffff1c; }
+p { margin: 0; }
+b { color: var(--paper); font-weight: 600; }
+</style>

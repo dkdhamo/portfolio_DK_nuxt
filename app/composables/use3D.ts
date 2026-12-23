@@ -40,6 +40,8 @@ export function use3D(enabled: () => boolean = () => true, { quiet = false } = {
     if (!enabled() || saved === 'off') return
     force.value = saved === 'on'
     if (saved !== 'on' && (hints.connection?.saveData || (navigator.hardwareConcurrency || 4) <= 2)) return
+    // They switched it on themselves before, so there is nothing to wait for.
+    if (force.value) { wanted.value = true; return }
     const signals = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'] as const
     const begin = (event?: Event) => {
       // The 3D switch decides for itself.

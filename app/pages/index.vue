@@ -3,7 +3,7 @@
     <JourneyStage :stops="names" :content="content" :wanted="wanted" :force="force" @act="act" @failed="fail" />
     <JourneyTrace :stops="stops" :times="times" :on="wanted" :available="home.world.enabled && !failed" @toggle="toggle" />
     <template v-for="name in names" :key="name">
-      <JourneyStop v-if="name === 'intro'" name="intro" first hint="Drag the letters to turn them. Click to send your request.">
+      <JourneyStop v-if="name === 'intro'" name="intro" first hint="Drag to turn. Click to send your request.">
         <SiteBlocks group="hero">
           <template #portrait><img v-if="photo" class="face" :src="photo" alt="" width="72" height="72" /></template>
           <template #introduction>

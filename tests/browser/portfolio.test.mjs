@@ -154,11 +154,40 @@ test('fixed mobile navigation works before hydration and distinguishes a case fr
   const menu = page.locator('.masthead nav')
   assert.equal(await menu.locator('.current').getAttribute('aria-current'),null)
   await menu.locator('a[href="/about"]').click({timeout:10000})
-  await page.locator('a.btn-download').waitFor()
+  await page.locator('.who h1').waitFor()
   assert.equal(await menu.locator('.current').getAttribute('aria-current'),'page')
 })
 
 test('homepage styles stay on the homepage', async t => {
   const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280)
   assert.notEqual(await page.locator('.architecture .trace').evaluate(node => getComputedStyle(node).position), 'fixed')
+})
+
+test('skill layers and their list stay in step, and every skill is plain text', async t => {
+  const page = await visit(t, '/about', 1200)
+  const names = await page.evaluate(async () => (await (await fetch('/api/content/skills')).json()).map(skill => skill.name))
+  const text = await page.locator('.groups').innerText()
+  assert.deepEqual(names.filter(name => !text.includes(name)), [])
+  const layer = page.locator('.groups li').nth(2)
+  await layer.getByRole('button').click()
+  assert.equal(await layer.getByRole('button').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.groups .on').count(), 1)
+  assert.equal(await page.locator('link[href*="bootstrap"]').count(), 0)
+  await checkWidth(page)
+})
+
+test('a wrong address shows the address and ways back', async t => {
+  const page = await visit(t, '/about', 390)
+  const address = new URL('/no-such-page', page.url()).href
+  const response = await page.request.get(address, { headers: { accept: 'text/html' } })
+  assert.equal(response.status(), 404)
+  const html = await response.text()
+  assert.match(html, /<code[^>]*>\/no-such-page<\/code>/)
+  assert.match(html, /noindex/)
+  await page.goto(address)
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  await checkWidth(page)
+  await page.locator('main').getByRole('link', { name: 'Projects' }).click()
+  await page.waitForURL('**/portfolio')
+  await page.locator('.pf-card').first().waitFor()
 })

@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Four versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Five versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -17,17 +17,22 @@
 | `overnight-v2` | New homepage: the visitor sends a request through eight 3D stops built from your real results |
 | `overnight-v3` | Projects page and case studies: each project has its own 3D model and a 3D walkthrough you can click through |
 | `overnight-v4` | No-code admin: resume upload, colours, page SEO, links, hide, reorder, image library, live previews, clear errors |
+| `overnight-v5` | About, Contact and the 404 page rebuilt in the same concept: skills as 3D layers, a letter that fills in as you type and seals when sent |
 
 ### Performance, before and now (local production build)
 | Page | Before | Now |
 |---|---|---|
-| Home, phone | 99 | 97 (93 to 97 across runs) |
+| Home, phone | 99 | 90 to 97 (see the note below) |
 | Home, desktop | 100 | 100 |
 | Home, 3D frame rate | not measured | 61 fps still, 59 fps scrolling, on Intel Iris Xe graphics |
-| Projects, phone | 89 | 95 to 99 |
+| Projects, phone | 89 | 92 to 99 |
 | Projects, desktop | not measured | 100 |
-| Case study, phone | not measured | 99 |
+| Case study, phone | not measured | 95 to 99 |
+| About, phone / desktop | 98 / not measured | 92 / 100 |
+| Contact, phone / desktop | 100 / not measured | 93 to 99 / 100 |
 | Projects and case study, 3D scrolling | not measured | 55 and 60 fps |
+
+**Note:** phone scores change with how busy or warm this laptop is. One v5 round gave home 78 and projects 87. I then built v4 again and alternated the two: home scored 89 and 89 on v4, and 91 and 90 on v5. The drop came from the laptop and not from v5.
 
 Accessibility, best practices and SEO are still 100. The homepage transfers 429 KB instead of 210 KB because it now has a real 3D engine. The engine loads after the text.
 
@@ -39,6 +44,8 @@ Accessibility, best practices and SEO are still 100. The homepage transfers 429 
 5. **Technical assessment.** You mentioned one, but I found no such file in the repository.
 
 ### Known issues and unverified
+- **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. I ruled out picture drawing, labels, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
+- Your bio says "2+ years". By the dates on the site it is now more than three. Change it in Admin > Profile if you agree.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
 - The repository has no lint script. I ran a type check instead.
@@ -108,9 +115,9 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 
 ### Design, clarity, interaction
 - Homepage is a standard template order. Best numbers are buried in a paragraph; employers are missing from the homepage timeline.
-- Two different oranges (#ff914e and #fa5b0f); About uses an older style with uppercase tags.
-- Skills are 31 equal tags, so nothing says what DK is strongest at.
-- 404 page has overlapping digits and no useful links.
+- [x] Two different oranges (#ff914e and #fa5b0f); About uses an older style with uppercase tags.
+- [x] Skills are 31 equal tags, so nothing says what DK is strongest at.
+- [x] 404 page has overlapping digits and no useful links.
 - Motion is a 14 px fade on everything; no link between sections.
 
 ### Performance
@@ -232,3 +239,20 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - Hiding uses a new small table instead of a new column, so the live site cannot break if the code goes out before the migration.
 - The still pictures shown before 3D loads keep the original orange when you pick another accent. `scripts/posters.mjs` makes them again.
 - Node: the installed 22.16 works but Nuxt 4.7 recommends 22.21 or newer.
+
+### overnight-v5: About, Contact and the 404 page
+**Why** These pages still used the old template: 31 equal skill tags, a second orange, a 160 KB stylesheet, and a 404 page with overlapping digits.
+
+**Changed**
+- **About:** name, role, resume and contact links first, then the four impact numbers. Skills are a 3D stack, one layer per group and one tile per skill. Pick a layer on the model or in the list and both respond. Every skill is also plain text.
+- **Contact:** a 3D envelope next to the form. The letter gains a line for each finished field, then the envelope closes and is sealed after sending. Email, phone and links are readable text.
+- **404:** shows the address that failed and links to every page. The picture is a request whose track ends before the server.
+- **Phones:** the request box on the homepage is now visible above the bottom navigation at 390x844 and 360x740. On a short 390x664 screen the navigation still touches its lower edge.
+- **3D switch:** visitors who turned 3D on earlier get it at once, without having to move the mouse.
+- **Clean-up:** the shared stylesheet went from 25.7 KB to 1 KB. Bootstrap and the icon font (190 KB unpacked) load only in the admin. Unused components are gone.
+
+**Bugs found on the way** Without JavaScript the 404 page showed the internal address `/__nuxt_error`. Fixed, with a test.
+
+**Verified** Production build, type check clean, unit 45/45, browser 21/21 (two new tests). Every layer was picked on the model and the form was sent with a simulated reply. Checked at 360, 390, 820, 1366 and 1920 px: no sideways scrolling and no console errors, apart from the 404 status itself.
+
+**Not verified** The admin screens were not all opened again after the shared stylesheet shrank. Only the sign-in page was. This is the first item for the next version.

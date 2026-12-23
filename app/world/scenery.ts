@@ -2,7 +2,7 @@ import { Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'thr
 import type { Module } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
 import { applyAccent, at, ball, box, boxShape, group, ink, plinth, ring, tones, tube, type Tone } from './kit'
-import { projectModel } from './models'
+import { envelope, projectModel } from './models'
 import type { Scenery } from './viewer'
 import { modelTones } from '../utils/skies'
 
@@ -107,10 +107,106 @@ export function walkScenery(stages: { label: string; model: Module }[], toneName
   }
 }
 
+const settle = (value: number, goal: number, dt: number, speed: number) => {
+  const next = goal + (value - goal) * Math.exp(-dt * speed)
+  return Math.abs(next - goal) < .002 ? goal : next
+}
+
+export type Pile = { active: number }
+/** Skill groups as layers, one tile per skill. The chosen layer slides out and the orange ball rests on it. */
+export function pileScenery(layers: { label: string; count: number }[], toneName: string, pile: Pile): Scenery {
+  applyAccent()
+  const tone = tones[toneName]!, step = .92, width = 4.7, depth = 2.6
+  const bodies = [tone.light, tone.body]
+  const height = (i: number) => .42 + (layers.length - 1 - i) * step
+  const slabs = layers.map((layer, i) => {
+    const slab = group(box(width, .66, depth, bodies[i % 2]!, [0, 0, 0], .1))
+    for (let n = 0; n < Math.min(layer.count, 10); n++) slab.add(box(.18, .4, .1, ink.paper, [2.12 - n * .24, 0, depth / 2 + .03], .03))
+    slab.position.y = height(i)
+    slab.userData.part = i
+    return slab
+  })
+  const token = ball(.24, ink.request, undefined, .8)
+  const out: number[] = layers.map((_, i) => i === pile.active ? 1 : 0)
+  let place = height(pile.active)
+  const total = layers.length * step
+  return {
+    object: group(at(plinth(tone, 3.5), 0, 0, 0), ...slabs, token),
+    view: { turn: -.42, lift: .3, size: Math.max(7, total * 1.72), height: total / 2 - .12 },
+    labels: layers.map((layer, i) => ({ text: layer.label, at: new Vector3(-1.15, height(i), depth / 2 + .1), part: slabs[i] })),
+    update(dt, _, __, hovered) {
+      let moving = false
+      slabs.forEach((slab, i) => {
+        const goal = i === pile.active ? 1 : i === hovered ? .25 : 0, next = settle(out[i]!, goal, dt, 8)
+        moving ||= next !== goal
+        out[i] = next
+        slab.position.z = next * 1.05
+      })
+      const goal = height(pile.active)
+      place = settle(place, goal, dt, 7)
+      token.position.set(width / 2 - .5, place + .57, depth / 2 - .35 + 1.05 * out[pile.active]!)
+      return moving || place !== goal
+    },
+  }
+}
+
+export type Letter = { lines: boolean[]; sent: boolean }
+/** The letter gains a line for every field filled in. Sending closes the flap and seals it. */
+export function mailScenery(letter: Letter): Scenery {
+  applyAccent()
+  const tone = tones.connect!, mail = envelope(tone)
+  const seal = tube(.26, .1, ink.request, [0, 1.2, 1.09], .26, 36, .4)
+  seal.rotation.x = Math.PI / 2
+  const hold = group(mail.object, seal)
+  const filled = letter.lines.map(Number)
+  let open = letter.sent ? 0 : .85, lift = 0, stamp = letter.sent ? 1 : 0, hop = 0
+  return {
+    object: group(plinth(tone, 2.9), hold),
+    view: { turn: -.38, lift: .4, size: 7, height: 1.42 },
+    update(dt, _, interest) {
+      const count = letter.lines.filter(Boolean).length
+      const goals = { open: letter.sent && lift < -.5 ? 0 : letter.sent ? .9 : .85, lift: letter.sent ? -.62 : count * .13 + interest * .1 }
+      const before = [open, lift, stamp, hop, ...filled].join()
+      lift = settle(lift, goals.lift, dt, 6)
+      open = settle(open, goals.open, dt, 6)
+      const closed = letter.sent && open < .12
+      if (closed && !stamp) hop = 1
+      stamp = settle(stamp, closed ? 1 : 0, dt, 12)
+      hop = Math.max(0, hop - dt * 1.4)
+      mail.pose(open, lift)
+      mail.lines.forEach((line, i) => {
+        filled[i] = settle(filled[i]!, letter.lines[i] ? 1 : 0, dt, 9)
+        line.scale.x = Math.max(.001, filled[i]!)
+        line.visible = filled[i]! > .01
+      })
+      seal.scale.setScalar(Math.max(.001, stamp))
+      hold.position.y = .06 + Math.sin(hop * Math.PI) * .5
+      return before !== [open, lift, stamp, hop, ...filled].join() || (letter.sent && !closed)
+    },
+  }
+}
+
+/** A request whose track stops before the server. Used as a still picture on the error page. */
+export function lostScenery(): Scenery {
+  applyAccent()
+  const tone = tones.workers!
+  const piece = box(1, .1, .5, tone.light, [.75, -.42, 1.5], .04)
+  piece.rotation.set(.3, .5, -.5)
+  return {
+    object: group(plinth(tone, 3.6), at(modules.server(tone), 2.1, .05, -.7, -.35),
+      box(2.6, .3, .7, tone.light, [-1.9, .2, .5], .06), box(.12, .9, .12, ink.paper, [-.75, .75, .15], .03), box(.12, .9, .12, ink.paper, [-.75, .75, .85], .03),
+      box(.1, .2, .95, ink.paper, [-.75, 1.1, .5], .03), at(piece, .4, .2, 1.4), ball(.3, ink.request, [-1.25, .65, .5], .6)),
+    view: { turn: -.3, lift: .42, size: 7.4, height: .7 }, update: () => false,
+  }
+}
+
 /** Everything scripts/posters.mjs turns into a still picture: [scene, width, height]. */
 export function pictures() {
   const list: Record<string, [() => Scenery, number, number]> = {}
   for (const name of Object.keys(modelTones) as ProjectModel[]) list['model-' + name] = [() => modelScenery(name, modelTones[name]), 512, 416]
+  list['scene-pile'] = [() => pileScenery([7, 8, 5, 7, 4].map(count => ({ label: '', count })), 'tests', { active: 0 }), 640, 540]
+  list['scene-mail'] = [() => mailScenery({ lines: [false, false, false], sent: false }), 640, 540]
+  list['scene-lost'] = [lostScenery, 640, 480]
   for (const name of Object.keys(modules) as Module[]) {
     list['part-' + name] = [() => ({
       object: group(modules[name](tones.background!)), view: { turn: -.3, lift: .4, size: 2.7, height: .95 }, update: () => false,

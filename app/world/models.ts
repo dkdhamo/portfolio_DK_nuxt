@@ -127,6 +127,32 @@ function stack(tone: Tone): Model {
 }
 
 const makers: Record<ProjectModel, (tone: Tone) => Model> = { toolhub, library, migration, headset, storefront, stack }
+
+/** The envelope on the homepage and the Contact page. `pose` opens the flap and lifts the letter. */
+export function envelope(tone: Tone) {
+  const flap = group(box(3, .1, 2.02, tone.light, [0, 0, 1.01], .05))
+  flap.position.set(0, 1.95, -.98)
+  const letter = box(2.6, 1.7, .1, ink.paper, [0, 1.5, .1], .05)
+  const widths = [1.7, 1.9, 1.1], lefts = [-.2, -.1, -.5]
+  const lines = widths.map((width, i) => box(width, .1, .04, i ? ink.stone : ink.request, [lefts[i]!, 1.95 - i * .3, .17], .02))
+  const object = group(
+    box(3.1, 1.9, .16, tone.body, [0, 1, -.98], .08), box(3.1, .16, 2, tone.deep, [0, .16, 0], .06),
+    box(.16, 1.5, 2, tone.body, [-1.5, .85, 0], .06), box(.16, 1.5, 2, tone.body, [1.5, .85, 0], .06), box(3.1, 1.35, .16, tone.light, [0, .8, .98], .08),
+    letter, ...lines, flap,
+  )
+  return {
+    object, lines,
+    pose(open: number, lift: number) {
+      // Closed, the flap slopes down to the lower front edge. A lowered letter shrinks to fit under it.
+      flap.rotation.x = .23 - open * 2.13
+      const fit = 1 + Math.min(0, lift) * .5
+      letter.position.y = 1.5 + lift
+      letter.scale.y = fit
+      lines.forEach((line, i) => { line.position.y = 1.5 + lift + (.45 - i * .3) * fit })
+    },
+  }
+}
+
 export function projectModel(name: ProjectModel, tone: Tone) {
   const model = makers[name](tone)
   model.move?.(0, 0)

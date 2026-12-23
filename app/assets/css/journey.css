@@ -69,6 +69,7 @@ body.home { margin: 0; background: #12302a; }
     display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 7px;
     font-size: 1rem; font-weight: 650; line-height: 1.2; text-decoration: none; cursor: pointer; box-shadow: none;
   }
+  .moves a { gap: 6px; }
   .stop .moves a[href^=mailto] { max-width: 100%; overflow-wrap: anywhere; padding-inline: 14px; }
   .stop .moves { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .stop .moves > :not(.main, .switch) { background: none; border: 1.5px solid #ffffff73; color: var(--paper); }
@@ -165,6 +166,12 @@ body.home { margin: 0; background: #12302a; }
   @media (max-width: 899px) {
     .stop { display: block; padding: 0; }
     .view { position: relative; width: 100%; height: 46svh; padding-top: 50px; }
+    /* Keeps the request box above the bottom navigation on the first screen. */
+    .stop.first .view { height: 34svh; }
+    .stop.first .panel { padding-top: 20px; }
+    .stop.first .lead { font-size: 1.0625rem; line-height: 1.5; margin-top: 12px; }
+    .stop.first .request { margin-top: 16px; }
+    .stop.first .role { margin-bottom: 8px; }
     .view img { height: 100%; }
     &.live .hint { bottom: 4px; font-size: .8125rem; white-space: normal; width: max-content; max-width: 92%; text-align: center; }
     .panel { width: 100%; padding: 26px var(--gutter) 60px; background: var(--sky); min-height: 54svh; border-radius: 20px 20px 0 0; }

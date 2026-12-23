@@ -3,7 +3,7 @@
     <div class="inner">
       <h2 id="flow-title">{{ flow.question }}</h2>
       <div class="model" aria-hidden="true">
-        <canvas ref="surface" :class="{ ready }" @pointermove="move" @pointerleave="view?.leave()" @pointerdown="down" @pointerup="up" />
+        <canvas ref="surface" :class="{ ready }" v-on="events" @click.capture="click" />
         <div v-show="ready" ref="tags" class="tags" />
         <div v-if="!ready" class="stills"><img v-for="(stage, i) in flow.stages" :key="i" :class="{ on: active === i }" :src="'/img/world/part-' + stage.model + '.webp'" alt="" width="320" height="300" loading="lazy" decoding="async" /></div>
         <p v-if="ready" class="tip">Pick a part to jump to it, or drag to turn</p>
@@ -35,20 +35,16 @@
 <script setup lang="ts">
 import type { Walkthrough } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
-import type { View } from '~/world/viewer'
 
 const props = defineProps<{ flow: Walkthrough; model: ProjectModel }>()
-const control = inject(switch3DKey)!
 const surface = ref<HTMLCanvasElement>()
 const tags = ref<HTMLElement>()
-const ready = ref(false)
 const active = ref(0)
 const cursor = ref(0)
 const walk = { active: 0, from: 0, progress: 1 }
-let view: View | undefined
-let gone = false
-let near = false
-let watcher: IntersectionObserver | undefined
+const { ready, events, click, wake } = useView({
+  canvas: surface, tags, pick: select, make: scenes => scenes.walkScenery(props.flow.stages, modelTones[props.model], walk),
+})
 
 function select(stage: number) { seek(props.flow.trace.findIndex(step => step.stage === stage)) }
 function seek(index: number) {
@@ -61,48 +57,8 @@ function seek(index: number) {
     walk.active = active.value = step.stage
     walk.progress = 0
   }
-  view?.wake()
+  wake()
 }
-async function start() {
-  if (view || !near || !control.wanted.value) return
-  try {
-    const [{ createView }, { walkScenery }] = await Promise.all([import('~/world/viewer'), import('~/world/scenery')])
-    await sceneTurn()
-    if (gone || view || !near || !control.wanted.value) return
-    view = createView({
-      canvas: surface.value!, tags: tags.value, scenery: walkScenery(props.flow.stages, modelTones[props.model], walk),
-      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, force: control.force.value,
-    })
-    ready.value = true
-  } catch { control.fail() }
-}
-function stop() { view?.dispose(); view = undefined; ready.value = false }
-
-let held: { x: number; last: number; moved: boolean } | undefined
-function down(e: PointerEvent) { if (e.isPrimary && !e.button) held = { x: e.clientX, last: e.clientX, moved: false } }
-function move(e: PointerEvent) {
-  if (!view) return
-  if (held && e.buttons) {
-    if (Math.abs(e.clientX - held.x) > 6) held.moved = true
-    if (held.moved) view.drag((e.clientX - held.last) * .008)
-    held.last = e.clientX
-  }
-  if (e.pointerType === 'mouse') {
-    view.point(e.clientX, e.clientY)
-    surface.value!.style.cursor = view.part(e.clientX, e.clientY) >= 0 ? 'pointer' : 'grab'
-  }
-}
-function up(e: PointerEvent) {
-  const part = held && !held.moved ? view?.part(e.clientX, e.clientY) ?? -1 : -1
-  if (part >= 0) select(part)
-  held = undefined
-}
-watch(control.wanted, wanted => { if (wanted) start(); else stop() })
-onMounted(() => {
-  watcher = new IntersectionObserver(entries => { near = entries.at(-1)!.isIntersecting; if (near) start() }, { rootMargin: '200px' })
-  watcher.observe(surface.value!)
-})
-onBeforeUnmount(() => { gone = true; watcher?.disconnect(); stop() })
 </script>
 
 <style scoped>

@@ -13,7 +13,8 @@ import { drawsOnProcessor } from './support'
 export type Scenery = {
   object: Group
   view: { turn: number; lift: number; size: number; height: number }
-  labels?: { text: string; at: Vector3 }[]
+  /** With `part` the label follows that object. */
+  labels?: { text: string; at: Vector3; part?: Object3D }[]
   /** `interest` goes from 0 to 1 while the visitor points at it. Returns true while it needs more frames. */
   update: (dt: number, time: number, interest: number, hovered: number) => boolean
 }
@@ -138,7 +139,9 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
       // WebGL counts from the bottom, so the picture sits at the lower edge of the shared area.
       context.drawImage(renderer.domElement, 0, shared.height - h, w, h, 0, 0, w, h)
       labels.forEach((label, i) => {
-        spot.copy(label.at).applyMatrix4(object.matrixWorld).project(camera)
+        spot.copy(label.at)
+        if (label.part) spot.z += label.part.position.z
+        spot.applyMatrix4(object.matrixWorld).project(camera)
         nodes[i]!.style.transform = `translate(${((spot.x + 1) / 2 * width).toFixed(1)}px,${((1 - spot.y) / 2 * height).toFixed(1)}px) translate(-50%,-50%)`
       })
       const settled = before === [interest, spin, leanX, leanY].join()

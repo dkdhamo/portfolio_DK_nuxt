@@ -106,7 +106,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   ul { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
   li:last-child, .nav-item-link::after { display: none; }
   ul::before { content: ''; position: absolute; width: 25%; inset: 0 auto 0 0; border-radius: 18px;
-    background: #ff954f; transform: translateX(calc(var(--active) * 100%)); transition: transform .28s var(--motion); }
+    background: var(--brand); transform: translateX(calc(var(--active) * 100%)); transition: transform .28s var(--motion); }
   ul:not(:has(.current))::before { display: none; }
   .nav-item-link { width: 100%; padding: 7px 0; flex-direction: column; gap: 3px; font-size: .75rem; line-height: 1.3; border-radius: 18px; }
   .nav-item-link.current { color: #101515; font-weight: 600; }

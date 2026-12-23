@@ -1,23 +1,41 @@
 <template>
-  <div class="error-page">
-    <div class="error-inner text-center">
-      <div class="error-code">{{ error?.statusCode || 500 }}</div>
-      <h1 class="error-msg">{{ error?.statusCode === 404 ? 'Page not found.' : 'Something went wrong.' }}</h1>
-      <p v-if="error?.statusCode === 404" class="open-sans-font mt-3">The page you are looking for doesn't exist or has been moved.</p>
-      <p v-else class="open-sans-font mt-3">Please try again in a moment.</p>
-      <button class="btn btn-about mt-4" @click="clearError({ redirect: '/' })">Back to Home</button>
-    </div>
-  </div>
+  <NuxtLayout name="default">
+    <section class="lost">
+      <div>
+        <h1>{{ missing ? 'This request has nowhere to go' : 'Something broke on the way' }}</h1>
+        <p v-if="missing">There is no page at <code>{{ path }}</code>. It may have moved, or the link has a typo.</p>
+        <p v-else>The server could not answer. Try again in a moment.</p>
+        <nav aria-label="Where to go next">
+          <a v-if="!missing" class="main" :href="path">Try again</a>
+          <a :class="{ main: missing }" href="/">Start page</a><a href="/portfolio">Projects</a><a href="/about">About</a><a href="/contact">Contact</a>
+        </nav>
+        <small>Status {{ error?.statusCode || 500 }}</small>
+      </div>
+      <img src="/img/world/scene-lost.webp" alt="" width="640" height="480" />
+    </section>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ error: { statusCode?: number; message?: string } | null }>()
-const { error } = toRefs(props)
+// Plain links load the next page from scratch, which also works when the app itself is what failed.
+const props = defineProps<{ error: { statusCode?: number; url?: string } | null }>()
+const missing = computed(() => props.error?.statusCode === 404)
+// The server renders this page at an internal address, so the requested one comes from the error.
+const path = (props.error?.url || useRequestURL().pathname).split('?')[0]!
+useHead({ title: () => missing.value ? 'Page not found | Dhamodhara Kannan (DK)' : 'Temporarily unavailable | Dhamodhara Kannan (DK)', meta: [{ name: 'robots', content: 'noindex' }] })
 </script>
 
 <style scoped>
-.error-page { background: #101515; padding: 24px; }
-.error-page .error-code { color: #ff914e; font: 600 1.15rem monospace; }
-.error-page .error-msg { font-size: clamp(1.8rem, 4vw, 2.6rem); text-transform: none; letter-spacing: -.035em; margin: 18px 0; }
-.error-page .btn { font-size: 1rem; border-radius: 4px; text-transform: none; }
+.lost { box-sizing: border-box; background: #3b1d46; margin-top: -75px; min-height: min(100svh, 860px); padding: 110px var(--gutter) 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.1rem, 4.6vw, 4rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1.02; margin: 0; text-wrap: balance; }
+p { font-size: 1.125rem; line-height: 1.58; color: #ece6ee; margin: 20px 0 0; max-width: 46ch; }
+code { font: inherit; font-weight: 650; color: #fff; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 20px; }
+nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 7px; border: 1.5px solid #ffffff73; color: var(--paper); font-weight: 650; text-decoration: none; }
+nav a:hover { border-color: var(--paper); background: #ffffff14; }
+nav .main { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
+nav .main:hover { background: var(--brand-light); }
+small { font-size: .9375rem; color: #dcb2ea; }
+img { width: 100%; height: auto; }
+@media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } img { order: -1; max-width: 420px; } }
 </style>
