@@ -123,3 +123,8 @@ test('fixed mobile navigation works before hydration and distinguishes a case fr
   await page.locator('a.btn-download').waitFor()
   assert.equal(await menu.locator('.current').getAttribute('aria-current'),'page')
 })
+
+test('homepage styles stay on the homepage', async t => {
+  const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280)
+  assert.notEqual(await page.locator('.architecture .trace').evaluate(node => getComputedStyle(node).position), 'fixed')
+})
