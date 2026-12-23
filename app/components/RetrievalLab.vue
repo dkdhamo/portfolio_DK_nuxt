@@ -32,7 +32,7 @@ label { display: block; font-weight: 600; margin-bottom: 8px; }
 form div { display: flex; border: 1.5px solid #14201e; border-radius: 9px; padding: 4px; }
 input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: inherit; padding: 0 12px; }
 input:focus { outline: none; }
-form div:focus-within { outline: 3px solid #d9581a; outline-offset: 2px; }
+form div:focus-within { outline: 3px solid var(--brand-deep); outline-offset: 2px; }
 form button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; cursor: pointer; }
 .lab p { color: inherit; font-size: 1rem; margin: 12px 0 0; }
 .tries button { border: 0; background: none; padding: 8px 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: #14201e; }
@@ -42,7 +42,7 @@ li span { grid-column: 1 / -1; font-size: .875rem; color: #4c5753; }
 meter { width: 100%; height: 12px; }
 meter::-webkit-meter-bar { background: #e3e0d6; border: 0; border-radius: 4px; height: 12px; }
 meter::-webkit-meter-optimum-value { background: #6d7a75; border-radius: 4px; }
-.best meter::-webkit-meter-optimum-value { background: #d9581a; }
+.best meter::-webkit-meter-optimum-value { background: var(--brand-deep); }
 meter::-moz-meter-bar { background: #6d7a75; }
 .lab .reply { padding: 14px 16px; background: #ece8dc; border-radius: 8px; font-weight: 600; }
 .reply small { display: block; font-weight: 450; }

@@ -22,9 +22,44 @@
         <p>Leave fields empty to use your profile and the DK share card.</p>
         <label>Page title<input v-model="draft.seo.title" class="admin-input" maxlength="80" /></label>
         <label>Page description<textarea v-model="draft.seo.description" class="admin-input" rows="3" maxlength="180" /></label>
-        <label>Share image path<input v-model="draft.seo.image" placeholder="/img/dk-share.png" class="admin-input" maxlength="256" /></label>
-        <img class="share" v-if="validHome(draft)" :src="draft.seo.image || '/img/dk-share.png'" loading="lazy" alt="Homepage share preview" />
+        <AdminImageField v-model="draft.seo.image" label="Share image" hint="empty uses the DK share card" />
+        <fieldset v-for="(name, key) in seoPages" :key="key">
+          <legend>{{ name }} page</legend>
+          <label>Page title<input v-model="draft.pages[key].title" class="admin-input" maxlength="80" /></label>
+          <label>Page description<textarea v-model="draft.pages[key].description" class="admin-input" rows="2" maxlength="180" /></label>
+        </fieldset>
+        <p>Each project has its own title and description in <NuxtLink to="/admin/projects">Projects</NuxtLink>.</p>
       </details>
+      <section class="admin-card">
+        <h2>Colours</h2>
+        <p>The accent marks the visitor's request and everything they can press, also in 3D. Still pictures shown before 3D loads keep the original orange.</p>
+        <div class="presets">
+          <button v-for="(preset, name) in themePresets" :key="name" type="button" :aria-pressed="same(preset)" @click="draft.theme = { ...preset }">
+            <i :style="{ background: `linear-gradient(90deg, ${preset.accent} 50%, ${preset.background} 50%)` }" />{{ name }}</button>
+        </div>
+        <div class="tech">
+          <label>Accent<input v-model="draft.theme.accent" type="color" class="admin-input" /></label>
+          <label>Page background<input v-model="draft.theme.background" type="color" class="admin-input" /></label>
+        </div>
+        <p v-for="problem in themeProblems(draft.theme)" :key="problem" class="admin-alert-error" role="alert">{{ problem }}</p>
+      </section>
+      <section class="admin-card">
+        <h2>Extra links</h2>
+        <p>Shown next to LinkedIn and GitHub on the homepage, About and Contact. Those two are in <NuxtLink to="/admin/personal">Profile</NuxtLink>.</p>
+        <fieldset v-for="(link, i) in draft.links" :key="i">
+          <legend>Link {{ i + 1 }}</legend>
+          <div class="order">
+            <button type="button" :disabled="!i" @click="swap(i, -1)">Move up</button>
+            <button type="button" :disabled="i === draft.links.length - 1" @click="swap(i, 1)">Move down</button>
+            <button type="button" @click="draft.links.splice(i, 1)">Remove</button>
+          </div>
+          <div class="tech">
+            <label>Name<input v-model.trim="link.label" class="admin-input" maxlength="30" /></label>
+            <label>Address<input v-model.trim="link.url" class="admin-input" maxlength="500" placeholder="https://" /></label>
+          </div>
+        </fieldset>
+        <button type="button" class="admin-btn admin-btn-secondary" :disabled="draft.links.length >= maxLinks" @click="draft.links.push({ label: '', url: '' })">Add link</button>
+      </section>
       <details v-for="key in stopKeys" :key="key" class="admin-card">
         <summary>Stop: {{ draft.stops[key].label || key }}</summary>
         <label>Name in the progress bar<input v-model="draft.stops[key].label" class="admin-input" maxlength="16" required /></label>
@@ -71,36 +106,23 @@
           <button type="button" class="admin-btn admin-btn-secondary" @click="load(item.content)">Load into editor</button>
         </div>
       </details>
+      <div v-if="problems.length" class="admin-alert-error" role="alert"><p v-for="problem in problems" :key="problem">{{ problem }}</p></div>
       <div class="publish admin-card">
         <span role="status">{{ status || (dirty ? 'Unpublished changes' : 'Revision ' + revision) }}</span>
-        <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" ref="previewButton" :aria-expanded="preview" @click="togglePreview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+        <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
         <button type="submit" class="admin-btn admin-btn-primary" :disabled="!dirty || busy">{{ busy ? 'Publishing…' : 'Publish changes' }}</button>
       </div>
-      <section v-if="preview" class="sample" tabindex="-1" ref="sample">
-        <h2>Content outline</h2>
-        <button type="button" class="admin-btn admin-btn-secondary" @click="togglePreview">Return to editor</button>
-        <p>{{ draft.technologies.join(' · ') }}</p>
-        <article v-for="key in groupKeys" :key="key">
-          <h3>{{ groupNames[key] }}</h3>
-          <p>{{ visible(draft.layout,key).join(' → ') }}</p>
-        </article>
-        <article v-for="key in stopKeys" :key="'stop-' + key">
-          <h3>{{ draft.stops[key].title }}</h3>
-          <p>{{ draft.stops[key].detail }}</p>
-        </article>
-        <article v-for="key in collections" :key="key">
-          <h3>{{ labels[key] }}</h3>
-          <p v-for="(item,i) in rows(key)" :key="i">{{ Object.values(item).join(' · ') }}</p>
-        </article>
-      </section>
+      <AdminSitePreview v-if="preview" :path="page" :content="{ 'published-home': shown }">
+        <select v-model="page" class="admin-input page" aria-label="Page to preview"><option value="/">Home</option><option value="/about">About</option><option value="/portfolio">Projects</option><option value="/contact">Contact</option></select>
+      </AdminSitePreview>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { stopKeys, validWorld } from '#shared/journey'
-import { visible, groupKeys, groupNames } from '#shared/layout'
-import { collections, defaults, upgradeHome, validHome, type Homepage } from '#shared/home'
+import { stopKeys } from '#shared/journey'
+import { collections, defaults, homeProblems, upgradeHome, validHome, type Homepage } from '#shared/home'
+import { maxLinks, seoPages, themePresets, themeProblems, type Theme } from '#shared/site'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Site editor · DK Studio' })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
@@ -112,14 +134,15 @@ const copy = (data: unknown): Required<Homepage> =>
 const draft = ref(copy(saved.value))
 const busy = ref(false)
 const preview = ref(false)
-const sample = ref<HTMLElement>()
-const previewButton = ref<HTMLButtonElement>()
-async function togglePreview() {
-  preview.value = !preview.value
-  await nextTick()
-  const target = preview.value ? sample.value : previewButton.value
-  target?.focus({preventScroll:true})
-  target?.scrollIntoView({block:'start'})
+const page = ref('/')
+/** The preview keeps the last state it can draw while a colour or number is half typed. */
+const shown = shallowRef<Homepage>(draft.value)
+watch(draft, value => { if (validHome(value, true)) shown.value = JSON.parse(JSON.stringify(value)) }, { deep: true, immediate: true })
+const problems = ref<string[]>([])
+const same = (theme: Theme) => theme.accent === draft.value.theme.accent && theme.background === draft.value.theme.background
+function swap(index: number, step: number) {
+  const list = draft.value.links
+  list.splice(index + step, 0, ...list.splice(index, 1))
 }
 const status = ref('')
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(copy(saved.value)))
@@ -143,21 +166,13 @@ function restoreDraft(data: Record<string,unknown>) {
 function load(content: Homepage) {
   if (!dirty.value || confirm('Replace unpublished edits with this revision?')) draft.value = copy(content)
 }
-watch(draft, () => { status.value = '' }, { deep: true, flush: 'sync' })
-onBeforeRouteLeave(() => !dirty.value || confirm('Leave without publishing your changes?'))
-function warn(e: BeforeUnloadEvent) {
-  if (dirty.value) { e.preventDefault(); e.returnValue = true }
-}
-onMounted(() => window.addEventListener('beforeunload', warn))
-onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
+watch(draft, () => { status.value = ''; problems.value = [] }, { deep: true, flush: 'sync' })
+useUnsaved(dirty)
 
 async function publish() {
-  if (!validWorld(draft.value.world)) {
-    status.value = 'Check the numbers: search must get faster (whole milliseconds) and coverage must go up (0 to 100).'
-    return
-  }
-  if (!validHome(draft.value)) {
-    status.value = 'Fill in every heading, text and link, and check the share image path before publishing.'
+  problems.value = homeProblems(draft.value)
+  if (problems.value.length) {
+    status.value = 'Not published yet. See the notes above.'
     return
   }
   busy.value = true
@@ -168,7 +183,9 @@ async function publish() {
     if (!error.value) draft.value = copy(saved.value)
     status.value = error.value ? 'Saved. Reload to see the new revision.' : 'Published revision ' + revision.value
   } catch (e) {
-    status.value = (e as { statusCode?: number }).statusCode === 409
+    const { statusCode, data } = e as { statusCode?: number; data?: { data?: { problems?: string[] } } }
+    problems.value = data?.data?.problems ?? []
+    status.value = statusCode === 401 ? 'You are signed out. Sign in again in another tab, then retry.' : statusCode === 409
       ? 'Another revision was published. Copy your edits before reloading.'
       : 'Unable to publish. Your edits are still here.'
   } finally { busy.value = false }
@@ -176,7 +193,13 @@ async function publish() {
 </script>
 
 <style scoped>
-.share { width: min(420px,100%); border-radius: 12px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.presets button { display: flex; align-items: center; gap: 10px; border: 1px solid #a4bcb6; border-radius: 9px; background: #fff; padding: 6px 14px 6px 8px; font-weight: 600; color: #183f38; }
+.presets [aria-pressed=true] { outline: 3px solid #137e70; }
+.presets i { width: 44px; height: 28px; border-radius: 6px; }
+[type=color] { height: 48px; padding: 4px; }
+.page { width: auto; margin: 0; }
+.admin-alert-error p { margin: 0; }
 h2, summary { font-weight: 600; font-size: 1.1rem; }
 summary { cursor: pointer; }
 fieldset { margin: 18px 0; border-top: 1px solid #ddd; }
@@ -197,9 +220,6 @@ input[type=checkbox] { display: inline; accent-color: #275d54; width: 20px; heig
 .tech>div:focus-within { border-color: #1f5249; }
 .admin-card :focus-visible { outline: 3px solid #107265; outline-offset: 3px; }
 .publish { position: sticky; bottom: 8px; border: 1px solid #98b5ab; z-index: 2; }
-.sample { scroll-margin-top:80px; background: #101515; color: white; padding: 24px; border-radius: 12px; }
-.sample h3 { color: #ff914e; font-size: 1.2rem; }
-.sample article { border-top: 1px solid #456; padding-top: 20px; }
 .publish { bottom:max(8px,env(safe-area-inset-bottom)); box-shadow:0 4px 16px #122a2721!important; }
 .publish span { font-size:14px; }
 @media(max-width:550px){ .publish { display:grid; grid-template-columns:auto 1fr; gap:6px; padding:10px!important; } .publish span { grid-column:1/-1; } .publish .admin-btn { padding-inline:8px; } }

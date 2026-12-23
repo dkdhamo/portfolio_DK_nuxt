@@ -89,27 +89,34 @@ Then update the GitHub OAuth App callback URL to `https://your-domain.com/auth/g
 
 ---
 
-## Admin Panel
+## Admin panel
 
-Visit `/admin` → Login with GitHub (only your GitHub account is allowed).
+Open `/admin` and sign in with GitHub. Only the account in `ADMIN_GITHUB_LOGIN` is accepted.
 
 | Page | What you can do |
 |------|----------------|
-| `/admin/personal` | Edit name, bio, current role, focus, contact details, links, and the "Selected impact" metrics |
-| `/admin/skills` | Add, edit, delete, reorder skills — `category` groups them on the About page |
-| `/admin/experience` | Add, edit, delete experience/education timeline entries |
-| `/admin/projects` | Add, edit, delete case studies (slug, summary, problem / what I built / outcome, gallery) |
-| `/admin/resume` | Update CV/resume download URL |
-| `/admin/contacts` | Read contact form submissions |
-| `/admin/analytics` | Daily visits/clicks, traffic sources, devices, and a raw event log |
+| Site editor | Order and visibility of every section, all headings and buttons, homepage stops and their numbers, colours, 3D settings, extra links, search title and description per page. Each publish is a revision you can load again |
+| Profile | Name, role, bio, portrait, contact details, LinkedIn, GitHub, selected impact |
+| Skills, Experience | Add, edit, reorder, hide, delete |
+| Projects | Add, edit, reorder, hide, delete. Case study text, cover, gallery, category, 3D model, walkthrough, sharing |
+| Resume | Upload a PDF, switch between uploads, or use a link |
+| Media library | Upload, describe and delete images. An image in use cannot be deleted |
+| Messages | Read, reply, mark, delete |
+| Analytics, Activity | Visits and clicks, and a history of admin changes |
 
----
+**Preview** shows unsaved edits on the real page, on desktop and phone width. Published pages are cached for up to a minute. Uploaded files are public immediately.
 
-## Update Resume PDF
-To update the resume PDF:
-1. Go to `/admin/resume`
-2. Paste a new URL (Google Drive, Dropbox, or upload a new PDF to `public/assets/resume/`)
-3. Click Save — the "Download CV" button on the About page updates immediately
+### Database updates
+
+All files in `migrations/` add tables only and can run more than once, except `content-fixes.sql`, which edits content and needs your review first.
+
+| File | Needed for |
+|------|-----------|
+| `homepage.sql` | Site editor |
+| `studio.sql` | Drafts, media library, project walkthroughs, activity |
+| `studio-library.sql` | Hiding skills, experience and highlights, and resume uploads |
+
+Back up the database before running them. The site keeps working while one is missing, and the admin names the file to run.
 
 ---
 
@@ -124,16 +131,9 @@ npm run db:studio    # Open Drizzle Studio (DB GUI)
 
 ---
 
-## Theming
+## Colours
 
-The accent colour is a single CSS custom property in `app/assets/css/style.css`:
-
-```css
-:root { --accent: #fa5b0f; }
-```
-
-The runtime style switcher and its ten skin stylesheets were removed — change the
-token to restyle the site.
+Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. Components use `--brand` and `--page` from `app/layouts/default.vue`. The still pictures in `public/img/world` keep the default orange until `scripts/posters.mjs` runs again.
 
 ---
 
@@ -149,8 +149,7 @@ Each project is a case study. Beyond the title and images, fill in:
 | `approach` | The design decisions and what you shipped |
 | `outcome` | The result — lead with a number where you have one |
 
-Projects with an empty `summary` or `outcome` are flagged in `/admin/projects`,
-because the index card looks empty without them.
+Projects with an empty `summary` or `outcome` are flagged in the project list.
 
 Backend and tooling projects with no UI to screenshot use hand-drawn SVG covers in
 `public/img/projects/`. `AppProjectImage` serves those directly, since Vercel's image
@@ -269,17 +268,15 @@ since 2009 and Bing treats it as a spam signal. Keyword coverage now lives in
 titles, descriptions, headings, body copy and structured data, which are the
 things that actually get read.
 
-## Portfolio redesign after Phase 16
+## How the site is built
 
-The public layout owns the content measure, focus styles, reduced motion rules and shared palette. Keep the admin layout separate. The name, role and focus sentence still use personal content with the existing fallback. The technology list and anonymized impact summaries are editorial copy in the home components. Review them separately when updating the CMS.
+The visitor is a request that travels through 3D stops, each showing one result from the profile.
 
-- The header exposes the resume directly on narrow screens. Keep the same URL resolver on About.
-- Project category filters travel to a case study as a query parameter. Canonical URLs stay on the original project paths.
-- HomeAppliedAI keeps the illustrative example and native steps in server-rendered HTML. RetrievalInstrument starts with an SVG. It imports the WebGL 2 renderer from app/utils/instrument.ts only when the canvas enters view. No model service or employer system receives these questions.
-- The encoder, index and answer drum share one vertex buffer and shader pair. The mesh uses 48, 72 or 96 angular segments. Check the canvas data-quality attribute for the chosen profile. The low profile skips multisampling and grain, caps density at 1 and schedules draws at about 30 Hz during interaction. Balanced and high cap density at 1.5 and 2.
-- Check all three steps, horizontal drag, native vertical scrolling, keyboard rotation, Expand and Reset. In reduced motion the camera should settle immediately. Disable WebGL to verify the illustration and explanation remain usable. After navigation away, the observer, frame request, program and buffer should be released.
-- Test keyboard navigation, touch, reduced motion and the no-script fallback. Check 320px, 768px and 1440px at normal zoom as well as enlarged text. Use a local fixture with outgoing email disabled. Keep browser captures and local reports outside the build and repository.
-- No new runtime packages are required. With the documented local environment, run `npm test` and `npm run build` before review.
+- `shared/journey.ts` holds the text and numbers of the stops, and `shared/sims.ts` the small simulations. The page, the 3D and the tests all use the same classes.
+- `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
+- `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion.
+- After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures.
+- `shared/architecture.ts` holds the default walkthrough of each project. Use fictional examples and keep employer details out.
 
 ## Local regression checks
 
@@ -287,50 +284,6 @@ Run `npm ci` and `npm test` with Node 24. The database tests use temporary or in
 
 For browser checks, start the local preview with the sample MCP and RAG projects, email disabled and a local database. Install Chromium with `npx playwright-core install chromium` or set `CHROME_PATH` to an installed Chrome executable. Run `npm run test:browser`. The default preview is http://127.0.0.1:3011. Set `PORTFOLIO_URL` for another local port.
 
-The suite blocks external requests, skips analytics and checks keyboard search, WebGL controls, server-rendered metadata, script-free navigation and the build example. The retrieval example ranks three fixed passages in the browser using binary word vectors. It quotes the best match or reports no matching passage.
+The suite blocks external requests, skips analytics and expects a signed-out preview built from the sample projects. Contact form success is simulated, so nothing is sent or stored. `npm run test:engines` checks Firefox and WebKit when Playwright has them installed.
 
-## Homepage publishing
-
-Apply `migrations/homepage.sql` to the intended SQLite database before using the editor. It adds one empty table and leaves existing data unchanged. The public page uses the bundled copy until the first publish. The editor at `/admin/home` requires the configured GitHub owner. The local production preview does not enable automatic admin sign-in.
-
-The editor supports three featured technologies, three impact stories, two AI projects, four expertise groups, three search passages and three illustrative build responses. These counts match the layout and 3D controls. Sections can be hidden or reordered. Hiding content is a presentation setting. The public API still returns the published content, so keep all entries public-safe.
-
-Each publish appends a revision and checks the previously loaded revision number. The editor lists the latest ten. Loading one replaces the editor draft. Publish again to make that version current. An older open tab must reload after a conflicting publish. Copy unsaved edits before reloading. The preview shows the text and order. Public page caches may take a minute to reflect edits.
-
-The browser tests expect a signed-out local preview. Contact form success is simulated in the browser to avoid sending email or inserting messages.
-
-## Project walkthroughs and sharing
-
-The five project walkthroughs map slugs to three stages in `shared/architecture.ts`. Each stage selects a model from `app/utils/scene.ts`. The canvas uses an orthographic projection. It redraws on interaction and resize, and suspends off screen. All three stage descriptions render on the server for script-free browsing. The build example and retrieval demonstration run on local sample data.
-
-Use **Homepage → Search and sharing** to override the homepage title, description or social card. The image must be a local path to an existing PNG, JPEG or WebP. The default card is `public/img/dk-share.png` and its editable source is `scripts/share-card.svg`. Existing homepage revisions continue to work without these optional fields.
-
-For the full browser suite use the five sample projects with default build and search examples. Run tests against the isolated local preview with no real mail service configured. Local scores vary with machine load. Compare the median of three runs for mobile and desktop separately.
-
-## Guided project tour
-
-Use the homepage tour to open the interactive viewer. It requests the public project list only when opened and only includes published projects with a matching walkthrough definition. The project gallery uses a static workflow as its fallback. A project detail page exposes the stage descriptions without JavaScript.
-
-Each walkthrough in `shared/architecture.ts` has a short design consideration and an ordered example trace. Stage indices are zero-based and may repeat when a response travels back to the caller. The examples are teaching aids. Keep identifiers fictional and avoid private data or production metrics. The trace text and diagrams are maintained in code, while the build records and project descriptions use the existing editors.
-
-## Portfolio editor
-
-Apply migrations/homepage.sql and migrations/studio.sql to a backed-up local database before editing. Both can be repeated. Keep test data separate from production. Use the configured GitHub owner account for admin access.
-
-- Homepage supports private drafts, public revisions, section order, visibility, variable entries and sharing metadata. Retrieval uses three source passages.
-- Projects start hidden. Save a private draft to keep changes out of public queries. The project editor can customize three architecture stages and their playback, disable the walkthrough, and set search and sharing metadata. Editing a project saves its previous values as a private copy. Loading a copy changes the form until you save. The editor lists the most recent twelve copies per item.
-- Uploaded media is public immediately. Upload only approved assets. The server converts a single JPEG, PNG or WebP to WebP. Copy its path into the corresponding field. Uploaded assets are separate from draft history.
-- Activity records successful authenticated writes with the account, route and time. It is a best-effort history. In-process write throttling applies per running instance.
-- Keep employer outcomes anonymous. Review all metrics before publication. Use only fictional input in walkthroughs.
-
-### Local recovery drill
-
-With Node 24 from the project directory, run `node scripts/local-backup.mjs backup before-edit` for .data/local.db. Store backups securely outside source control. Run `node scripts/local-backup.mjs restore before-edit` to verify a separate .data/restored-before-edit.db. Both commands reject existing destination files and check SQLite integrity and foreign keys. Inspect the recovered file separately. These commands do not connect to Turso.
-
-Run `npm test` for unit, migration and recovery tests. With the local preview running, use `npm run test:browser` and `npm run test:engines` for browser coverage. Firefox and WebKit require the matching Playwright binaries.
-
-### Site layout controls
-
-Open **Site editor** and choose an area in **Page layout**. Arrows rearrange blocks in reading order for all screen sizes. Checkboxes hide optional blocks. Hidden elements are still public data. Fixed navigation destinations, required contact fields and core content remain available. Use the record editors for individual project content, skills, experience and their sort order. Project cards and case studies share common layouts. The content outline is a text preview.
-
-The layout and shared copy are saved in the existing homepage revision, with a fallback for older records. Private drafts are separate. Publishing checks the revision number to detect concurrent editing. To undo a publication, open Recent revisions, load the desired revision and republish. No database schema change is needed if the homepage and studio migrations are already installed.
+Scores vary with machine load. Compare the median of three Lighthouse runs, for phone and desktop separately.

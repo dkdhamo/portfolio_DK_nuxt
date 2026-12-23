@@ -73,7 +73,7 @@ body.home { margin: 0; background: #12302a; }
   .stop .moves { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .stop .moves > :not(.main, .switch) { background: none; border: 1.5px solid #ffffff73; color: var(--paper); }
   .stop .moves > :not(.main, .switch):hover { border-color: var(--paper); background: #ffffff14; }
-  .stop :is(.main, .request button):hover { background: #ffa56e; }
+  .stop :is(.main, .request button):hover { background: var(--brand-light); }
   .stop button:disabled { opacity: .55; cursor: default; }
   .stop .tools { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 20px 0 0; font-size: .9375rem; color: #cfdcd5; }
   .stop .more { display: flex; flex-wrap: wrap; gap: 4px 22px; }
@@ -137,7 +137,7 @@ body.home { margin: 0; background: #12302a; }
   .receipt h3 { font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
   .receipt ol { list-style: none; margin: 0 0 8px; padding: 0; }
   .receipt li { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 8px; font-size: .875rem; line-height: 1.75; }
-  .receipt i { height: 9px; background: #d9581a; border-radius: 2px; }
+  .receipt i { height: 9px; background: var(--brand-deep); border-radius: 2px; }
   .receipt b { text-align: right; font-variant-numeric: tabular-nums; }
   .receipt small { color: #4c5753; font-size: .8125rem; }
 

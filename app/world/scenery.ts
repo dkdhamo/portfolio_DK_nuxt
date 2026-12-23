@@ -1,13 +1,14 @@
 import { Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'three'
 import type { Module } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
-import { at, ball, box, boxShape, group, ink, plinth, ring, tones, tube, type Tone } from './kit'
+import { applyAccent, at, ball, box, boxShape, group, ink, plinth, ring, tones, tube, type Tone } from './kit'
 import { projectModel } from './models'
 import type { Scenery } from './viewer'
 import { modelTones } from '../utils/skies'
 
 /** One project's model on its plinth. */
 export function modelScenery(name: ProjectModel, toneName: string): Scenery {
+  applyAccent()
   const tone = tones[toneName]!, model = projectModel(name, tone)
   model.object.position.y = .06
   return {
@@ -61,6 +62,7 @@ const modules: Record<Module, (tone: Tone) => Group> = {
 export type Walk = { active: number; from: number; progress: number }
 /** Three parts joined by a track. The orange ball is the example request. */
 export function walkScenery(stages: { label: string; model: Module }[], toneName: string, walk: Walk): Scenery {
+  applyAccent()
   const tone = tones[toneName]!
   const spots = [new Vector3(-2.75, 0, .35), new Vector3(0, 0, -.75), new Vector3(2.75, 0, .35)]
   const base = plinth(tone, 4.6)

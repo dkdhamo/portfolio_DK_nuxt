@@ -2,7 +2,7 @@ import {
   CatmullRomCurve3, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Object3D, PCFShadowMap,
   PerspectiveCamera, Raycaster, Scene, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import { ball, disposeKit, group, ink, pill, tones } from './kit'
+import { applyAccent, ball, disposeKit, group, ink, pill, tones } from './kit'
 import { drawsOnProcessor } from './support'
 import { stations, type Act, type Content, type Station } from './stations'
 
@@ -23,6 +23,7 @@ export type WorldOptions = {
 }
 
 export function createWorld({ canvas, labels: labelBox, stops, content, reduced, low, force, onAct }: WorldOptions) {
+  applyAccent()
   const renderer = new WebGLRenderer({ canvas, antialias: !low, failIfMajorPerformanceCaveat: !force, powerPreference: 'high-performance' })
   if (!force && drawsOnProcessor(renderer)) {
     renderer.dispose()

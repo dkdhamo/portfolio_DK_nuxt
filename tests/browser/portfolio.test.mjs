@@ -37,7 +37,17 @@ for (const width of [390, 820]) {
 
 test('private revision history requires authentication', async t => {
   const page = await visit(t, '/', 1024)
-  assert.equal(await page.evaluate(async () => (await fetch('/api/admin/home')).status), 401)
+  const refused = await page.evaluate(async () => {
+    const calls = [
+      ['GET', 'home'], ['GET', 'projects'], ['GET', 'contacts'], ['GET', 'media'], ['GET', 'files'], ['GET', 'entries/skills'],
+      ['PUT', 'home'], ['POST', 'entries/skills'], ['PUT', 'entries/skills/order'], ['PUT', 'entries/skills/1/visibility'], ['DELETE', 'entries/skills/1'],
+      ['PUT', 'projects/order'], ['PUT', 'projects/1/visibility'], ['DELETE', 'projects/1'], ['POST', 'files'], ['DELETE', 'files/1'],
+      ['POST', 'media'], ['PUT', 'media/1'], ['DELETE', 'media/1'], ['PUT', 'contacts/1'], ['DELETE', 'contacts/1'],
+    ]
+    const send = ([method, path]) => fetch('/api/admin/' + path, method === 'GET' ? {} : { method, headers: { 'content-type': 'application/json' }, body: '{}' })
+    return (await Promise.all(calls.map(async call => [call.join(' '), (await send(call)).status]))).filter(([, status]) => status !== 401)
+  })
+  assert.deepEqual(refused, [])
   assert.equal(await page.evaluate(async () => {
     const value = await (await fetch('/api/content/home')).json()
     return 'author' in value || 'revision' in value

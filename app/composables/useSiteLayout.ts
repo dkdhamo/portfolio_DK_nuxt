@@ -1,8 +1,18 @@
-import { initialLayout, visible, type Layout, type Group } from '#shared/layout'
+import { visible, type Group } from '#shared/layout'
+import { defaultHome, type Homepage } from '#shared/home'
+import type { SeoPage } from '#shared/site'
 
-export const siteLayoutKey: InjectionKey<ComputedRef<Layout>> = Symbol('portfolio-layout')
+/** The published site content, shared by the layout with everything inside it. */
+export const siteContentKey: InjectionKey<ComputedRef<Homepage>> = Symbol('site-content')
 export function useSiteLayout() {
-  const layout = inject(siteLayoutKey, () => computed(() => initialLayout()), true)
-  const blocks = (group: Group) => visible(layout.value,group)
-  return { blocks, copy:computed(()=>layout.value.copy) }
+  const site = inject(siteContentKey, () => computed(() => defaultHome()), true)
+  const blocks = (group: Group) => visible(site.value.layout, group)
+  /** Page title and description from the Site editor, or the given defaults. */
+  function seo(page: SeoPage, title: string, description: () => string) {
+    return {
+      seoTitle: computed(() => site.value.pages[page].title.trim() || title),
+      seoDescription: computed(() => site.value.pages[page].description.trim() || metaDescription(description())),
+    }
+  }
+  return { blocks, copy: computed(() => site.value.layout.copy), links: computed(() => site.value.links), seo }
 }

@@ -43,6 +43,7 @@
                       <AppGlyph name="github" />
                     </a>
                   </li>
+                  <li v-for="link in links" :key="link.url" class="named"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
                 </ul>
               </div>
             </template>
@@ -150,25 +151,23 @@
 </template>
 
 <script setup lang="ts">
-const { copy } = useSiteLayout()
+const { copy, links, seo } = useSiteLayout()
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
 
 const BASE = SITE_URL
 
-const { data } = await useFetch('/api/content/personal')
+const { data } = await useFetch('/api/content/personal', { key: 'personal' })
 const info = computed(() => (data.value as any)?.info)
 
-const seoTitle = 'Contact Dhamodhara Kannan (DK) — Hire a Full Stack Engineer'
-const seoDescription = metaDescription(
-  'Contact Dhamodhara Kannan (DK), a full-stack software engineer in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.',
-)
+const { seoTitle, seoDescription } = seo('contact', 'Contact Dhamodhara Kannan (DK) — Hire a Full Stack Engineer',
+  () => 'Contact Dhamodhara Kannan (DK), a full-stack software engineer in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
 
 useSeoMeta({
   title: seoTitle,
   description: seoDescription,
   ...socialMeta({
-    title: seoTitle,
-    description: seoDescription,
+    title: seoTitle.value,
+    description: seoDescription.value,
     url: `${BASE}/contact`,
     image: absoluteUrl('/img/blog/edited_pp.jpg'),
   }),
@@ -186,8 +185,8 @@ useHead({
           '@type': 'ContactPage',
           '@id': `${BASE}/contact#contactpage`,
           url: `${BASE}/contact`,
-          name: seoTitle,
-          description: seoDescription,
+          name: seoTitle.value,
+          description: seoDescription.value,
           inLanguage: 'en',
           isPartOf: { '@id': `${SITE_URL}/#website` },
           about: { '@id': `${SITE_URL}/#person` },
@@ -313,7 +312,7 @@ async function submitForm() {
   .contactform.delivered { animation: delivered .72s ease-out; }
   .send .action-label { animation: label-in .26s var(--motion); }
   .send.sent svg path { stroke-dasharray:32; animation: check-in .46s ease-out; }
-  .send.sending { background-image:linear-gradient(100deg,#ff914e 20%,#ffc28d 50%,#ff914e 80%); animation: sending-light 1.2s linear infinite; }
+  .send.sending { background-image:linear-gradient(100deg,var(--brand) 20%,var(--brand-light) 50%,var(--brand) 80%); animation: sending-light 1.2s linear infinite; }
   @keyframes sending-light { from { background-position:100% 0; } to { background-position:0 0; } }
   @keyframes check-in { from { stroke-dashoffset:32; } }
   @keyframes label-in { from { opacity:.5; translate:0 4px; } }

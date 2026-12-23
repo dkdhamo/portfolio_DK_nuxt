@@ -16,10 +16,10 @@
   </details>
   <details class="editor">
     <summary>Search and sharing</summary>
-    <p>Leave fields empty to use the case study defaults. <NuxtLink to="/admin/media" target="_blank">Open media library ↗</NuxtLink></p>
+    <p>Leave fields empty to use the case study defaults.</p>
     <label>Search title<input v-model="value.title" maxlength="90" class="admin-input" /></label>
     <label>Search description<textarea v-model="value.description" maxlength="200" class="admin-input" /></label>
-    <label>Share image URL<input v-model="value.image" maxlength="500" class="admin-input" /></label>
+    <AdminImageField v-model="value.image" label="Share image" hint="shown when someone shares the link" @caption="text => value.alt ||= text" />
     <label>Image description<input v-model="value.alt" maxlength="160" class="admin-input" :required="!!value.image" /></label>
   </details>
   <details class="editor">

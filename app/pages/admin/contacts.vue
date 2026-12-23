@@ -1,60 +1,46 @@
 <template>
-  <div>
-    <h1 class="admin-title">Messages <span v-if="unreadCount" class="unread-badge">{{ unreadCount }} new</span></h1>
-    <div class="admin-card">
-      <div v-if="!contacts.length" style="color:#888;font-size:14px;">No messages yet.</div>
-      <div
-        v-for="msg in contacts"
-        :key="msg.id"
-        class="message-item"
-        :class="{ unread: !msg.isRead }"
-      >
-        <div class="message-header">
-          <div class="message-from">
-            <strong>{{ msg.name }}</strong>
-            <span class="message-email">{{ msg.email }}</span>
-          </div>
-          <div class="message-meta">
-            <span class="message-date">{{ formatDate(msg.createdAt) }}</span>
-            <button v-if="!msg.isRead" @click="markRead(msg.id)" class="admin-btn admin-btn-secondary" style="font-size:11px;padding:4px 10px;">Mark read</button>
-          </div>
-        </div>
-        <div class="message-subject">{{ msg.subject }}</div>
-        <div class="message-body">{{ msg.message }}</div>
-      </div>
-    </div>
-  </div>
+  <section>
+    <h1 class="admin-title">Messages <span v-if="unread" class="badge">{{ unread }} new</span></h1>
+    <AdminNotice :studio="studio" />
+    <p v-if="error" role="alert" class="admin-alert-error">Messages could not be loaded. Reload the page and check that you are signed in.</p>
+    <p v-else-if="!data?.length">No messages yet. They appear here when someone uses your contact form.</p>
+    <article v-for="message in data" :key="message.id" class="admin-card" :class="{ fresh: !message.isRead }">
+      <header>
+        <strong>{{ message.name }}</strong> <a :href="'mailto:' + message.email">{{ message.email }}</a>
+        <time :datetime="new Date(message.createdAt).toISOString()">{{ new Date(message.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) }}</time>
+      </header>
+      <h2 v-if="message.subject">{{ message.subject }}</h2>
+      <p>{{ message.message }}</p>
+      <a class="admin-btn admin-btn-primary" :href="reply(message)">Reply by email</a>
+      <button class="admin-btn admin-btn-secondary" :disabled="studio.busy.value" @click="mark(message)">{{ message.isRead ? 'Mark as new' : 'Mark as read' }}</button>
+      <button class="admin-btn admin-btn-danger" :disabled="studio.busy.value" :aria-label="'Delete message from ' + message.name" @click="remove(message)">Delete</button>
+    </article>
+  </section>
 </template>
-
 <script setup lang="ts">
 definePageMeta({ layout: 'admin' })
-useHead({ title: 'Messages – Admin' })
-
-const { data, refresh } = await useFetch('/api/admin/contacts')
-const contacts = computed(() => (data.value as any[]) || [])
-const unreadCount = computed(() => contacts.value.filter(m => !m.isRead).length)
-
-async function markRead(id: number) {
-  await $fetch(`/api/admin/contacts/${id}`, { method: 'PUT' })
-  refresh()
+useHead({ title: 'Messages · DK Studio' })
+const { data, refresh, error } = await useFetch('/api/admin/contacts')
+type Message = NonNullable<typeof data.value>[number]
+const studio = useStudio()
+const unread = computed(() => data.value?.filter(message => !message.isRead).length ?? 0)
+const reply = (message: Message) => `mailto:${message.email}?subject=${encodeURIComponent('Re: ' + (message.subject || 'Your message'))}`
+async function mark(message: Message) {
+  await studio.run(() => $fetch(`/api/admin/contacts/${message.id}`, { method: 'PUT', body: { read: !message.isRead } }), message.isRead ? 'Marked as new.' : 'Marked as read.')
+  await refresh()
 }
-
-function formatDate(ts: number | string) {
-  return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+async function remove(message: Message) {
+  if (!confirm(`Delete the message from ${message.name} for good?`)) return
+  await studio.run(() => $fetch(`/api/admin/contacts/${message.id}`, { method: 'DELETE' }), 'Message deleted.')
+  await refresh()
 }
 </script>
-
 <style scoped>
-.unread-badge { background: #dc3545; color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 12px; margin-left: 10px; vertical-align: middle; }
-.message-item { padding: 16px 0; border-bottom: 1px solid #eee; }
-.message-item:last-child { border-bottom: none; }
-.message-item.unread { background: #fafafa; border-left: 3px solid #1a1a2e; padding-left: 12px; margin-left: -12px; }
-.message-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 12px; flex-wrap: wrap; }
-.message-from { display: flex; flex-direction: column; gap: 2px; }
-.message-from strong { font-size: 14px; color: #1a1a2e; }
-.message-email { font-size: 12px; color: #888; }
-.message-meta { display: flex; align-items: center; gap: 10px; }
-.message-date { font-size: 12px; color: #aaa; }
-.message-subject { font-size: 13px; font-weight: 600; color: #444; margin-bottom: 4px; }
-.message-body { font-size: 13px; color: #666; white-space: pre-wrap; }
+.badge { background: #12473e; color: #fff; font-size: .875rem; padding: 4px 10px; border-radius: 8px; vertical-align: middle; letter-spacing: 0; }
+header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+time { margin-left: auto; color: #4d625c; font-size: .875rem; }
+h2 { font-size: 1.05rem; font-weight: 650; margin: 10px 0 0; }
+p { white-space: pre-wrap; margin: 8px 0 14px; max-width: 75ch; }
+.fresh { background: #f1faf6; border-color: #86b8a8 !important; }
+.admin-btn { margin-right: 6px; }
 </style>

@@ -8,6 +8,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 export const ink = {
   request: '#ff8a45', paper: '#f4efe3', stone: '#c9cfc8', dark: '#16211f', mint: '#8fe0c4', glass: '#bfe6ee', bug: '#ff5f8f',
 }
+/** Gives the request the owner's accent colour. The default accent keeps its slightly deeper 3D orange. */
+export function applyAccent() {
+  const accent = getComputedStyle(document.querySelector('.public-site') ?? document.body).getPropertyValue('--brand').trim()
+  ink.request = /^#[0-9a-f]{6}$/i.test(accent) && accent.toLowerCase() !== '#ff914e' ? accent : '#ff8a45'
+}
 export type Tone = { sky: string; body: string; light: string; deep: string }
 export const tones: Record<string, Tone> = {
   intro: { sky: '#12302a', body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },

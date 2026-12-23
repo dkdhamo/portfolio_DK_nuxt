@@ -51,6 +51,7 @@
                           <AppGlyph name="github" />
                           <a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a>
                         </li>
+                        <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
                       </ul>
 
                       <div class="about-actions">
@@ -155,15 +156,15 @@
 </template>
 
 <script setup lang="ts">
-const {copy} = useSiteLayout()
+const { copy, links, seo } = useSiteLayout()
 import { resumeUrl } from '#shared/resume'
 
 const BASE = SITE_URL
 
 const [personalData, skillsFetch, experienceFetch] = await Promise.all([
-  useFetch('/api/content/personal'),
-  useFetch('/api/content/skills'),
-  useFetch('/api/content/experience'),
+  useFetch('/api/content/personal', { key: 'personal' }),
+  useFetch('/api/content/skills', { key: 'skills' }),
+  useFetch('/api/content/experience', { key: 'experience' }),
 ])
 
 const info = computed(() => (personalData.data.value as any)?.info)
@@ -205,19 +206,14 @@ const ogImage = computed(() => {
   return img.startsWith('http') ? img : `${BASE}${img}`
 })
 
-const seoTitle = 'About Dhamodhara Kannan (DK) — Full Stack Engineer in Chennai'
-const seoDescription = computed(() =>
-  metaDescription(
-    info.value?.bio ||
-      'Who is Dhamodhara Kannan (DK)? A full-stack software engineer in Chennai working across .NET, Node.js, Java, React and TypeScript. Skills, experience and education.',
-  ),
-)
+const { seoTitle, seoDescription } = seo('about', 'About Dhamodhara Kannan (DK) — Full Stack Engineer in Chennai', () => info.value?.bio ||
+  'Who is Dhamodhara Kannan (DK)? A full-stack software engineer in Chennai working across .NET, Node.js, Java, React and TypeScript. Skills, experience and education.')
 
 useSeoMeta({
   title: seoTitle,
   description: seoDescription,
   ...socialMeta({
-    title: seoTitle,
+    title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/about`,
     image: ogImage.value,
@@ -240,7 +236,7 @@ useHead({
           '@type': 'ProfilePage',
           '@id': `${BASE}/about#profilepage`,
           url: `${BASE}/about`,
-          name: seoTitle,
+          name: seoTitle.value,
           description: seoDescription.value,
           inLanguage: 'en',
           isPartOf: { '@id': `${SITE_URL}/#website` },

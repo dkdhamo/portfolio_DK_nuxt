@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-const {copy,blocks} = useSiteLayout()
+const { copy, blocks, seo } = useSiteLayout()
 import { walkthrough } from '#shared/architecture'
 import { projectMeta } from '#shared/projectMeta'
 import type { Homepage } from '#shared/home'
@@ -53,7 +53,7 @@ const BASE = SITE_URL
 const { data: home } = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => home.value?.world.enabled ?? true))
 const route = useRoute()
-const { data, error, refresh, status } = await useFetch('/api/projects')
+const { data, error, refresh, status } = await useFetch('/api/projects', { key: 'projects' })
 if (import.meta.server && error.value) setResponseStatus(503)
 const projectList = computed(() => (data.value ?? []).map(p => {
   const meta = projectMeta(p.slug, p.projectType, p.presentation)
@@ -64,17 +64,15 @@ const active = computed(() => blocks('portfolio').includes('filters') ? categori
 const filtered = computed(() => projectList.value.filter(p => active.value === 'All' || p.category === active.value))
 
 
-const seoTitle = 'Projects & Case Studies — Dhamodhara Kannan (DK), Full Stack Engineer'
-const seoDescription = metaDescription(
-  'Explore developer tools, applied AI, backend engineering exercises and web projects by Dhamodhara Kannan (DK).',
-)
+const { seoTitle, seoDescription } = seo('portfolio', 'Projects & Case Studies — Dhamodhara Kannan (DK), Full Stack Engineer',
+  () => 'Explore developer tools, applied AI, backend engineering exercises and web projects by Dhamodhara Kannan (DK).')
 
 useSeoMeta({
   title: seoTitle,
   description: seoDescription,
   ...socialMeta({
-    title: seoTitle,
-    description: seoDescription,
+    title: seoTitle.value,
+    description: seoDescription.value,
     url: `${BASE}/portfolio`,
     image: absoluteUrl('/img/dk-share.png'),
   }),
@@ -92,8 +90,8 @@ useHead({
           '@type': 'CollectionPage',
           '@id': `${BASE}/portfolio#collection`,
           url: `${BASE}/portfolio`,
-          name: seoTitle,
-          description: seoDescription,
+          name: seoTitle.value,
+          description: seoDescription.value,
           inLanguage: 'en',
           isPartOf: { '@id': `${SITE_URL}/#website` },
           about: { '@id': `${SITE_URL}/#person` },

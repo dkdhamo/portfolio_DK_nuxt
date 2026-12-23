@@ -1,5 +1,6 @@
 import { initialLayout, normalizeLayout, validLayout, type Layout } from './layout'
 import { defaultStops, defaultWorld, stopKeys, validStops, validWorld } from './journey'
+import { defaultTheme, emptyPages, themeProblems, validLinks, validPages, type SiteLink } from './site'
 export const defaults = {
   "technologies": [
     "ASP.NET Core",
@@ -67,6 +68,9 @@ export const defaults = {
   ],
   "stops": defaultStops,
   "world": defaultWorld,
+  "theme": defaultTheme,
+  "pages": emptyPages(),
+  "links": [] as SiteLink[],
 }
 
 export type Seo = { title: string; description: string; image: string }
@@ -88,6 +92,9 @@ export function upgradeHome(saved: unknown): Homepage {
   home.layout = old.layout ? normalizeLayout(old.layout) : initialLayout(old)
   for (const key of stopKeys) home.stops[key] = { ...home.stops[key], ...old.stops?.[key] }
   home.world = { ...home.world, ...old.world }
+  if (old.theme && !themeProblems(old.theme).length) home.theme = old.theme
+  if (validPages(old.pages)) home.pages = old.pages
+  if (validLinks(old.links, true)) home.links = old.links
   return home
 }
 
@@ -101,6 +108,27 @@ function validSeo(seo: Homepage['seo']) {
 }
 export const collections = ['stories', 'expertise', 'passages', 'builds'] as const
 
+const areas = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents', builds: 'Sample build records' }
+/** Names the parts that stop a publish, in words the owner can act on. */
+export function homeProblems(data: Homepage): string[] {
+  const problems: string[] = []
+  const blank = (v: unknown) => typeof v !== 'string' || !v.trim()
+  if (data.technologies.some(blank)) problems.push('Introduction: a technology is empty.')
+  if (Object.values(data.layout.copy).some(blank)) problems.push('Headings, buttons and site text: a field is empty.')
+  if (!validSeo(data.seo)) problems.push('Homepage sharing: use an image path from this site ending in png, jpg or webp.')
+  for (const key of stopKeys) {
+    const { label, title, detail } = data.stops[key]
+    if ([label, title, detail].some(blank)) problems.push(`Stop ${label.trim() || key}: name, heading and text are required.`)
+  }
+  if (!validWorld(data.world)) problems.push('Demo numbers: search must get faster (whole milliseconds) and coverage must go up (0 to 100).')
+  problems.push(...themeProblems(data.theme).map(text => 'Colours: ' + text))
+  if (!validLinks(data.links)) problems.push('Extra links: each one needs a name and a full https address.')
+  for (const key of collections) for (const [i, row] of (data[key] as Record<string, string>[]).entries()) {
+    if (Object.values(row).some(blank)) problems.push(`${areas[key]}, entry ${i + 1}: every field is required.`)
+    else if (row.to && !/^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to)) problems.push(`${areas[key]}, entry ${i + 1}: use /about, /portfolio or /portfolio/project-slug.`)
+  }
+  return problems.length || validHome(data) ? problems : ['Some content has the wrong shape. Reload the page and try again.']
+}
 export function validHome(value: unknown, incomplete = false): value is Homepage {
   if (!value || typeof value !== 'object') return false
   const data = value as Homepage
@@ -109,6 +137,7 @@ export function validHome(value: unknown, incomplete = false): value is Homepage
   if (!Array.isArray(data.technologies) ||
       data.technologies.length < 1 || data.technologies.length > 6 || !data.technologies.every(v => validText(v, 28))) return false
   if (!validLayout(data.layout, incomplete) || !validStops(data.stops, incomplete) || !validWorld(data.world)) return false
+  if (themeProblems(data.theme).length || !validPages(data.pages) || !validLinks(data.links, incomplete)) return false
   if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && key !== 'layout' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]

@@ -49,10 +49,10 @@ import { createJourney, journeyKey } from '~/composables/useJourney'
 const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
 const [{ data }, skillsFetch, experienceFetch, projectsFetch, homeFetch] = await Promise.all([
-  useFetch('/api/content/personal'),
-  useFetch('/api/content/skills'),
-  useFetch('/api/content/experience'),
-  useFetch('/api/projects'),
+  useFetch('/api/content/personal', { key: 'personal' }),
+  useFetch('/api/content/skills', { key: 'skills' }),
+  useFetch('/api/content/experience', { key: 'experience' }),
+  useFetch('/api/projects', { key: 'projects' }),
   useNuxtData<Homepage>('published-home'),
 ])
 const home = computed<Homepage>(() => homeFetch.data.value ?? defaultHome())
@@ -77,6 +77,8 @@ const photo = computed(() => {
 // ── The journey ──
 const journey = createJourney(home.value.world)
 provide(journeyKey, journey)
+// The admin preview changes these while the page is open.
+watch(() => home.value.world, settings => { journey.configure(settings); if (!settings.enabled) wanted.value = false }, { deep: true })
 const labels = computed<Record<string, string>>(() => ({
   intro: 'Start', projects: copy.value.work, background: 'Background', connect: 'Contact',
   ...Object.fromEntries(Object.entries(home.value.stops).map(([key, stop]) => [key, stop.label])),

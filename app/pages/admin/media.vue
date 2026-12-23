@@ -1,63 +1,60 @@
 <template>
   <section>
     <h1 class="admin-title">Media library</h1>
-    <form class="admin-card" @submit.prevent="upload">
-      <p>Upload public portfolio images only. JPEG, PNG or WebP up to 2 MB. Files are resized and converted to WebP. Copy the path into a portrait, project or sharing field.</p>
-      <label>Image description<input class="admin-input" v-model.trim="caption" required maxlength="160" /></label>
-      <label>Choose image<input ref="picker" class="admin-input" required type="file" accept="image/png,image/jpeg,image/webp" /></label>
-      <button class="admin-btn admin-btn-primary" :disabled="busy">{{ busy ? 'Uploading…' : 'Upload public image' }}</button>
-      <p role="status">{{ status }}</p>
-    </form>
-    <p v-if="error" role="alert">Cannot load the media library.</p>
+    <div class="admin-card">
+      <h2>Upload an image</h2>
+      <p>Images here are public. Large ones are resized and all are saved as WebP.</p>
+      <AdminImageUpload @uploaded="refresh()" />
+    </div>
+    <AdminNotice :studio="studio" />
+    <p v-if="error" role="alert" class="admin-alert-error">The library could not be loaded. Reload the page and check that you are signed in.</p>
+    <p v-else-if="!data?.length">No images yet.</p>
     <div class="library">
       <article v-for="asset in data" :key="asset.id" class="admin-card">
         <img loading="lazy" :src="path(asset.id)" :alt="asset.caption" />
-        <h2>{{ asset.caption }}</h2>
-        <small>{{ asset.width }} × {{ asset.height }} · WebP</small>
-        <input class="admin-input" readonly :aria-label="'Path for ' + asset.caption" :value="path(asset.id)" @focus="($event.target as HTMLInputElement).select()" />
-        <button class="admin-btn admin-btn-secondary" @click="copy(asset.id)">{{ copied === asset.id ? 'Copied' : 'Copy path' }}</button>
+        <form v-if="editing === asset.id" @submit.prevent="rename(asset.id)">
+          <label>Description<input v-model="caption" class="admin-input" maxlength="160" /></label>
+          <button class="admin-btn admin-btn-primary" :disabled="studio.busy.value">Save</button>
+          <button type="button" class="admin-btn admin-btn-secondary" @click="editing = 0">Cancel</button>
+        </form>
+        <template v-else>
+          <h2>{{ asset.caption }}</h2>
+          <small>{{ asset.width }} × {{ asset.height }}</small>
+          <small>{{ asset.used.length ? 'Used in ' + asset.used.join(', ') : 'Not used yet' }}</small>
+          <button class="admin-btn admin-btn-secondary" :aria-label="'Edit description of ' + asset.caption" @click="editing = asset.id; caption = asset.caption">Edit description</button>
+          <button class="admin-btn admin-btn-danger" :disabled="!!asset.used.length || studio.busy.value" :aria-label="'Delete ' + asset.caption" @click="remove(asset.id, asset.caption)">Delete</button>
+        </template>
       </article>
     </div>
   </section>
 </template>
 <script setup lang="ts">
-definePageMeta({layout:'admin'})
-useHead({title:'Media library · DK Studio'})
-const {data,refresh,error} = await useFetch('/api/admin/media')
+definePageMeta({ layout: 'admin' })
+useHead({ title: 'Media library · DK Studio' })
+const { data, refresh, error } = await useFetch('/api/admin/media')
+const studio = useStudio()
+const editing = ref(0)
 const caption = ref('')
-const picker = ref<HTMLInputElement>()
-const busy = ref(false)
-const status = ref('')
-const copied = ref(0)
-const path = (id: number) => '/api/media/' + id + '.webp'
-async function copy(id: number) {
-  try { await navigator.clipboard.writeText(path(id)); copied.value = id }
-  catch { status.value = 'Select the image path and copy it manually.' }
+const path = (id: number) => `/api/media/${id}.webp`
+async function rename(id: number) {
+  if (!caption.value.trim()) return studio.report(['Describe the image.'])
+  if (await studio.run(() => $fetch(`/api/admin/media/${id}`, { method: 'PUT', body: { caption: caption.value } }), 'Description saved.')) editing.value = 0
+  await refresh()
 }
-async function upload() {
-  const file = picker.value?.files?.[0]
-  if (!file || file.size > 2097152) { status.value = 'Select an image up to 2 MB.'; return }
-  busy.value = true
-  try {
-    const data = await new Promise<string>((resolve,reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
-      reader.onerror = reject
-      reader.readAsDataURL(file)
-    })
-    await $fetch('/api/admin/media',{method:'POST',body:{caption:caption.value,data}})
-    caption.value = ''
-    picker.value!.value = ''
-    await refresh()
-    status.value = 'Image available in the library.'
-  } catch { status.value = 'Upload failed. Check the format, dimensions and your session.' }
-  finally { busy.value = false }
+async function remove(id: number, name: string) {
+  if (!confirm(`Delete “${name}” for good?`)) return
+  await studio.run(() => $fetch(`/api/admin/media/${id}`, { method: 'DELETE' }), `Deleted “${name}”.`)
+  await refresh()
 }
 </script>
 <style scoped>
-.library { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; }
-label { display:block; font-weight:600; }
-img { width:100%; height:180px; background:#172826; border-radius:8px; object-fit:contain; }
-h2 { font-size:1.05rem; margin:15px 0 5px; }
-small { display:block; margin-bottom:10px; }
+.library { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.library .admin-card { margin: 0; }
+article img { width: 100%; height: 180px; background: #172826; border-radius: 8px; object-fit: contain; }
+h2 { font-size: 1.05rem; font-weight: 650; margin: 12px 0 4px; }
+.admin-card > h2 { margin-top: 0; }
+article.admin-card > h2 { margin-top: 12px; }
+small { display: block; margin-bottom: 8px; font-size: .875rem; color: #4d625c; }
+article .admin-btn { margin: 0 6px 6px 0; }
+label { display: block; font-weight: 600; margin-top: 10px; }
 </style>

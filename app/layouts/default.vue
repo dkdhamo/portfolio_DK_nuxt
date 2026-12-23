@@ -1,5 +1,5 @@
 <template>
-  <div class="public-site">
+  <div class="public-site" :style="{ '--brand': site.theme.accent, '--page': site.theme.background }">
     <a class="skip-link" href="#main">Skip to content</a>
     <AppHeader />
     <main id="main" tabindex="-1">
@@ -12,12 +12,13 @@
 </template>
 
 <script setup lang="ts">
-import { initialLayout } from '#shared/layout'
-import type { Homepage } from '#shared/home'
-import { siteLayoutKey } from '~/composables/useSiteLayout'
+import { defaultHome, type Homepage } from '#shared/home'
+import { siteContentKey } from '~/composables/useSiteLayout'
 usePortfolioMotion()
 const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
-provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()))
+const site = computed(() => published.value ?? defaultHome())
+provide(siteContentKey, site)
+useHead({ meta: [{ name: 'theme-color', content: () => site.value.theme.background }] })
 </script>
 
 <style>
@@ -30,13 +31,14 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()
 }
 .public-site {
   font-family: 'DK Archivo', 'Arial', sans-serif;
-  --brand: #ff914e;
+  --brand-light: color-mix(in srgb, var(--brand), #fff 22%);
+  --brand-deep: color-mix(in srgb, var(--brand), #000 22%);
   --paper: #fbf9f5;
   --rule: #394442;
   --measure: 1104px;
   --gutter: clamp(20px, 4.5vw, 80px);
   min-height: 100svh;
-  background: #0d1a17;
+  background: var(--page);
   color: var(--paper);
 }
 .public-site .masthead.site-width { width: auto; max-width: calc(1440px - 2 * var(--gutter)); margin-inline: max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)); }
@@ -133,7 +135,7 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()
 .public-site .contactform :is(input, textarea).form-control { border-radius: 4px; border: 1px solid #697976; background: #181f1e; font-size: 1rem; }
 .public-site .contactform :is(input, textarea).form-control:focus { border-color: var(--brand); outline: 1px solid var(--brand); }
 .public-site .site-footer__inner { color: #c3cdc9; }
-.public-site .site-footer { background: #101515; font-size: .875rem; }
+.public-site .site-footer { background: color-mix(in srgb, var(--page), #000 22%); font-size: .875rem; }
 .public-site .skill-tag { border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .public-site *, .public-site *::before, .public-site *::after {
@@ -173,7 +175,7 @@ provide(siteLayoutKey, computed(() => published.value?.layout ?? initialLayout()
   .public-site :is(.actions a,.tour,.send,.next,.query button,.btn-download):is(:hover,:focus-visible):not(:disabled) {
     animation: dk-glint .64s var(--motion) both;
   }
-  .public-site :is(button,.nav-item-link,.actions a,.work nav a,summary) { -webkit-tap-highlight-color: #ff914e22; }
+  .public-site :is(button,.nav-item-link,.actions a,.work nav a,summary) { -webkit-tap-highlight-color: #ffffff22; }
   .public-site :is(.controls button,.advance button,.build-demo select,.steps label,.stages button,.social a,.work nav a) {
     transition: scale .18s var(--motion), background-color .2s, border-color .2s, color .2s, translate .22s var(--motion);
   }

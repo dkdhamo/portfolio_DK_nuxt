@@ -23,7 +23,7 @@ export async function requireAdmin(event: H3Event) {
       windows.set(key,current)
     }
     if (++current.count > 60) throw createError({statusCode:429,statusMessage:'Please wait before saving again'})
-    const limit = getRequestURL(event).pathname === '/api/admin/media' ? 3000000 : 300000
+    const limit = { '/api/admin/media': 3000000, '/api/admin/files': 4300000 }[getRequestURL(event).pathname] ?? 300000
     if (Number(getRequestHeader(event, 'content-length')) > limit) throw createError({statusCode:413})
     event.context.studioActor = key
   }

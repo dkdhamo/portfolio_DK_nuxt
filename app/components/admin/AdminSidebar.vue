@@ -35,7 +35,7 @@
       </li>
       <li>
         <NuxtLink to="/admin/personal" active-class="active">
-          <i class="fa fa-user"></i> Personal Info
+          <i class="fa fa-user"></i> Profile
         </NuxtLink>
       </li>
       <li>

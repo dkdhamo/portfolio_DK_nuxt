@@ -13,13 +13,14 @@
       <template #about><NuxtLink prefetch-on="interaction" to="/about">{{ copy.about }}</NuxtLink></template>
       <template #linkedin><a v-if="linkedin" :href="linkedin" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn <span aria-hidden="true">↗</span></a></template>
       <template #github><a v-if="github" :href="github" target="_blank" rel="noopener" data-track="social:github">GitHub <span aria-hidden="true">↗</span></a></template>
-    </SiteBlocks></p>
+    </SiteBlocks>
+      <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }} <span aria-hidden="true">↗</span></a></p>
   </JourneyStop>
 </template>
 
 <script setup lang="ts">
 const props = defineProps<{ stops: { name: string; label: string }[]; times: Record<string, number>; email?: string; linkedin?: string | null; github?: string | null }>()
-const { copy } = useSiteLayout()
+const { copy, links } = useSiteLayout()
 const visited = computed(() => props.stops.map(stop => ({ ...stop, ms: props.times[stop.name] ?? 0 })).filter(stop => stop.ms >= 500))
 const longest = computed(() => Math.max(...visited.value.map(stop => stop.ms)))
 </script>

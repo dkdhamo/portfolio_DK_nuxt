@@ -35,15 +35,15 @@ const shortcuts = [
   {path:'projects', name:'Projects', hint:'Case studies and 3D walkthroughs'},
   {path:'media', name:'Media', hint:'Upload and reuse images'},
   {path:'experience', name:'Experience', hint:'Work, education and certifications'},
-  {path:'resume', name:'Resume', hint:'Update your download link'},
+  {path:'resume', name:'Resume', hint:'Upload a PDF or choose an earlier one'},
 ]
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Admin Dashboard – DK Portfolio' })
 
 
 const [{ data: skillsData }, { data: expData }, { data: projectsData }, { data: contactsData }] = await Promise.all([
-  useFetch('/api/content/skills'),
-  useFetch('/api/content/experience'),
+  useFetch('/api/admin/entries/skills'),
+  useFetch('/api/admin/entries/experience'),
   useFetch('/api/admin/projects'),
   useFetch('/api/admin/contacts'),
 ])

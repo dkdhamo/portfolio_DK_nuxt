@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Three versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Four versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -16,6 +16,7 @@
 | `overnight-v1` | Broken admin saves repaired, security audit findings closed, dependencies updated |
 | `overnight-v2` | New homepage: the visitor sends a request through eight 3D stops built from your real results |
 | `overnight-v3` | Projects page and case studies: each project has its own 3D model and a 3D walkthrough you can click through |
+| `overnight-v4` | No-code admin: resume upload, colours, page SEO, links, hide, reorder, image library, live previews, clear errors |
 
 ### Performance, before and now (local production build)
 | Page | Before | Now |
@@ -45,9 +46,10 @@ Accessibility, best practices and SEO are still 100. The homepage transfers 429 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v3`
+- Look at one version: `git checkout overnight-v4`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
-- Before going live, open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
+- **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
+- Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
 
 ---
 
@@ -86,7 +88,7 @@ Unit tests 28/28. Browser tests 17/18 (the homepage tour test already failed).
 ### P0: broken or wrong today
 - [x] **Admin > Resume cannot save.** The page sends the record's `id`; the server rejects unknown fields (400) and the page shows nothing.
 - [x] **Focus text cannot be edited unless shortened.** Live text is over the 180-character limit.
-- [ ] Skills, experience, highlight and delete actions fail silently in the admin.
+- [x] Skills, experience, highlight and delete actions fail silently in the admin.
 - [ ] **AR-VR case study shows a fashion-store screenshot** (Screenshot 668). This is live database content.
 - [ ] **Job dates conflict.** Live site: Codingmart from Aug 2023. Resume and seed file: May 2024.
 - [ ] **Java migration conflict.** Described as client work in the text, labelled "Learning exercise" in code. Not on the full-stack resume.
@@ -128,15 +130,15 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - Lighthouse 100 for both. Page titles and descriptions for About, Work and Contact are hardcoded.
 
 ### Still needs a code change today
-- [ ] Uploading a resume PDF (only a link can be changed)
-- [ ] Theme colours
-- [ ] SEO for About, Work, Contact
+- [x] Uploading a resume PDF (only a link can be changed)
+- [x] Theme colours
+- [x] SEO for About, Work, Contact
 - [x] Project category, context label, 3D model
 - [x] 3D settings (on/off, numbers used in demos)
-- [ ] Hiding a single skill, experience entry or highlight without deleting it
-- [ ] Deleting or renaming images; choosing an image from the library in a form
-- [ ] Reordering without typing sort numbers
-- [ ] Deleting messages
+- [x] Hiding a single skill, experience entry or highlight without deleting it
+- [x] Deleting or renaming images; choosing an image from the library in a form
+- [x] Reordering without typing sort numbers
+- [x] Deleting messages
 
 ---
 
@@ -205,3 +207,28 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Verified** Unit 39/39, browser 19/19, type check clean, no sideways scrolling at 320, 390 and 1366 px. Saved a model and category through the real editor on local data, then restored them.
 
 **Failed first** A case study scored 89 on phones because the walkthrough was built while still off screen. It now waits, and scores 99.
+
+### overnight-v4: change everything without code
+**Why** Eight kinds of content still needed a code change, and most saves failed without telling you.
+
+**Changed**
+- **Resume:** upload a PDF, switch between uploads, go back to the included one. Files with scripts or attachments are refused.
+- **Skills, experience, selected impact:** one shared list with drag or arrows to reorder, Hide, Edit and Delete.
+- **Projects:** reorder, hide and delete from the list. The cover and gallery use an image picker instead of pasted addresses.
+- **Media:** describe, delete, and see where each image is used. An image in use cannot be deleted.
+- **Site editor:** colours (four presets or your own, unreadable ones are refused), title and description for About, Projects and Contact, and up to six extra links.
+- **Preview** shows unsaved edits on the real page, at desktop or phone width, for the site editor, profile and projects.
+- **Messages:** reply, mark as new or read, delete.
+- Every save reports success or names the field to fix. Every delete asks first and suggests Hide.
+- The README was rewritten where it described the old site.
+
+**Bugs found on the way** "Mark read" on messages never worked: the server refused the request and the page said nothing. Fixed.
+
+**Security** Hidden entries are removed on the server, so they never reach visitors. The nine separate write endpoints became one checked set. A test calls 21 admin routes signed out and expects 401 from all of them.
+
+**Verified** Unit 45/45, browser 19/19, type check clean. Every screen was used in a real browser on local data, then the data was restored. No sideways scrolling at 390 and 768 px. The site was also run without the new migration to confirm that it still works.
+
+**Decisions**
+- Hiding uses a new small table instead of a new column, so the live site cannot break if the code goes out before the migration.
+- The still pictures shown before 3D loads keep the original orange when you pick another accent. `scripts/posters.mjs` makes them again.
+- Node: the installed 22.16 works but Nuxt 4.7 recommends 22.21 or newer.

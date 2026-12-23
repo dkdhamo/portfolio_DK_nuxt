@@ -39,6 +39,10 @@ export function createJourney(settings: WorldSettings) {
   return {
     race, pool, wall, lookup, chosen, current, reduced, live, wake, draw, sleep,
     attach(next: World | undefined) { world = next; live.value = !!next; draw() },
+    configure(next: WorldSettings) {
+      Object.assign(race, new Race(next.searchBefore, next.searchAfter))
+      Object.assign(wall, new TestWall(next.coverageBefore, next.coverageAfter))
+    },
     startRace(slow = 1) { race.start(slow); settle(race) },
     toggleWorker(index: number) { pool.toggle(index); wake() },
     resumeWorkers() { pool.resumeAll(); wake() },

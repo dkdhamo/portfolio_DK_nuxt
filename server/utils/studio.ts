@@ -1,8 +1,8 @@
-import { desc, eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { presentations, projects, drafts } from '../database/schema'
 import { slugify } from './slugify'
-import { validProject, type Presentation } from '../../shared/publishing'
+import { projectProblems, type Presentation } from '../../shared/publishing'
 
 export async function attachPresentation<T extends { id: number }>(rows: T[]) {
   const byId = new Map<number, Presentation>()
@@ -25,13 +25,18 @@ export function studioId(raw: string | undefined) {
 }
 
 export async function publishProject(body: Record<string,any>, author: string, id?: number) {
-  if (!validProject(body)) throw createError({statusCode:400,statusMessage:'Check project fields, URLs and walkthrough steps'})
+  const problems = projectProblems(body)
+  if (problems.length) throw createError({statusCode:400,statusMessage:'Check the project',data:{problems}})
+  const slug = slugify(body.slug || body.title)
+  const taken = await useDb().select({id:projects.id}).from(projects).where(eq(projects.slug,slug)).get()
+  if (taken && taken.id !== id) throw createError({statusCode:409,statusMessage:'Another project already uses this web address name',
+    data:{problems:['Web address name: another project already uses "' + slug + '".']}})
   const { title, projectType, client, tools, year, summary, problem, approach, outcome,
-    previewUrl, repoUrl, thumbnailUrl, sortOrder, active, images, presentation } = body
-  const values = { slug: slugify(body.slug || title), title, projectType, client: client ?? '', tools: tools ?? '',
+    previewUrl, repoUrl, thumbnailUrl, active, images, presentation } = body
+  const values = { slug, title, projectType, client: client ?? '', tools: tools ?? '',
     year: year ?? '', summary: summary ?? '', problem: problem ?? '', approach: approach ?? '', outcome: outcome ?? '',
     previewUrl: previewUrl ?? '', repoUrl: repoUrl ?? '', thumbnailUrl: thumbnailUrl ?? '',
-    images: JSON.stringify(images), sortOrder, active }
+    images: JSON.stringify(images), active }
   return useDb().transaction(async tx => {
     if (id) {
       const previous = await tx.select().from(projects).where(eq(projects.id,id)).get()
@@ -41,7 +46,7 @@ export async function publishProject(body: Record<string,any>, author: string, i
         content:{...previous, imagesRaw:JSON.parse(previous.images).join('\n'),presentation:extra?.content ?? null}})
     }
     const [project] = id ? await tx.update(projects).set(values).where(eq(projects.id,id)).returning()
-      : await tx.insert(projects).values(values).returning()
+      : await tx.insert(projects).values({...values,sortOrder:sql`(SELECT coalesce(max(sort_order), 0) + 1 FROM projects)`}).returning()
     if (!project) throw createError({statusCode:409})
     if (presentation) await tx.insert(presentations).values({projectId:project.id,content:presentation})
       .onConflictDoUpdate({target:presentations.projectId,set:{content:presentation}})

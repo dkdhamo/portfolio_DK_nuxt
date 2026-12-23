@@ -1,150 +1,144 @@
 <template>
-  <div>
-    <h1 class="admin-title">Portfolio Projects</h1>
+  <section>
+    <h1 class="admin-title">Projects</h1>
+    <p>This is the order on the homepage and the Projects page. The first project gets the large tile.</p>
+    <AdminNotice v-if="!editing" :studio="studio" />
+    <p v-if="error" role="alert" class="admin-alert-error">Projects could not be loaded. Reload the page and check that you are signed in.</p>
+    <button v-if="!editing" type="button" class="admin-btn admin-btn-primary add" @click="open()">Add project</button>
 
-    <p role="alert" v-if="issue" class="admin-alert-error">{{ issue }}</p>
-    <details class="admin-card">
-      <summary style="font-weight:700">Add Project</summary>
-      <AdminDraftShelf scope="project-new" :value="newProject" @restore="loadProject(newProject,$event)" />
-      <AdminProjectForm :model-value="newProject" @update:model-value="v => Object.assign(newProject, v)" />
-      <button @click="addProject" :disabled="adding" class="admin-btn admin-btn-primary mt-2">
-        {{ adding ? 'Adding...' : 'Add Project' }}
-      </button>
-    </details>
-
-    <label class="admin-search">Find projects
-      <input type="search" class="admin-input" v-model.trim="search" placeholder="Title, technology or type" />
-    </label>
-    <p role="status" v-if="search">{{ results.length }} matches</p>
-    <div class="admin-card" v-for="project in results" :key="project.id">
-      <template v-if="editing === project.id">
-        <AdminDraftShelf :scope="'project-' + project.id" :value="editForm" @restore="loadProject(editForm,$event)" />
-        <AdminProjectForm :model-value="editForm" @update:model-value="v => Object.assign(editForm, v)" />
-        <div class="mt-2">
-          <button @click="saveEdit(project.id)" class="admin-btn admin-btn-primary" style="margin-right:8px;">Save</button>
-          <button @click="editing = null" class="admin-btn admin-btn-secondary">Cancel</button>
-        </div>
-      </template>
-      <template v-else>
-        <div class="project-row">
-          <img :src="project.thumbnailUrl" class="project-thumb" :alt="project.title" />
-          <div class="project-info">
-            <div class="project-title">{{ project.title }}</div>
-            <div class="project-meta">{{ project.projectType }} · {{ project.client }}</div>
-            <div class="project-tools" style="font-size:12px;color:#888;">{{ project.tools }}</div>
-            <a :href="`/portfolio/${project.slug}`" target="_blank" rel="noopener" class="project-slug">/portfolio/{{ project.slug }}</a>
-            <div v-if="!project.summary || !project.outcome" class="project-warn">
-              Missing {{ [!project.summary && 'summary', !project.outcome && 'outcome'].filter(Boolean).join(' and ') }} — the card will look empty
-            </div>
-          </div>
-          <div class="project-actions">
-            <button @click="startEdit(project)" class="admin-btn admin-btn-secondary" style="margin-right:6px;">Edit</button>
-            <button @click="deleteProject(project.id)" class="admin-btn admin-btn-danger">Delete</button>
-          </div>
-        </div>
-      </template>
+    <div v-if="editing" class="admin-card">
+      <h2>{{ editing === 'new' ? 'New project' : 'Edit ' + original.title }}</h2>
+      <AdminDraftShelf :scope="'project-' + editing" :value="form" @restore="value => load(value)" />
+      <AdminProjectForm :model-value="form" @update:model-value="value => Object.assign(form, value)" />
+      <AdminNotice :studio="studio" />
+      <div class="save">
+        <span>{{ dirty ? 'Unsaved changes' : 'Nothing to save yet' }}</span>
+        <button type="button" class="admin-btn admin-btn-secondary" @click="close">Close</button>
+        <button type="button" class="admin-btn admin-btn-secondary" :disabled="!host" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+        <button type="button" class="admin-btn admin-btn-primary" :disabled="!dirty || studio.busy.value" @click="save">{{ studio.busy.value ? 'Saving…' : editing === 'new' ? 'Add project' : 'Save' }}</button>
+      </div>
+      <AdminSitePreview v-if="preview && host" :path="'/portfolio/' + host" :content="{ ['project-' + host]: { ...body(), id: 0, images: JSON.stringify(body().images), next: null } }" />
     </div>
-  </div>
+
+    <ol v-else>
+      <li v-for="(project, i) in projects" :key="project.id" class="admin-card" :class="{ target: over === project.id }"
+        @dragover.prevent="over = project.id" @dragleave="over = 0" @drop.prevent="drop(i)">
+        <span class="grip" draggable="true" title="Drag to reorder" aria-hidden="true" @dragstart="lift($event, i)" @dragend="over = 0">⠿</span>
+        <img :src="'/img/world/model-' + meta(project).model + '.webp'" :style="{ background: modelSky(meta(project).model) }" alt="" width="104" height="84" />
+        <div class="text">
+          <strong>{{ project.title }}</strong>
+          <span>{{ meta(project).category }}, {{ meta(project).context }}</span>
+          <em v-if="!project.active">Hidden from the site</em>
+          <a v-else :href="'/portfolio/' + project.slug" target="_blank">View page ↗</a>
+          <span v-if="!project.summary || !project.outcome" class="missing">Still empty: {{ [!project.summary && 'summary', !project.outcome && 'outcome'].filter(Boolean).join(' and ') }}</span>
+        </div>
+        <div class="acts">
+          <button type="button" class="admin-btn admin-btn-secondary" :disabled="!i || studio.busy.value" :aria-label="'Move ' + project.title + ' up'" @click="move(i, i - 1)">↑</button>
+          <button type="button" class="admin-btn admin-btn-secondary" :disabled="i === projects.length - 1 || studio.busy.value" :aria-label="'Move ' + project.title + ' down'" @click="move(i, i + 1)">↓</button>
+          <button type="button" class="admin-btn admin-btn-secondary" :disabled="studio.busy.value" :aria-label="(project.active ? 'Hide ' : 'Show ') + project.title" @click="toggle(project)">{{ project.active ? 'Hide' : 'Show' }}</button>
+          <button type="button" class="admin-btn admin-btn-secondary" :aria-label="'Edit ' + project.title" @click="open(project)">Edit</button>
+          <button type="button" class="admin-btn admin-btn-danger" :disabled="studio.busy.value" :aria-label="'Delete ' + project.title" @click="remove(project)">Delete</button>
+        </div>
+      </li>
+    </ol>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { emptyPresentation } from '#shared/publishing'
+import { emptyPresentation, projectProblems } from '#shared/publishing'
 import { walkthrough } from '#shared/architecture'
-const issue = ref('')
-function presentationFor(p: any) {
-  return JSON.parse(JSON.stringify({ ...emptyPresentation(), flow: walkthrough(p.slug), ...p.presentation }))
-}
-function loadProject(form: ReturnType<typeof emptyProject>, p: Record<string,unknown>) {
-  Object.assign(form, p, {presentation: presentationFor(p)})
-}
+import { projectMeta } from '#shared/projectMeta'
+
 definePageMeta({ layout: 'admin' })
-useHead({ title: 'Projects – Admin' })
+useHead({ title: 'Projects · DK Studio' })
+const { data, refresh, error } = await useFetch('/api/admin/projects')
+type Project = NonNullable<typeof data.value>[number]
+const projects = computed(() => data.value ?? [])
+const meta = (project: Project) => projectMeta(project.slug, project.projectType, project.presentation)
+const studio = useStudio()
 
-const { data, refresh } = await useFetch('/api/admin/projects')
-const search = ref('')
-const projectList = computed(() => (data.value as any[]) || [])
-const results = computed(() => projectList.value.filter(item => item.id === editing.value ||
-  [item.title,item.tools,item.projectType,item.slug].join(' ').toLowerCase().includes(search.value.toLowerCase())))
+// ── The list ──
+async function change(action: () => Promise<unknown>, done: string) { await studio.run(action, done); await refresh() }
+function move(from: number, to: number) {
+  if (from === to || studio.busy.value) return
+  const next = [...projects.value]
+  next.splice(to, 0, ...next.splice(from, 1))
+  data.value = next
+  change(() => $fetch('/api/admin/projects/order', { method: 'PUT', body: { ids: next.map(project => project.id) } }), 'New order saved.')
+}
+const over = ref(0)
+let held = -1
+function lift(event: DragEvent, index: number) { held = index; event.dataTransfer?.setData('text/plain', '') }
+function drop(to: number) { over.value = 0; if (held >= 0) move(held, to); held = -1 }
+const toggle = (project: Project) => change(() => $fetch(`/api/admin/projects/${project.id}/visibility`, { method: 'PUT', body: { hidden: project.active } }),
+  project.active ? `“${project.title}” is hidden from the site.` : `“${project.title}” is on the site.`)
+function remove(project: Project) {
+  if (confirm(`Delete “${project.title}” and its case study for good?\n\nTo take it off the site and keep it here, choose Hide instead.`))
+    change(() => $fetch(`/api/admin/projects/${project.id}`, { method: 'DELETE' }), `Deleted “${project.title}”.`)
+}
 
-const emptyProject = () => ({
-  slug: '', title: '', projectType: 'Web App', client: '', tools: '', year: '',
-  summary: '', problem: '', approach: '', outcome: '',
-  previewUrl: '', repoUrl: '', thumbnailUrl: '', imagesRaw: '', sortOrder: 0, active: false, presentation: emptyPresentation(),
-})
+// ── The editor ──
+const fields = { slug: '', title: '', projectType: 'Web App', client: '', tools: '', year: '', summary: '', problem: '', approach: '', outcome: '', previewUrl: '', repoUrl: '', thumbnailUrl: '', imagesRaw: '' }
+const empty = () => ({ ...fields, active: false, presentation: emptyPresentation() })
+const form = reactive(empty())
+const original = reactive(empty())
+const editing = ref<number | 'new' | ''>('')
+const preview = ref(false)
+const dirty = computed(() => !!editing.value && JSON.stringify(form) !== JSON.stringify(original))
+/** The preview needs a public page to open. Its content is replaced by the edits. */
+const host = computed(() => (projects.value.find(project => project.id === editing.value && project.active) ?? projects.value.find(project => project.active))?.slug)
 
-const newProject = reactive(emptyProject())
-const adding = ref(false)
-const editing = ref<number | null>(null)
-const editForm = reactive(emptyProject())
-
-function toBody(form: any) {
+/** Reads a saved project or an older draft. Anything unknown is left out. */
+function read(value: Record<string, any>) {
+  const images = (() => { try { return JSON.parse(value.images).join('\n') } catch { return '' } })()
   return {
-    ...form,
-    images: form.imagesRaw ? form.imagesRaw.split('\n').map((s: string) => s.trim()).filter(Boolean) : [],
-  }
+    ...Object.fromEntries(Object.entries(fields).map(([key, fallback]) => [key, value[key] ?? fallback])),
+    imagesRaw: value.imagesRaw ?? images, active: !!value.active,
+    presentation: JSON.parse(JSON.stringify({ ...emptyPresentation(), flow: walkthrough(value.slug), ...value.presentation })),
+  } as ReturnType<typeof empty>
 }
-
-async function addProject() {
-  if (!newProject.title) return
-  issue.value = ''
-  adding.value = true
-  try {
-    await $fetch('/api/admin/projects', { method: 'POST', body: toBody(newProject) })
-    Object.assign(newProject, emptyProject())
-    refresh()
-  } catch {
-    issue.value = 'Check your project slug, links, image descriptions and walkthrough before saving.'
-  } finally {
-    adding.value = false
-  }
+const load = (value: Record<string, unknown>) => Object.assign(form, read(value))
+function open(project?: Project) {
+  const start = project ? read(project) : empty()
+  Object.assign(form, JSON.parse(JSON.stringify(start)))
+  Object.assign(original, JSON.parse(JSON.stringify(start)))
+  editing.value = project?.id ?? 'new'
+  preview.value = false
+  studio.report([])
 }
-
-function startEdit(p: any) {
-  editing.value = p.id
-  const imgs = (() => { try { return JSON.parse(p.images) } catch { return [] } })()
-  Object.assign(editForm, {
-    presentation: presentationFor(p), slug: p.slug, title: p.title, projectType: p.projectType, client: p.client,
-    tools: p.tools, year: p.year, summary: p.summary,
-    problem: p.problem, approach: p.approach, outcome: p.outcome,
-    previewUrl: p.previewUrl, repoUrl: p.repoUrl, thumbnailUrl: p.thumbnailUrl,
-    imagesRaw: imgs.join('\n'), sortOrder: p.sortOrder, active: p.active,
-  })
+function close() { if (!dirty.value || confirm('Close without saving your changes?')) editing.value = '' }
+const body = () => {
+  const { imagesRaw, ...rest } = form
+  return { ...rest, images: imagesRaw.split('\n').map(url => url.trim()).filter(Boolean) }
 }
-
-async function saveEdit(id: number) {
-  issue.value = ''
-  try {
-    await $fetch(`/api/admin/projects/${id}`, { method: 'PUT', body: toBody(editForm) })
-  } catch {
-    issue.value = 'Unable to save. Check the project fields, links and walkthrough.'
-    return
-  }
-  editing.value = null
-  refresh()
+async function save() {
+  const problems = projectProblems(body())
+  if (problems.length) return studio.report(problems)
+  const id = editing.value
+  const ok = await studio.run(() => id === 'new' ? $fetch('/api/admin/projects', { method: 'POST', body: body() }) : $fetch('/api/admin/projects/' + id, { method: 'PUT', body: body() }),
+    `Saved “${form.title}”.` + (form.active ? ' The site updates within about a minute.' : ' It is hidden until you choose Show.'))
+  if (ok) editing.value = ''
+  await refresh()
 }
-
-async function deleteProject(id: number) {
-  if (!confirm('Delete this project?')) return
-  await $fetch(`/api/admin/projects/${id}`, { method: 'DELETE' })
-  refresh()
-}
+// An old problem should not stay on screen while it is being fixed.
+watch(form, () => { if (studio.problems.value.length) studio.report([]) }, { deep: true })
+useUnsaved(dirty)
 </script>
 
 <style scoped>
-.project-row { display: flex; align-items: center; gap: 16px; }
-.project-thumb { width: 80px; height: 60px; object-fit: cover; border-radius: 6px; background: #eee; flex-shrink: 0; }
-.project-info { flex: 1; min-width: 0; }
-.project-title { font-size: 15px; font-weight: 700; color: #1a1a2e; }
-.project-meta { font-size: 13px; color: #666; margin-top: 2px; }
-.project-slug { display: inline-block; font-size: 12px; color: #4a6cf7; margin-top: 4px; }
-.project-warn { font-size: 12px; color: #b45309; margin-top: 4px; }
-.project-actions { flex-shrink: 0; }
-
-@media (max-width: 480px) {
-  /* Thumbnail + multi-line title + Edit/Delete were all fighting for width
-     in one centered row — wrap the actions onto their own row below. */
-  .project-row { flex-wrap: wrap; }
-  .project-thumb { width: 64px; height: 48px; }
-  .project-actions { flex-basis: 100%; display: flex; gap: 8px; margin-top: 4px; }
-}
+h2 { font-size: 1.25rem; font-weight: 650; }
+.add { margin-bottom: 16px; }
+ol { list-style: none; padding: 0; margin: 0; }
+li { display: flex; align-items: center; gap: 16px; }
+li.admin-card { margin-bottom: 10px; }
+li img { border-radius: 10px; object-fit: contain; flex: none; }
+.grip { cursor: grab; color: #6d817b; font-size: 1.25rem; padding: 8px 2px; }
+.target { box-shadow: inset 0 4px #137e70 !important; }
+.text { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; font-size: .9rem; }
+.text strong { font-size: 1.05rem; } .text span { color: #4d625c; }
+.text em, .text .missing { color: #82511b; font-style: normal; font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
+.save { position: sticky; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; margin-top: 12px; background: #fff; border: 1px solid #98b5ab; border-radius: 12px; }
+.save span { margin-right: auto; }
+@media (max-width: 900px) { li { flex-wrap: wrap; } .grip { display: none; } .acts { flex-basis: 100%; justify-content: start; } }
 </style>

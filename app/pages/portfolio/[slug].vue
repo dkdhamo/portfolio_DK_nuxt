@@ -49,7 +49,7 @@
                 </section>
               </template>
               <template #example>
-                <section v-if="slug === 'azure-devops-mcp-server'">
+                <section v-if="project.slug === 'azure-devops-mcp-server'">
                   <h2>Example build lookup</h2>
                   <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
                   <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
@@ -58,7 +58,7 @@
                   </details>
                   <small>Illustrative responses using fictional builds.</small>
                 </section>
-                <section v-else-if="slug === 'rag-knowledge-assistant'">
+                <section v-else-if="project.slug === 'rag-knowledge-assistant'">
                   <h2>How a passage becomes an answer</h2>
                   <p>Search the sample guide. With no matching words it withholds an answer. My project used embeddings to retrieve related text, so the wording did not have to match.</p>
                   <RetrievalLab :passages="passages" />
@@ -101,7 +101,7 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
 const [{ data, error }, content] = await Promise.all([
-  useFetch(() => `/api/projects/${slug.value}`),
+  useFetch(() => `/api/projects/${slug.value}`, { key: 'project-' + slug.value }),
   useNuxtData<import('#shared/home').Homepage>('published-home'),
 ])
 const buildExamples = computed(() => content?.data.value?.builds ?? defaultHome().builds)
@@ -119,7 +119,7 @@ if (error.value || !data.value) {
 }
 
 const project = computed(() => data.value!)
-const flow = computed(() => walkthrough(slug.value, project.value?.presentation))
+const flow = computed(() => walkthrough(project.value.slug, project.value.presentation))
 const study = computed(() => projectMeta(project.value.slug, project.value.projectType, project.value.presentation))
 const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
@@ -239,7 +239,7 @@ dt { font-weight: 600; font-size: 1rem; line-height: 1.65; }
 dd { margin: 0; font-size: 1rem; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin-top: 24px; }
 .main { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 7px; background: var(--brand); color: #1a0f07; font-weight: 650; text-decoration: none; }
-.main:hover { background: #ffa56e; }
+.main:hover { background: var(--brand-light); }
 .study-jumps { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .study-jumps a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .study-jumps a:hover { color: #ffc9a6; }

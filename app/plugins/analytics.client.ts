@@ -10,6 +10,8 @@
  * into the page.
  */
 export default defineNuxtPlugin(() => {
+  // Previews inside the admin are not visits.
+  if (window.parent !== window) return
   const router = useRouter()
 
   function env() {

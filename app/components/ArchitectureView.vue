@@ -123,12 +123,12 @@ canvas.ready { visibility: visible; }
 .readout small { font-size: .875rem; color: #4c5753; }
 .event { font-size: 1.1875rem; font-weight: 650; line-height: 1.35; margin-top: 4px; }
 .playback { height: 6px; border-radius: 3px; background: #d9d6cc; overflow: hidden; margin: 6px 0 16px; }
-.playback i { display: block; height: 100%; background: #d9581a; transform-origin: left; }
+.playback i { display: block; height: 100%; background: var(--brand-deep); transform-origin: left; }
 button { min-height: 46px; padding: 0 16px; border-radius: 7px; font: inherit; font-weight: 600; font-size: 1rem; cursor: pointer; }
 .advance { display: flex; gap: 8px; }
 .advance button { border: 1.5px solid #14201e; background: none; color: #14201e; }
 .advance .next { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
-.advance .next:hover { background: #ffa56e; }
+.advance .next:hover { background: var(--brand-light); }
 .advance button:disabled { opacity: .45; cursor: default; }
 .stages { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff1c; margin: 18px 0 0; }
 .stages button { flex: 1; padding: 0 6px; border: 0; background: none; color: var(--paper); font-size: .9375rem; }
