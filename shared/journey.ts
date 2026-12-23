@@ -1,7 +1,7 @@
 /** The homepage follows one request. Each stop demonstrates a result from DK's work. */
 export const stopKeys = ['search', 'workers', 'tests', 'ai'] as const
 export type StopKey = typeof stopKeys[number]
-export type StopText = { label: string; title: string; detail: string; note: string }
+export type StopText = { label: string; title: string; detail: string; note: string; /** Slug of the case study behind this stop, or empty. */ project: string }
 
 export const defaultStops: Record<StopKey, StopText> = {
   search: {
@@ -9,24 +9,28 @@ export const defaultStops: Record<StopKey, StopText> = {
     title: 'I took one search from 4,096 values to 2 million',
     detail: 'A grouped search was refused as soon as it held more than 4,096 values. I split the values into chunks that Elasticsearch accepts, so people can search about 2 million at once.',
     note: 'Simulation. The limit and the 2 million are from my work.',
+    project: 'document-search-and-event-workers',
   },
   workers: {
     label: 'Workers',
     title: 'I rebuilt how Kafka workers stop, resume and recover',
     detail: 'I led the move to Akka.NET Streams. A worker can now pause without losing its place, and an event that keeps failing is set aside so the others keep moving.',
     note: 'Simulation. Stop a worker or send a bad event, and watch the queue.',
+    project: 'document-search-and-event-workers',
   },
   tests: {
     label: 'Exam',
     title: 'I built an exam platform that held 2,000 people at once',
     detail: 'It ran a live hiring exam with everyone online together. In a load test it held 4,000 simulated users.',
     note: 'Each figure is one person. Both numbers are from my work.',
+    project: 'online-exam-platform',
   },
   ai: {
     label: 'AI tools',
     title: 'I built an AI agent that explains failed load tests',
     detail: 'It reads the test results, metrics and logs, then writes down the likely cause. It can look but not change anything.',
     note: 'Runs in your browser with sample data. Nothing you type is sent to an AI service.',
+    project: 'load-test-analysis-agent',
   },
 }
 
@@ -49,7 +53,7 @@ export function validStops(value: unknown, incomplete = false): value is Record<
   const limits = { label: 16, title: 90, detail: 450, note: 200 }
   return stopKeys.every(key => {
     const stop = (value as Record<string, Record<string, unknown>>)[key]
-    return !!stop && Object.keys(stop).length === 4 && Object.entries(limits).every(([field, limit]) => {
+    return !!stop && Object.keys(stop).length === 5 && typeof stop.project === 'string' && /^([a-z0-9-]{1,100})?$/.test(stop.project) && Object.entries(limits).every(([field, limit]) => {
       const text = stop[field]
       return typeof text === 'string' && text.length <= limit && (incomplete || field === 'note' || !!text.trim())
     })

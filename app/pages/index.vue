@@ -30,7 +30,7 @@
       <JourneyWorkers v-else-if="name === 'workers'" :stop="home.stops.workers" />
       <JourneyTests v-else-if="name === 'tests'" :stop="home.stops.tests" />
       <JourneyAsk v-else-if="name === 'ai'" ref="asker" :stop="home.stops.ai" :home="home" :sent="sent" />
-      <JourneyProjects v-else-if="name === 'projects'" :projects="projects" />
+      <JourneyProjects v-else-if="name === 'projects'" :projects="projects" :total="projectsFetch.data.value?.length ?? 0" />
       <JourneyBackground v-else-if="name === 'background'" :entries="entries" :expertise="home.expertise" :resume="resume" />
       <JourneyReply v-else-if="name === 'connect'" :stops="stops" :times="times" :email="info?.contactEmail" :linkedin="info?.linkedinUrl" :github="info?.githubUrl" />
     </template>
@@ -44,7 +44,7 @@ import { resumeUrl } from '#shared/resume'
 import { projectMeta } from '#shared/projectMeta'
 import { defaultHome, type Homepage } from '#shared/home'
 import type { Act } from '~/world/stations'
-import { createJourney, journeyKey } from '~/composables/useJourney'
+import { createJourney, journeyKey, publishedKey } from '~/composables/useJourney'
 
 const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
@@ -71,7 +71,8 @@ const employer = computed(() => {
 const tagline = computed(() => intro.value.tagline)
 const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])
-const projects = computed(() => (projectsFetch.data.value ?? []).map(project => ({
+/** The wheel stays readable with six models. The projects page shows them all. */
+const projects = computed(() => (projectsFetch.data.value ?? []).slice(0, 6).map(project => ({
   slug: project.slug, title: project.title, summary: project.summary, meta: projectMeta(project.slug, project.projectType, project.presentation),
 })))
 const image = useImage()
@@ -83,6 +84,7 @@ const photo = computed(() => {
 // ── The journey ──
 const journey = createJourney(home.value.world)
 provide(journeyKey, journey)
+provide(publishedKey, computed(() => new Set((projectsFetch.data.value ?? []).map(project => project.slug))))
 // The admin preview changes these while the page is open.
 watch(() => home.value.world, settings => { journey.configure(settings); if (!settings.enabled) wanted.value = false }, { deep: true })
 const labels = computed<Record<string, string>>(() => ({

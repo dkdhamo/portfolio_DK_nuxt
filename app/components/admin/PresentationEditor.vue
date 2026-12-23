@@ -58,13 +58,13 @@
 </template>
 <script setup lang="ts">
 import { validFlow, type Presentation } from '#shared/publishing'
-import { walkthrough } from '#shared/architecture'
+import { moduleNames, walkthrough } from '#shared/architecture'
 import { modelNames, projectMeta } from '#shared/projectMeta'
 const props = defineProps<{ value: Presentation; slug: string; projectType: string }>()
 const defaults = computed(() => projectMeta(props.slug, props.projectType))
 const shown = computed(() => props.value.model || defaults.value.model)
 const flow = computed(() => props.value.flow)
-const models = { terminal: 'Screen', server: 'Server', store: 'Database', pages: 'Documents', index: 'Search index', basket: 'Basket' }
+const models = moduleNames
 function enable() {
   props.value.flow = structuredClone(walkthrough('azure-devops-mcp-server')!)
 }

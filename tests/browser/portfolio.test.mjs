@@ -54,10 +54,10 @@ test('private revision history requires authentication', async t => {
   }), false)
 })
 
-test('five walkthroughs explain each part and fit a phone without 3D', async t => {
+test('every walkthrough explains each part and fits a phone without 3D', async t => {
   const page = await visit(t, '/portfolio', 360, { reducedMotion: 'reduce', hasTouch: true, disableGL: true })
   const links = await page.locator('.pf-card').evaluateAll(nodes => nodes.map(link => link.href))
-  assert.equal(links.length, 5)
+  assert.equal(links.length, 9)
   for (const link of links) {
     await page.goto(link)
     const scene = page.locator('.architecture')

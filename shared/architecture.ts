@@ -1,4 +1,8 @@
-export type Module = 'terminal' | 'server' | 'store' | 'pages' | 'index' | 'basket'
+export const moduleNames = {
+  terminal: 'Screen', server: 'Server', store: 'Database', pages: 'Documents', index: 'Search index', basket: 'Basket',
+  chart: 'Test results', people: 'People', queue: 'Event queue', kit: 'Interface parts',
+}
+export type Module = keyof typeof moduleNames
 export interface Stage {
   label: string
   model: Module
@@ -62,6 +66,71 @@ export const walkthroughs: Record<string, Walkthrough> = {
       { label: 'React', model: 'terminal', detail: 'In this learning exercise I separated the view from the server. React requests data and decides how to display it.' },
       { label: 'Spring Boot', model: 'server', detail: 'Moving request handling into Spring Boot gave me a place to define what the client sends and what the service returns.' },
       { label: 'SQL', model: 'store', detail: 'The service handles database access. The browser only needs the API response, so it can render the view without knowing the table layout.' },
+    ],
+  },
+  'load-test-analysis-agent': {
+    example: 'Slow search',
+    consideration: 'Read-only access means the agent cannot repair what it finds. It also means a wrong conclusion costs a few minutes of reading, not an outage. An engineer decides what happens next.',
+    trace: [
+      { stage: 0, event: 'Searches took three times as long' },
+      { stage: 1, event: 'When did it start? 02:10' },
+      { stage: 1, event: 'Metrics: a memory limit at 02:09' },
+      { stage: 1, event: 'Logs: that worker restarted twice' },
+      { stage: 2, event: 'Likely cause: the worker ran out of memory' },
+    ],
+    question: 'How does a failed test become a likely cause?',
+    stages: [
+      { label: 'Load test', model: 'chart', detail: 'A nightly k6 test measures how long common actions take. A result that is slower than usual starts the investigation.' },
+      { label: 'Agent', model: 'terminal', detail: 'The agent reads test results, metrics and logs through a tool server, and compares the times. Agreement between sources matters more than any single one.' },
+      { label: 'Report', model: 'pages', detail: 'The report names the likely cause and shows the evidence next to it, so a reader can check the reasoning.' },
+    ],
+  },
+  'document-search-and-event-workers': {
+    example: 'Failing event',
+    consideration: 'Keeping events in order limits how much can run at the same time. Separate streams give each partition its own order, so one slow partition does not hold up the others.',
+    trace: [
+      { stage: 0, event: 'Two events arrive' },
+      { stage: 1, event: 'The first one is processed' },
+      { stage: 2, event: 'Its document can be searched' },
+      { stage: 1, event: 'The second one keeps failing' },
+      { stage: 0, event: 'It moves to a dead-letter queue. The rest continue' },
+    ],
+    question: 'What happens when one event keeps failing?',
+    stages: [
+      { label: 'Events', model: 'queue', detail: 'Kafka holds each event until a worker confirms it. A worker that stops can continue from the last confirmed event.' },
+      { label: 'Workers', model: 'server', detail: 'Akka.NET Streams runs a stream for each partition, with a shared limit on concurrent work. Redis records which events are waiting, in progress or done.' },
+      { label: 'Search', model: 'index', detail: 'Elasticsearch stores the text. Very large documents are split into linked parts, and very large searches into chunks of values.' },
+    ],
+  },
+  'online-exam-platform': {
+    example: 'One answer',
+    consideration: 'A load test only shows what it was told to simulate. Testing with twice the expected number of people leaves room for the ways real people differ from a script.',
+    trace: [
+      { stage: 0, event: 'Everyone opens the exam together' },
+      { stage: 1, event: 'A candidate chooses an answer' },
+      { stage: 2, event: 'The answer is stored' },
+      { stage: 0, event: 'The candidate moves to the next question' },
+    ],
+    question: 'What happens when 2,000 people start together?',
+    stages: [
+      { label: 'Candidates', model: 'people', detail: 'Everyone in a live exam starts at the same time, so the busiest moment comes first.' },
+      { label: 'Exam', model: 'server', detail: 'The platform shows multiple-choice questions and receives the answers. It held 2,000 people in a live exam and 4,000 simulated users in a load test.' },
+      { label: 'Answers', model: 'store', detail: 'In this example each choice is stored before the next question. A candidate who reconnects should find their answers again.' },
+    ],
+  },
+  'material-ui-component-library': {
+    example: 'Button fix',
+    consideration: 'One shared package means a fix is made once. It also means a careless change reaches every application, so versions let each one choose when to update.',
+    trace: [
+      { stage: 0, event: 'Fix the button once' },
+      { stage: 1, event: 'Publish a new version' },
+      { stage: 2, event: 'Each application updates when it is ready' },
+    ],
+    question: 'How does one fix reach three applications?',
+    stages: [
+      { label: 'Components', model: 'kit', detail: 'More than 30 components share one theme for colours, spacing and type. Larger ones are built from smaller parts.' },
+      { label: 'Package', model: 'store', detail: 'The library is a private npm package. A version number tells each application what it is getting.' },
+      { label: 'Applications', model: 'terminal', detail: 'Three applications install the package. Each keeps its version until its team chooses the next one.' },
     ],
   },
   'ar-vr-foundation-website': {

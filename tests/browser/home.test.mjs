@@ -11,7 +11,7 @@ test('name, role, work and contact are readable without scripts', async t => {
   assert.match(await page.locator('link[rel=canonical]').getAttribute('href'), /^https:\/\//)
   for (const block of await page.locator('script[type="application/ld+json"]').allTextContents()) JSON.parse(block)
   for (const id of ['search', 'workers', 'tests', 'ai', 'projects', 'background', 'connect']) assert.ok(await page.locator('#' + id + ' h2').first().isVisible(), id)
-  assert.equal(await page.locator('.picks a:visible').count(), 5)
+  assert.equal(await page.locator('.picks a:visible').count(), 6)
   assert.ok(await page.locator('.actions a, .moves a[href="/contact"]').first().isVisible())
   // Controls that need scripts are not offered.
   assert.equal(await page.locator('.stop button:visible:not(.picks button)').count(), 0)
@@ -82,11 +82,21 @@ test('the search, the workers and the exam hall respond without WebGL', async t 
   await checkWidth(page)
 })
 
+test('each demonstration leads to its own case study', async t => {
+  const page = await visit(t, '/', 1366, { ...no3D, reducedMotion: 'reduce' })
+  for (const [stop, slug] of [['search', 'document-search-and-event-workers'], ['workers', 'document-search-and-event-workers'], ['tests', 'online-exam-platform'], ['ai', 'load-test-analysis-agent']]) {
+    const link = page.locator('#' + stop).getByRole('link', { name: 'Read the case study' })
+    assert.equal(await link.getAttribute('href'), '/portfolio/' + slug)
+    assert.equal((await page.request.get(new URL('/portfolio/' + slug, page.url()).href)).status(), 200)
+  }
+  assert.match(await page.locator('#projects .more').innerText(), /See all \d+ projects/)
+})
+
 test('projects open one at a time and lead to their case study', async t => {
   const page = await visit(t, '/', 390, { ...no3D, hasTouch: true })
   await show(page, 'projects')
   const picks = page.locator('.picks button')
-  assert.equal(await picks.count(), 5)
+  assert.equal(await picks.count(), 6)
   await picks.nth(2).tap()
   assert.equal(await picks.nth(2).getAttribute('aria-expanded'), 'true')
   assert.equal(await page.locator('.picks a:visible').count(), 1)

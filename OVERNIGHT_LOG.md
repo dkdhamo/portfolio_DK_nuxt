@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Seven versions are done, tagged and tested. Version 8 (new case studies) is next. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Eight versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -20,13 +20,14 @@
 | `overnight-v5` | About, Contact and the 404 page rebuilt in the same concept: skills as 3D layers, a letter that fills in as you type and seals when sent |
 | `overnight-v6` | The first screen fits small laptops and says where you work now |
 | `overnight-v7` | Homepage stops rebuilt around your strongest work, text corrected across the site, and on phones the 3D stays in view above the controls |
+| `overnight-v8` | Four new case studies, each with its own 3D model, colour and walkthrough, linked from the homepage stop that demonstrates it |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
-| Home | 99 / 100 | 98 / 100 |
-| Projects | 89 / not measured | 99 / 100 |
-| Case study | not measured | 99 / 100 |
+| Home | 99 / 100 | 99 / 100 |
+| Projects | 89 / not measured | 100 / 100 |
+| Case study | not measured | 99 to 100 / 100 |
 | About | 98 / not measured | 100 / 100 |
 | Contact | 100 / not measured | 100 / 100 |
 
@@ -37,10 +38,12 @@ The "now" column is one final run on a quiet laptop. When the laptop was busy, p
 ### I need your decision
 1. **Resume PDF.** The site now uses other numbers and dates than `public/assets/resume/DK_resume_fullstack.pdf`. Upload a new one in Admin > Resume.
 2. **Live text.** Review and run `migrations/content-facts.sql`. It brings the live introduction, highlights, jobs, skills and project texts in line with this version. It only replaces wording you have not changed since.
-3. **Project order.** You moved the knowledge assistant to the top in the local admin, so I kept that order. To use it live, uncomment part 6 of the same file.
-4. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run `migrations/content-fixes.sql`.
-5. **Year of the knowledge assistant.** The site says 2025, but the academic part ended with your degree in May 2024. Which year should it show?
-6. **Public descriptions of your work.** The texts name no product and no internal system. Please check that TransPerfect and Codingmart are fine with them.
+3. **New case studies.** Review and run `migrations/content-projects.sql`. It adds the four new projects to the live database. Until then the links to them stay hidden.
+4. **Missing facts.** I left these empty: the technologies and years of the exam platform, and the years of the other three new projects. Add them in Admin > Projects.
+5. **Project order.** You moved the knowledge assistant to the top in the local admin, so I kept that order. To use it live, uncomment part 6 of the same file.
+6. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run `migrations/content-fixes.sql`.
+7. **Year of the knowledge assistant.** The site says 2025, but the academic part ended with your degree in May 2024. Which year should it show?
+8. **Public descriptions of your work.** The texts name no product and no internal system. Please check that TransPerfect and Codingmart are fine with them.
 
 Answered and applied: Codingmart start (August 2023), Java (learning exercise), knowledge assistant (academic and personal), technical assessment (read, used for the new stops).
 
@@ -49,12 +52,13 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
+- The development server crashed twice (exit code 139) while many files changed at once. It is a crash inside Node, not an error from the site. Start it again if it happens. The production build is not affected.
 - The repository has no lint script. I ran a type check instead.
 - Lighthouse sometimes fails to record a trace on this laptop, on pages with and without 3D. Those runs were repeated.
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v7`
+- Look at one version: `git checkout overnight-v8`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -281,11 +285,29 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - **Phones:** the scene is now a band at the top of the screen and the text scrolls below it, so every tap shows its effect. The empty space between stops is gone, labels stay inside the screen, and the canvas draws about a third of the pixels.
 - **Text:** introduction, highlights, jobs, skills and three case studies were rewritten. The numbers in the older text were replaced by stronger stories. The Azure DevOps page now says which part was yours.
 - **Admin:** all new numbers, texts and sample findings can be edited. Saved homepages from before this version take the new stops, and keep any other text you edited.
-- The development server crashed once while files were changing quickly. It has run normally since the restart.
 
 **Verified** Unit 47/47, browser 23/23, type check clean, no console errors. Lighthouse: home 98 / 100, About 100 on phone. 60 to 61 fps at the changed stops, also with 4,000 figures. Checked at 1366 x 625, 390 x 844 and 360 x 640, with 3D on and off.
 
 **Critique** A recruiter now meets four concrete stories, but three of them (the load test agent, the exam platform and the component library) have no case study to open. That is version 8.
+
+### overnight-v8: a case study behind every claim
+**Why** The homepage told four strong stories, but none of them had a page with details.
+
+| Case study | 3D model | Walkthrough question |
+|---|---|---|
+| Load Test Analysis Agent | A lens finds the failed bar in a row of results | How does a failed test become a likely cause? |
+| Document Search and Event Workers | A large block is cut into chunks that fit the database | What happens when one event keeps failing? |
+| Online Exam Platform | An answer sheet in front of rows of candidates | What happens when 2,000 people start together? |
+| Material UI Component Library | A board with a button, a switch and a slider that move | How does one fix reach three applications? |
+
+- Every homepage stop has a "Read the case study" button. You choose the project in Admin > Site editor. If a project is hidden or deleted, its links disappear by themselves.
+- The homepage shows the first six projects and links to all nine.
+- Four new walkthrough parts (test results, people, event queue, interface parts) and four new models can be used for any project in the admin.
+- System fonts are now scaled to the site font. Before, a title could wrap differently when the font arrived and push the page down (layout shift 0.134 on one page, now 0).
+
+**Verified** Unit 48/48, browser 24/24, type check clean, no console errors. Lighthouse on phone: home 99, projects 100, case studies 99 to 100. 61 fps at the projects stop with six models. The SQL file was run twice on the local copy and added the projects once.
+
+**Critique** see the next version.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

@@ -13,13 +13,13 @@
       </li>
     </ul>
     <p v-if="!projects.length">Projects are on their way.</p>
-    <p class="more"><NuxtLink prefetch-on="interaction" to="/portfolio">Compare all projects <span aria-hidden="true">→</span></NuxtLink></p>
+    <p class="more"><NuxtLink prefetch-on="interaction" to="/portfolio">{{ total > projects.length ? 'See all ' + total + ' projects' : 'Compare all projects' }} <span aria-hidden="true">→</span></NuxtLink></p>
   </JourneyStop>
 </template>
 
 <script setup lang="ts">
 import type { ProjectMeta } from '#shared/projectMeta'
-defineProps<{ projects: { slug: string; title: string; summary: string; meta: ProjectMeta }[] }>()
+defineProps<{ projects: { slug: string; title: string; summary: string; meta: ProjectMeta }[]; total: number }>()
 const { copy } = useSiteLayout()
 const journey = useJourney()
 </script>

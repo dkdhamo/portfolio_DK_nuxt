@@ -14,7 +14,7 @@
         <select v-model="build"><option v-for="(item, i) in home.builds" :key="i" :value="i">{{ item.state }}</option></select>
       </label>
     </div>
-    <p class="more"><NuxtLink v-for="story in home.stories" :key="story.to + story.link" prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink></p>
+    <p class="more"><JourneyStudy :slug="stop.project" /><NuxtLink v-for="story in stories" :key="story.to + story.link" prefetch-on="interaction" :to="story.to">{{ story.link }} <span aria-hidden="true">→</span></NuxtLink></p>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
   </JourneyStop>
 </template>
@@ -24,12 +24,15 @@ import type { StopText } from '#shared/journey'
 import type { Homepage } from '#shared/home'
 import { chooseTool } from '#shared/sims'
 import { retrieve } from '#shared/retrieval'
+import { publishedKey } from '~/composables/useJourney'
 
 const props = defineProps<{ stop: StopText; home: Homepage; sent: string }>()
 const journey = useJourney()
 const lookup = journey.lookup
 const testQuestion = 'Why did the load test fail?'
 const buildQuestion = 'Did build 42 pass?'
+const published = inject(publishedKey)
+const stories = computed(() => props.home.stories.filter(story => !story.to.startsWith('/portfolio/') || published?.value.has(story.to.slice(11))))
 const question = ref('')
 const build = ref(0)
 const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), testQuestion, buildQuestion, props.home.passages[0]!.question])].slice(0, 4))

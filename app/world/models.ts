@@ -126,7 +126,82 @@ function stack(tone: Tone): Model {
   return { object, move: n => { layers[1]!.position.y = lerp(.98, 1.2, n); layers[2]!.position.y = lerp(1.38, 1.95, n) } }
 }
 
-const makers: Record<ProjectModel, (tone: Tone) => Model> = { toolhub, library, migration, headset, storefront, stack }
+/** A row of test results. The lens finds the one that failed. */
+function inspector(tone: Tone): Model {
+  const heights = [.7, .95, .8, 1.95, 1.05]
+  const bars = heights.map((h, i) => box(.42, h, .6, i === 3 ? ink.bug : i % 2 ? tone.light : ink.paper, [-1.16 + i * .58, .14 + h / 2, -.35], .06))
+  const handle = pill(.1, .62, ink.request, [.48, -.62, 0], .4)
+  handle.rotation.z = .65
+  const lens = group(ring(.52, .085, ink.paper), handle)
+  lens.rotation.x = -.12
+  const object = group(box(3.2, .14, 1.7, tone.deep, [0, .07, 0]), ...bars, lens)
+  return {
+    object,
+    move: (n, t) => lens.position.set(lerp(.58, Math.sin(t * 1.6) * 1.16, n), lerp(1.55, 1.3, n), .5),
+  }
+}
+
+/** A block that is too large passes a cutter and arrives in the database as chunks. */
+function splitter(tone: Tone): Model {
+  const block = box(1.05, 1.5, 1.05, ink.request, [-1.2, .92, 0], .09, .3)
+  const chunks = [0, 1, 2, 3].map(() => box(.3, .3, .3, ink.request, undefined, .05, .3))
+  const gate = group(box(.16, 1.9, .16, tone.light, [0, .95, -.7]), box(.16, 1.9, .16, tone.light, [0, .95, .7]), box(.24, .24, 1.7, ink.paper, [0, 1.92, 0]))
+  const blades = group(...[-.36, 0, .36].map(z => box(.05, .85, .05, ink.mint, [0, 1.42, z], .02)))
+  const store = group(...[0, 1, 2].map(i => tube(.52, .42, i % 2 ? tone.light : ink.paper, [0, .3 + i * .48, 0])))
+  const object = group(box(3.4, .12, 1.7, tone.deep, [0, .06, 0]), block, at(group(gate, blades), -.2, .06, 0), at(store, 1.3, .06, 0), ...chunks)
+  return {
+    object,
+    move: (n, t) => {
+      block.position.x = lerp(-1.2, -1.2 + Math.max(0, Math.sin(t * 2.2)) * .14, n)
+      blades.position.y = -n * Math.max(0, Math.sin(t * 2.2)) * .3
+      chunks.forEach((chunk, i) => {
+        const go = n ? (t * .5 + i / 4) % 1 : [.1, .35, .6, .2][i]!
+        chunk.position.set(lerp(0, .82, go), .3 + (n ? 0 : i === 3 ? .32 : 0), i % 2 ? .28 : -.24)
+      })
+    },
+  }
+}
+
+/** An answer sheet in front of rows of candidates. */
+function exam(tone: Tone): Model {
+  const sheet = group(box(1.5, 1.85, .14, ink.paper, [0, 1.15, 0], .06))
+  for (let i = 0; i < 3; i++) sheet.add(tube(.1, .06, i === 1 ? ink.request : ink.stone, [-.48, 1.65 - i * .46, .08], .1, 24, i === 1 ? .4 : 0), box(.8, .09, .04, i === 1 ? ink.dark : ink.stone, [.12, 1.65 - i * .46, .08], .02))
+  sheet.children.forEach(part => { if ((part as { geometry?: { type: string } }).geometry?.type === 'CylinderGeometry') part.rotation.x = Math.PI / 2 })
+  const people: Object3D[] = []
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 6 + row * 2; i++) {
+    const count = 6 + row * 2, angle = (i / (count - 1) - .5) * 1.9, radius = 1.15 + row * .42
+    const person = group(pill(.1, .16, (i + row) % 3 ? tone.light : tone.body, [0, .2, 0]), ball(.09, ink.paper, [0, .47, 0]))
+    people.push(at(person, Math.sin(angle) * radius * 1.05, .06, Math.cos(angle) * radius - .55))
+  }
+  const object = group(tube(.55, .16, tone.deep, [0, .08, -.95]), at(sheet, 0, 0, -.95), ...people)
+  return { object, move: (n, t) => people.forEach((person, i) => { person.position.y = .06 + n * Math.max(0, Math.sin(t * 3 - i * .35)) * .14 }) }
+}
+
+/** Buttons, switches and sliders on one board. */
+function components(tone: Tone): Model {
+  const board = group(box(2.9, 2.2, .16, tone.deep, [0, 1.3, 0], .1), box(1.7, .16, .8, tone.body, [0, .08, 0]), box(.3, .3, .3, tone.body, [0, .2, 0]))
+  const button = group(box(1.05, .42, .2, ink.request, [0, 0, 0], .12, .3), box(.5, .07, .04, ink.paper, [0, 0, .11], .02))
+  const track = pill(.17, .34, tone.light); track.rotation.z = Math.PI / 2
+  const knob = ball(.19, ink.paper, [.17, 0, .12])
+  const rail = box(1.05, .08, .08, tone.light, undefined, .03), grip = ball(.14, ink.paper, [.2, 0, .06])
+  const tick = group(box(.36, .36, .12, ink.mint, undefined, .07), at(box(.07, .2, .05, ink.dark, undefined, .02), .04, .01, .07), at(box(.07, .11, .05, ink.dark, undefined, .02), -.06, -.03, .07))
+  tick.children[1]!.rotation.z = -.7; tick.children[2]!.rotation.z = .7
+  const field = group(box(1.05, .4, .1, ink.paper, undefined, .07), box(.46, .07, .04, ink.stone, [-.2, 0, .06], .02))
+  const card = group(box(1.05, .82, .12, ink.paper, undefined, .08), box(.85, .32, .04, tone.body, [0, .17, .07], .03), box(.6, .07, .04, ink.stone, [-.12, -.12, .07], .02), box(.4, .07, .04, ink.stone, [-.22, -.26, .07], .02))
+  const parts = [at(button, -.68, 1.95, .16), at(group(track, knob), .36, 1.95, .16), at(tick, 1.06, 1.95, .16), at(field, -.68, 1.32, .16), at(card, .68, 1.12, .16), at(group(rail, grip), -.68, .78, .16)]
+  const object = group(board, ...parts)
+  board.rotation.x = 0
+  return {
+    object,
+    move: (n, t) => {
+      parts.forEach((part, i) => { part.position.z = .16 + n * (.1 + .1 * Math.max(0, Math.sin(t * 2.4 - i))) })
+      knob.position.x = lerp(.17, Math.sin(t * 2.4) > 0 ? .17 : -.17, n)
+      grip.position.x = lerp(.2, Math.sin(t * 1.5) * .42, n)
+    },
+  }
+}
+
+const makers: Record<ProjectModel, (tone: Tone) => Model> = { toolhub, library, migration, headset, storefront, stack, inspector, splitter, exam, components }
 
 /** The envelope on the homepage and the Contact page. `pose` opens the flap and lifts the letter. */
 export function envelope(tone: Tone) {

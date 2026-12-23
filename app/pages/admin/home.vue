@@ -66,6 +66,7 @@
         <label>Heading<input v-model="draft.stops[key].title" class="admin-input" maxlength="90" required /></label>
         <label>Text<textarea v-model="draft.stops[key].detail" class="admin-input" rows="4" maxlength="450" required /></label>
         <label>Small print (optional)<input v-model="draft.stops[key].note" class="admin-input" maxlength="200" /></label>
+        <label>Case study behind this stop<select v-model="draft.stops[key].project" class="admin-input"><option value="">None</option><option v-for="item in projects ?? []" :key="item.slug" :value="item.slug">{{ item.title }}</option></select></label>
         <div v-if="key === 'search'" class="tech">
           <label>Old limit (values)<input v-model.number="draft.world.limit" type="number" min="1000" max="1000000" class="admin-input" /></label>
           <label>Largest search now (values)<input v-model.number="draft.world.values" type="number" min="2000" max="1000000000" class="admin-input" /></label>
@@ -125,6 +126,7 @@ import { collections, defaults, homeProblems, upgradeHome, validHome, type Homep
 import { maxLinks, seoPages, themePresets, themeProblems, type Theme } from '#shared/site'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Site editor · DK Studio' })
+const { data: projects } = await useFetch('/api/projects', { key: 'projects' })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
 const saved = computed(() => history.value?.[0]?.content ?? {})

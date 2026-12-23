@@ -10,7 +10,7 @@
       <div :class="fate.before"><dt>Before</dt><dd>{{ words[fate.before] }}</dd></div>
       <div :class="fate.after"><dt>After</dt><dd>{{ fate.after === 'done' && bulk.refused ? 'Split and answered' : words[fate.after] }}</dd></div>
     </dl>
-    <div class="moves"><button type="button" class="main" :disabled="bulk.running" @click="journey.sendSearch()">Send the search</button></div>
+    <div class="moves"><button type="button" class="main" :disabled="bulk.running" @click="journey.sendSearch()">Send the search</button><JourneyStudy :slug="stop.project" /></div>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
     <p class="sr-only" role="status">{{ message }}</p>
   </JourneyStop>

@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'three'
 import type { Module } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
-import { applyAccent, at, ball, box, boxShape, group, ink, plinth, ring, tones, tube, type Tone } from './kit'
+import { applyAccent, at, ball, box, boxShape, group, ink, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel } from './models'
 import type { Scenery } from './viewer'
 import { modelTones } from '../utils/skies'
@@ -57,6 +57,20 @@ const modules: Record<Module, (tone: Tone) => Group> = {
     for (const z of [-.46, .46]) g.add(box(1.5, .62, .08, tone.light, [0, .58, z], .04))
     return g.add(box(.55, .55, .5, ink.paper, [-.3, .78, 0], .05), box(.45, .4, .45, ink.mint, [.35, .7, .05], .05), at(ring(.62, .06, ink.paper), 0, .9, 0)) && g
   },
+  chart: tone => group(slab(tone), ...[.7, .95, 1.75, 1.1].map((h, i) => box(.32, h, .6, i === 2 ? ink.bug : i % 2 ? tone.light : ink.paper, [-.66 + i * .44, .18 + h / 2, 0], .05))),
+  people: tone => {
+    const g = group(slab(tone))
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) g.add(at(group(pill(.15, .26, (i + row) % 2 ? tone.light : tone.body, [0, .3, 0]), ball(.14, ink.paper, [0, .7, 0])), -.66 + i * .44, .18 + (2 - row) * .2, -.45 + row * .45))
+    return g.add(box(1.8, .2, .42, tone.deep, [0, .26, 0], .03), box(1.8, .4, .42, tone.deep, [0, .36, -.45], .03)) && g
+  },
+  queue: tone => {
+    const g = group(slab(tone), box(1.8, .26, .72, tone.light, [0, .34, 0], .1))
+    for (let i = 0; i < 4; i++) g.add(box(.34, .34, .42, i === 3 ? ink.mint : ink.paper, [-.66 + i * .44, .65, 0], .06))
+    return g
+  },
+  kit: tone => group(slab(tone), box(1.6, 1.5, .14, tone.light, [0, 1, 0], .08),
+    box(.66, .3, .14, ink.mint, [-.34, 1.42, .1], .09), at(ball(.15, ink.paper), .52, 1.42, .14), box(.5, .16, .08, tone.deep, [.4, 1.42, .08], .07),
+    box(1.3, .28, .08, ink.paper, [0, 1, .1], .06), box(1.3, .07, .08, tone.deep, [0, .6, .09], .03), ball(.12, ink.paper, [.2, .6, .13])),
 }
 
 export type Walk = { active: number; from: number; progress: number }

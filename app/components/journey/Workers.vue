@@ -9,7 +9,7 @@
         </button>
       </li>
     </ul>
-    <div class="moves"><button type="button" class="main" :disabled="pool.trying" @click="journey.sendBad()">Send a bad event</button></div>
+    <div class="moves"><button type="button" class="main" :disabled="pool.trying" @click="journey.sendBad()">Send a bad event</button><JourneyStudy :slug="stop.project" /></div>
     <p class="result" role="status">{{ message }}</p>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
   </JourneyStop>

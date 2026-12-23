@@ -28,8 +28,15 @@ useHead({ meta: [{ name: 'theme-color', content: () => site.value.theme.backgrou
   font-stretch: 100% 125%;
   font-display: swap;
 }
+/* Common system fonts scaled to Archivo's widths, so text wraps the same before the font arrives. */
+@font-face { font-family: 'DK Arial'; src: local('Arial'), local('Helvetica'), local('Liberation Sans'); font-weight: 400 599; font-stretch: 100%; size-adjust: 98.9%; }
+@font-face { font-family: 'DK Arial'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Liberation Sans Bold'); font-weight: 600 750; font-stretch: 100% 111%; size-adjust: 95.3%; }
+@font-face { font-family: 'DK Arial'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Liberation Sans Bold'); font-weight: 600 750; font-stretch: 112% 125%; size-adjust: 119.6%; }
+@font-face { font-family: 'DK Roboto'; src: local('Roboto'); font-weight: 400 599; font-stretch: 100%; size-adjust: 99.2%; }
+@font-face { font-family: 'DK Roboto'; src: local('Roboto Bold'), local('Roboto-Bold'); font-weight: 600 750; font-stretch: 100% 111%; size-adjust: 102.7%; }
+@font-face { font-family: 'DK Roboto'; src: local('Roboto Bold'), local('Roboto-Bold'); font-weight: 600 750; font-stretch: 112% 125%; size-adjust: 128.8%; }
 .public-site {
-  font-family: 'DK Archivo', 'Arial', sans-serif;
+  font-family: 'DK Archivo', 'DK Arial', 'DK Roboto', 'Arial', sans-serif;
   --brand-light: color-mix(in srgb, var(--brand), #fff 22%);
   --brand-deep: color-mix(in srgb, var(--brand), #000 22%);
   --paper: #fbf9f5;

@@ -23,6 +23,10 @@ export const tones: Record<string, Tone> = {
   projects: { sky: '#24391f', body: '#6b9a57', light: '#bfe0aa', deep: '#3f6432' },
   background: { sky: '#1d2b3a', body: '#5c7f9f', light: '#b7d0e6', deep: '#33506b' },
   connect: { sky: '#12302a', body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },
+  rose: { sky: '#471d34', body: '#b9557a', light: '#f0b3c9', deep: '#77304f' },
+  olive: { sky: '#32341a', body: '#8f9150', light: '#dadba6', deep: '#5a5c2e' },
+  clay: { sky: '#3a2a20', body: '#a08067', light: '#e2cfbd', deep: '#68503f' },
+  steel: { sky: '#292d35', body: '#76808f', light: '#cfd6e1', deep: '#49515e' },
 }
 
 const materials = new Map<string, MeshStandardMaterial>()

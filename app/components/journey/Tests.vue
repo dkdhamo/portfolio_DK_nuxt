@@ -9,7 +9,7 @@
     <div class="moves"><div class="switch" role="group" aria-label="How many people">
       <button type="button" :aria-pressed="crowd.goal === crowd.people" @click="journey.setCrowd(crowd.people)">Live exam: {{ count(crowd.people) }}</button>
       <button type="button" :aria-pressed="crowd.goal === crowd.tested" @click="journey.setCrowd(crowd.tested)">Load test: {{ count(crowd.tested) }}</button>
-    </div></div>
+    </div><JourneyStudy :slug="stop.project" /></div>
     <p class="result" role="status">{{ message }}</p>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
   </JourneyStop>

@@ -108,7 +108,7 @@ Open `/admin` and sign in with GitHub. Only the account in `ADMIN_GITHUB_LOGIN` 
 
 ### Database updates
 
-All files in `migrations/` add tables only and can run more than once, except `content-fixes.sql`, which edits content and needs your review first.
+All files in `migrations/` add tables only and can run more than once, except the `content-*.sql` files, which edit content and need your review first.
 
 | File | Needed for |
 |------|-----------|

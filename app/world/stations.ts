@@ -275,7 +275,7 @@ function ai({ lookup }: Content): Station {
     object, tone, view: { turn: .32, lift: .55, size: 8.5, height: 1.05 },
     labels: [
       { text: () => 'Assistant', at: v(-3, 2.6, .15) }, { text: () => 'MCP server', at: v(-.1, 1.6, -.35) },
-      { text: () => 'Azure DevOps', at: v(3.15, 1.6, -.35) }, { text: () => 'Documents', at: v(1.9, .05, 3.8) },
+      { text: () => 'Azure DevOps', at: v(3.15, 1.6, -.35) }, { text: () => 'Documents', at: v(3.35, 1.05, 2.45) },
       { text: () => 'Load test data', at: v(1.1, 1.95, -2.75) },
     ],
     update(dt, _, pointer) {

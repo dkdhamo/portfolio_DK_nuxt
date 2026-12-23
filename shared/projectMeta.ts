@@ -1,6 +1,7 @@
 export const modelNames = {
   toolhub: 'Tool hub', library: 'Document library', migration: 'Migration, old to new',
   headset: 'VR headset', storefront: 'Shop with several sellers', stack: 'Service stack',
+  inspector: 'Test results under a lens', splitter: 'Large block cut into chunks', exam: 'Exam hall', components: 'Interface parts',
 }
 export type ProjectModel = keyof typeof modelNames
 export type ProjectMeta = { category: string; context: string; model: ProjectModel }
@@ -8,6 +9,10 @@ export type ProjectMeta = { category: string; context: string; model: ProjectMod
 const known: Record<string, ProjectMeta> = {
   'azure-devops-mcp-server': { category: 'Applied AI', context: 'Professional work', model: 'toolhub' },
   'rag-knowledge-assistant': { category: 'Applied AI', context: 'Academic and personal project', model: 'library' },
+  'load-test-analysis-agent': { category: 'Applied AI', context: 'Professional work', model: 'inspector' },
+  'document-search-and-event-workers': { category: 'Backend', context: 'Professional work', model: 'splitter' },
+  'online-exam-platform': { category: 'Web', context: 'Professional work', model: 'exam' },
+  'material-ui-component-library': { category: 'Web', context: 'Professional work', model: 'components' },
   'java-ee-to-spring-boot-migration': { category: 'Backend', context: 'Learning exercise', model: 'migration' },
   'ar-vr-foundation-website': { category: 'Web', context: 'Education website', model: 'headset' },
   'multi-vendor-ecommerce': { category: 'Web', context: 'E-commerce', model: 'storefront' },

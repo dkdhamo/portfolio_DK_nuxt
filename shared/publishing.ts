@@ -1,4 +1,4 @@
-import type { Walkthrough } from './architecture'
+import { moduleNames, type Walkthrough } from './architecture'
 import { modelNames, type ProjectModel } from './projectMeta'
 
 export interface Presentation {
@@ -30,7 +30,7 @@ export function validFlow(flow: Walkthrough) {
   if (!flow || !bounded(flow.example,80,true) || !bounded(flow.question,180,true) ||
     !bounded(flow.consideration,500,true) || !Array.isArray(flow.stages) || flow.stages.length !== 3 ||
     !Array.isArray(flow.trace) || flow.trace.length < 3 || flow.trace.length > 12) return false
-  const models = ['terminal','server','store','pages','index','basket']
+  const models = Object.keys(moduleNames)
   return flow.stages.every(s => s && bounded(s.label,32,true) && bounded(s.detail,500,true) && models.includes(s.model)) &&
     new Set(flow.stages.map(s => s.label)).size === 3 &&
     flow.trace.every(t => t && [0,1,2].includes(t.stage) && bounded(t.event,160,true)) &&

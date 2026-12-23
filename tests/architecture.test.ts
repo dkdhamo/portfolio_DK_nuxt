@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { walkthroughs, walkthrough } from '../shared/architecture'
+import { moduleNames, walkthroughs, walkthrough } from '../shared/architecture'
 import { modelNames, projectMeta } from '../shared/projectMeta'
+import { defaultStops, validStops } from '../shared/journey'
 import { modelTones, skies } from '../app/utils/skies'
 
 test('only published walkthrough definitions are resolved', () => {
   for (const flow of Object.values(walkthroughs)) {
     assert.equal(new Set(flow.stages.map(step => step.label)).size, 3)
-    for (const stage of flow.stages) assert.ok(stage.detail.trim())
+    for (const stage of flow.stages) { assert.ok(stage.detail.trim()); assert.ok(Object.hasOwn(moduleNames, stage.model)) }
   }
   assert.equal(walkthrough('constructor'), undefined)
   assert.equal(walkthrough('no-such-study'), undefined)
@@ -29,4 +30,13 @@ test('every trace reaches all three modules and has a readable trade-off', () =>
     assert.ok(flow.consideration.length > 50)
   }
   assert.deepEqual(walkthrough('azure-devops-mcp-server')?.trace.map(step => step.stage), [0,1,2,1,0])
+})
+
+test('every homepage stop names a case study that has its own model and walkthrough', () => {
+  for (const stop of Object.values(defaultStops)) {
+    assert.ok(walkthrough(stop.project), stop.project)
+    assert.notEqual(projectMeta(stop.project, 'Other').model, 'stack')
+  }
+  assert.ok(!validStops({ ...defaultStops, search: { ...defaultStops.search, project: '../admin' } }))
+  assert.ok(validStops({ ...defaultStops, search: { ...defaultStops.search, project: '' } }))
 })
