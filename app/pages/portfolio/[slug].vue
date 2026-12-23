@@ -78,7 +78,7 @@
         <footer v-if="nextProject" :style="{ '--sky': modelSky(nextProject.model) }">
           <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">
             <ModelView :model="nextProject.model" />
-            <span>Next project<b>{{ nextProject.title }}&nbsp;<span aria-hidden="true">→</span></b></span>
+            <span>Next project <i aria-hidden="true">→</i><b>{{ nextProject.title }}</b></span>
           </NuxtLink>
         </footer>
       </template>
@@ -266,6 +266,7 @@ footer { background: var(--sky); }
 .cs-next__link { display: grid; grid-template-columns: minmax(0, 380px) 1fr; align-items: center; gap: 30px; max-width: 1280px; margin: auto; padding: 26px var(--gutter); color: var(--paper); text-decoration: none; }
 .cs-next__link .model-view { aspect-ratio: 8 / 6; }
 .cs-next__link > span { font-size: 1.0625rem; }
+.cs-next__link i { font-style: normal; }
 .cs-next__link b { display: block; font-size: clamp(1.4rem, 3vw, 2.5rem); font-weight: 680; font-stretch: 118%; line-height: 1.1; letter-spacing: -.02em; margin-top: 6px; }
 .cs-next__link:is(:hover, :focus-visible) b { color: #ffc9a6; }
 @media (max-width: 899px) {
@@ -278,7 +279,7 @@ footer { background: var(--sky); }
 }
 @media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .cs-next__link b span { display: inline-block; transition: translate .25s var(--motion); }
-  .cs-next__link:is(:hover, :focus-visible) b span { translate: 8px; }
+  .cs-next__link i { display: inline-block; transition: translate .25s var(--motion); }
+  .cs-next__link:is(:hover, :focus-visible) i { translate: 8px; }
 }
 </style>

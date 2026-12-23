@@ -112,3 +112,15 @@ test('the trace bar links to every stop and reduced motion jumps without animati
   await page.waitForFunction(() => !document.getAnimations().some(item => item.playState === 'running'))
   await checkWidth(page)
 })
+
+test('the first screen fits a small laptop window and names the current employer', async t => {
+  const page = await visit(t, '/', 1366, { viewport: { width: 1366, height: 625 } })
+  const bar = await page.locator('.trace').boundingBox()
+  for (const control of ['.request button', '.stop.first .moves a:last-child']) {
+    const box = await page.locator(control).boundingBox()
+    assert.ok(box.y + box.height <= bar.y, control + ' is hidden behind the bottom bar')
+  }
+  const { info } = await page.evaluate(async () => (await fetch('/api/content/personal')).json())
+  const place = info.currentRole?.split(/ at (.+)/)[1]
+  if (place) assert.ok((await page.locator('.stop.first .role').innerText()).includes('Now at ' + place))
+})

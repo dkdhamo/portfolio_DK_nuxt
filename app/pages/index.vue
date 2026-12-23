@@ -7,7 +7,7 @@
         <SiteBlocks group="hero">
           <template #portrait><img v-if="photo" class="face" :src="photo" alt="" width="72" height="72" /></template>
           <template #introduction>
-            <p class="role">{{ role }}</p>
+            <p class="role">{{ role }}<span v-if="employer">{{ employer }}</span></p>
             <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
             <p class="lead">{{ tagline }}</p>
             <form class="request" @submit.prevent="launch">
@@ -62,6 +62,12 @@ const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
 const fullName = computed(() => [firstName.value, lastName.value].join(' '))
 const intro = computed(() => homepageIntro(info.value))
 const role = computed(() => intro.value.role)
+/** "Engineer at Company, City" becomes "Now at Company, City", because the role is already there. */
+const employer = computed(() => {
+  const now = info.value?.currentRole?.trim() ?? ''
+  const place = now.split(/ at (.+)/)[1]
+  return place ? 'Now at ' + place : now === role.value ? '' : now
+})
 const tagline = computed(() => intro.value.tagline)
 const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])

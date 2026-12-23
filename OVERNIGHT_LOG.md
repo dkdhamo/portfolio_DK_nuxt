@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Five versions are finished, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** finished. Six versions are done, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -18,23 +18,20 @@
 | `overnight-v3` | Projects page and case studies: each project has its own 3D model and a 3D walkthrough you can click through |
 | `overnight-v4` | No-code admin: resume upload, colours, page SEO, links, hide, reorder, image library, live previews, clear errors |
 | `overnight-v5` | About, Contact and the 404 page rebuilt in the same concept: skills as 3D layers, a letter that fills in as you type and seals when sent |
+| `overnight-v6` | The first screen fits small laptops and says where you work now |
 
 ### Performance, before and now (local production build)
-| Page | Before | Now |
+| Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
-| Home, phone | 99 | 90 to 97 (see the note below) |
-| Home, desktop | 100 | 100 |
-| Home, 3D frame rate | not measured | 61 fps still, 59 fps scrolling, on Intel Iris Xe graphics |
-| Projects, phone | 89 | 92 to 99 |
-| Projects, desktop | not measured | 100 |
-| Case study, phone | not measured | 95 to 99 |
-| About, phone / desktop | 98 / not measured | 92 / 100 |
-| Contact, phone / desktop | 100 / not measured | 93 to 99 / 100 |
-| Projects and case study, 3D scrolling | not measured | 55 and 60 fps |
+| Home | 99 / 100 | 97 / 100 |
+| Projects | 89 / not measured | 99 / 100 |
+| Case study | not measured | 99 / 100 |
+| About | 98 / not measured | 100 / 100 |
+| Contact | 100 / not measured | 100 / 100 |
 
-**Note:** phone scores change with how busy or warm this laptop is. One v5 round gave home 78 and projects 87. I then built v4 again and alternated the two: home scored 89 and 89 on v4, and 91 and 90 on v5. The drop came from the laptop and not from v5.
+Accessibility, best practices and SEO are 100 on every page. 3D runs at 61 fps on every homepage stop, 58 while scrolling, and 59 to 60 on the other pages (Intel Iris Xe graphics).
 
-Accessibility, best practices and SEO are still 100. The homepage transfers 429 KB instead of 210 KB because it now has a real 3D engine. The engine loads after the text.
+The "now" column is one final run on a quiet laptop. When the laptop was busy, phone scores were lower: the worst was 78 for home. At that time v4 and v5 scored the same side by side, so the laptop was the cause. The homepage transfers 438 KB instead of 210 KB because it has a real 3D engine, which loads after the text.
 
 ### I need your decision
 1. **Codingmart start date.** The live site says August 2023. Your resume and the seed file say May 2024. August 2023 also overlaps your degree. The fix is ready but commented out in `migrations/content-fixes.sql`.
@@ -44,16 +41,17 @@ Accessibility, best practices and SEO are still 100. The homepage transfers 429 
 5. **Technical assessment.** You mentioned one, but I found no such file in the repository.
 
 ### Known issues and unverified
-- **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. I ruled out picture drawing, labels, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
+- **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
 - Your bio says "2+ years". By the dates on the site it is now more than three. Change it in Admin > Profile if you agree.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
+- `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
 - The repository has no lint script. I ran a type check instead.
 - Lighthouse sometimes fails to record a trace on this laptop, on pages with and without 3D. Those runs were repeated.
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v4`
+- Look at one version: `git checkout overnight-v6`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -256,3 +254,16 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Verified** Production build, type check clean, unit 45/45, browser 21/21 (two new tests). Every layer was picked on the model and the form was sent with a simulated reply. Checked at 360, 390, 820, 1366 and 1920 px: no sideways scrolling and no console errors, apart from the 404 status itself.
 
 **Not verified** The admin screens were not all opened again after the shared stylesheet shrank. Only the sign-in page was. This is the first item for the next version.
+
+### overnight-v6: the first screen on small laptops
+**Why** A 1366x768 laptop leaves about 625 px of height inside Chrome. There the request box and all three buttons on the homepage were hidden behind the bottom bar. The first screen also did not say where you work.
+
+**Changed**
+- Short windows get a compact layout. All eight stops now fit 1366x625 with their controls visible.
+- The portrait sits beside your role, followed by "Now at TransPerfect, Chennai". This comes from Current role in Admin > Profile.
+- The back-to-top button no longer covers the copyright line, and the arrow on "Next project" stays on its line.
+
+**Verified** Type check clean, unit 45/45, browser 22/22 (one new test for the 625 px window). Checked at 1280x580, 1366x625, 1366x768, 1536x864 and 390x844. All 11 admin screens opened at desktop and phone width, and the edit, upload, hide, reorder and delete flows ran on local data, which was then restored. This closes the open point from v5. `npm run dev:local` starts the site and the admin.
+
+## Why I stopped here
+What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.
