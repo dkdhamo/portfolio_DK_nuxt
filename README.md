@@ -277,7 +277,7 @@ The visitor is a request that travels through 3D stops, each showing one result 
 - `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion.
 - `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
 - `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.
-- After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures.
+- After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures. `node scripts/share.mjs http://localhost:3000` refreshes the pictures shown when someone shares a link.
 - `shared/architecture.ts` holds the default walkthrough of each project. Use fictional examples and keep employer details out.
 
 ## Local regression checks

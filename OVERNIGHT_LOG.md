@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Ten versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** finished. Eleven versions are done and tagged, and the final regression check passed on the last one. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -23,12 +23,13 @@
 | `overnight-v8` | Four new case studies, each with its own 3D model, colour and walkthrough, linked from the homepage stop that demonstrates it |
 | `overnight-v9` | The visitor's own words travel through every stop, and the page ends with a receipt of what they did |
 | `overnight-v10` | Projects page easy to scan, 3D pictures for shared links, first tests in Firefox and the Safari engine |
+| `overnight-v11` | Final regression check, and the back-to-top button no longer covers text on laptops |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
-| Home | 99 / 100 | 98 / 100 |
-| Projects | 89 / not measured | 98 / 100 |
+| Home | 99 / 100 | 98 to 99 / 100 |
+| Projects | 89 / not measured | 98 to 100 / 100 |
 | Case study | not measured | 99 to 100 / 100 |
 | About | 98 / not measured | 100 / 100 |
 | Contact | 100 / not measured | 100 / 100 |
@@ -54,13 +55,14 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) now pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
-- The development server crashed twice (exit code 139) while many files changed at once. It is a crash inside Node, not an error from the site. Start it again if it happens. The production build is not affected.
+- The development server crashed three times (exit code 139), the last time during the admin checks. The same steps then passed on a fresh server, so no page or upload is known to cause it. A likely reason, not proven: this computer has Node 22.16, and Nuxt reports that it needs 22.21 or newer. Install Node 24, which the README asks for. The production build did not crash.
+- The browser console can show `NUXT_E7002` when someone leaves a page while the next one is still being prefetched. The download is cut off by the browser. Nothing visible happens.
 - The repository has no lint script. I ran a type check instead.
 - Lighthouse sometimes fails to record a trace on this laptop, on pages with and without 3D. Those runs were repeated.
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v10`
+- Look at one version: `git checkout overnight-v11`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -330,6 +332,28 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - The selected filter stays readable while the mouse is over it.
 
 **Verified** Unit 49/49, browser 26/26, Firefox 1/1, Safari engine 1/1, type check clean. A new test checks that every public page has a share picture in PNG or JPEG. Lighthouse for the projects page: 98 on phone, 100 on desktop.
+
+### overnight-v11: final check
+**Why** The last review found one visible fault and no missing feature.
+
+- The back-to-top button sits in the page margin. On laptops it covered the end of some lines. Below 1,200 px there is no room for it, so it is hidden.
+- The README explains how to refresh the share pictures.
+- I looked at repeating the homepage simulations inside the case studies and decided against it. Each case study already has its own 3D walkthrough.
+
+**Verified on this version**
+
+| Check | Result |
+|---|---|
+| Unit tests | 49 of 49 |
+| Chrome browser tests | 26 of 26 |
+| Firefox and Safari engine | 2 of 2 |
+| Type check | clean |
+| 13 pages at 4 screen sizes | no overflow, no broken images. Only the prefetch message described under known issues |
+| Lighthouse, phone | home 99, projects 100, case study 99, about 100, contact 100 |
+| Frame rate with 3D, 1366 x 768 | 60 to 61 at five homepage stops and while scrolling |
+| Admin routes without a session, production build | all 9 tested answer 401 |
+| Admin in the browser (skills, jobs, images, projects, resume, messages, profile) | all pass on the development server, local data restored |
+| Secrets in the branch | none found |
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.
