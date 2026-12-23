@@ -1,7 +1,7 @@
 <template>
   <section>
     <h1 class="admin-title">Projects</h1>
-    <p>This is the order on the homepage and the Projects page. The first project gets the large tile.</p>
+    <p>This is the order on the homepage and the Projects page. The first six also appear on the homepage.</p>
     <AdminNotice v-if="!editing" :studio="studio" />
     <p v-if="error" role="alert" class="admin-alert-error">Projects could not be loaded. Reload the page and check that you are signed in.</p>
     <button v-if="!editing" type="button" class="admin-btn admin-btn-primary add" @click="open()">Add project</button>

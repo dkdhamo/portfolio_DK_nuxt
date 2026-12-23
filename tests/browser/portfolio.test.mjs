@@ -193,3 +193,16 @@ test('a wrong address shows the address and ways back', async t => {
   await page.waitForURL('**/portfolio')
   await page.locator('.pf-card').first().waitFor()
 })
+
+test('every public page has a share picture that exists in a format all apps can show', async t => {
+  const page = await visit(t, '/portfolio', 1366)
+  const links = await page.locator('.pf-card').evaluateAll(nodes => nodes.map(link => new URL(link.href).pathname))
+  for (const path of ['/', '/portfolio', '/about', '/contact', ...links]) {
+    const html = await (await page.request.get(new URL(path, page.url()).href)).text()
+    const picture = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1]
+    assert.ok(picture, path)
+    const response = await page.request.get(new URL(new URL(picture).pathname, page.url()).href)
+    assert.equal(response.status(), 200, picture)
+    assert.match(response.headers()['content-type'], /image\/(png|jpeg)/, picture)
+  }
+})

@@ -145,7 +145,7 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = project.value?.presentation?.image || project.value?.thumbnailUrl || '/img/dk-share.png'
+  const img = project.value?.presentation?.image || project.value?.thumbnailUrl || '/img/share/home.jpg'
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
@@ -172,6 +172,7 @@ useSeoMeta({
     description: seoDescription.value,
     url: `${BASE}/portfolio/${slug.value}`,
     image: ogImage.value,
+    alt: `3D model for the ${project.value.title} case study`,
     type: 'article',
   }),
   ...(project.value.presentation?.image ? { ogImageAlt: project.value.presentation.alt, twitterImageAlt: project.value.presentation.alt } : {}),

@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Nine versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Ten versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -22,12 +22,13 @@
 | `overnight-v7` | Homepage stops rebuilt around your strongest work, text corrected across the site, and on phones the 3D stays in view above the controls |
 | `overnight-v8` | Four new case studies, each with its own 3D model, colour and walkthrough, linked from the homepage stop that demonstrates it |
 | `overnight-v9` | The visitor's own words travel through every stop, and the page ends with a receipt of what they did |
+| `overnight-v10` | Projects page easy to scan, 3D pictures for shared links, first tests in Firefox and the Safari engine |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
 | Home | 99 / 100 | 98 / 100 |
-| Projects | 89 / not measured | 100 / 100 |
+| Projects | 89 / not measured | 98 / 100 |
 | Case study | not measured | 99 to 100 / 100 |
 | About | 98 / not measured | 100 / 100 |
 | Contact | 100 / not measured | 100 / 100 |
@@ -51,7 +52,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 ### Known issues and unverified
 - **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
-- Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
+- Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) now pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
 - The development server crashed twice (exit code 139) while many files changed at once. It is a crash inside Node, not an error from the site. Start it again if it happens. The production build is not affected.
 - The repository has no lint script. I ran a type check instead.
@@ -59,7 +60,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v9`
+- Look at one version: `git checkout overnight-v10`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -319,6 +320,16 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - The words stay in the browser until the visitor sends the form. They are not in the address or the statistics, and a test checks this.
 
 **Verified** Unit 49/49, browser 25/25, type check clean. Lighthouse: home 98 / 100, contact 100 on phone. 60 to 61 fps. One older test tapped a button before the page was ready when the computer was busy. It now waits, and passed six times under load.
+
+### overnight-v10: easy to scan, easy to share
+**Why** With nine projects, the projects page showed one per screen. Shared links still showed the old design, and three projects used an SVG, which LinkedIn and WhatsApp do not display.
+
+- The projects page has three columns. Three projects fit the first screen, and the page is 2,400 px long instead of 3,850.
+- The site and each project have a share picture made from the 3D model. `scripts/share.mjs` makes them again after a change. `migrations/content-projects.sql` sets them on the live site.
+- The homepage introduction is now a full sentence.
+- The selected filter stays readable while the mouse is over it.
+
+**Verified** Unit 49/49, browser 26/26, Firefox 1/1, Safari engine 1/1, type check clean. A new test checks that every public page has a share picture in PNG or JPEG. Lighthouse for the projects page: 98 on phone, 100 on desktop.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

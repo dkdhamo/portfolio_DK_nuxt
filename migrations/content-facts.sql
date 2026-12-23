@@ -7,7 +7,7 @@ BEGIN;
 -- 1. Introduction (About page and share data)
 UPDATE personal_info SET bio = 'Full-stack engineer with more than three years of product work. My depth is in the back end: event processing with Kafka, search with Elasticsearch, data in MongoDB and APIs in ASP.NET Core. I also build the React screens on top, and read-only AI agents that help engineers find out why something failed.'
  WHERE id = 1 AND bio = 'Full-stack engineer with 2+ years building product software across .NET and Node on the back end and React with TypeScript on the front. I take features from requirements through schema and API design, UI, tests, and production support — and I have been building agentic AI tooling alongside the product work.';
-UPDATE personal_info SET focus = 'The parts behind the search box: event workers, search and APIs in .NET, with React on top and AI tools for the people who build them.'
+UPDATE personal_info SET focus = 'I build what sits behind the search box: event workers, search and APIs in .NET, with React on top, and AI tools for other engineers.'
  WHERE id = 1 AND focus = 'Most useful on API-heavy products where the service and the interface are the same problem: ASP.NET Core and Node services, React front ends, and the testing and CI work that keeps them shippable.';
 
 -- 2. Highlights

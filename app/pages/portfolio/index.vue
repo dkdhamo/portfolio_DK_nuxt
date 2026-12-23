@@ -20,10 +20,10 @@
     </header>
     <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
     <ul class="collection">
-      <li v-for="(item, index) in filtered" :key="item.id" :class="{ lead: !index && filtered.length % 2 }">
+      <li v-for="(item, index) in filtered" :key="item.id" :class="{ lead: filtered.length === 1 }">
         <NuxtLink prefetch-on="interaction" class="pf-card" :style="{ '--sky': item.sky }" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
           <SiteBlocks group="card">
-            <template #artwork><ModelView class="art" :model="item.model" :eager="index < 2" /></template>
+            <template #artwork><ModelView class="art" :model="item.model" :eager="index < 3" /></template>
             <template #description>
               <div class="copy">
                 <small>{{ item.context }}<template v-if="item.year">, {{ item.year }}</template></small>
@@ -74,7 +74,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/portfolio`,
-    image: absoluteUrl('/img/dk-share.png'),
+    image: absoluteUrl('/img/share/home.jpg'),
   }),
 })
 
@@ -129,22 +129,22 @@ h1 { font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 680; font-stretch: 122%
 .lede { max-width: 56ch; margin: 18px 0 0; font-size: 1.125rem; line-height: 1.55; color: #e3e2da; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; padding: 4px; background: #ffffff14; border-radius: 11px; width: fit-content; }
 nav a, button { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; padding: 0 18px; font-size: 1rem; font-weight: 600; color: var(--paper); text-decoration: none; }
-nav a:hover { background: #ffffff1a; }
+nav a:not([aria-current]):hover { background: #ffffff1a; }
 nav [aria-current] { color: #14201e; background: var(--paper); }
 button { background: var(--brand); border: 0; color: #1a0f07; cursor: pointer; }
-.collection { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.collection { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(330px, 30%), 1fr)); gap: 14px; }
 .lead { grid-column: 1 / -1; }
 .pf-card { height: 100%; display: flex; flex-direction: column; background: var(--sky); color: var(--paper); border-radius: 16px; overflow: hidden; text-decoration: none; }
-.art { width: 100%; aspect-ratio: 8 / 5; flex: none; }
-.copy { padding: 8px clamp(20px, 2.6vw, 38px) 28px; display: flex; flex-direction: column; flex: 1; }
+.art { width: 100%; aspect-ratio: 8 / 5.2; flex: none; }
+.copy { padding: 4px clamp(20px, 2vw, 30px) 26px; display: flex; flex-direction: column; flex: 1; }
 .lead .pf-card { flex-direction: row; align-items: center; }
 .lead .art { width: 54%; aspect-ratio: 8 / 6; }
 .lead .art:not(:first-child) { order: 0; }
 .lead .copy { padding-block: 34px; }
 small { font-size: .9375rem; color: #dcdcd4; }
-h2 { font-size: clamp(1.35rem, 1.9vw, 1.7rem); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.14; margin: 8px 0 0; }
+h2 { font-size: clamp(1.3rem, 1.6vw, 1.5rem); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.14; margin: 8px 0 0; }
 .lead h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); }
-p { font-size: 1.0625rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
+p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
 .stack-list { font-size: .9375rem; color: #d4d5ce; }
 .pathway { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 0; margin: 14px 0 0; list-style: none; font-size: .9375rem; font-weight: 600; }
 .pathway li + li::before { content: '→'; margin-inline: 9px; font-weight: 400; }

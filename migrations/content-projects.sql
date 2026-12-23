@@ -20,7 +20,7 @@ SELECT 'load-test-analysis-agent',
   'I use it every day. A failed night starts with a report that names the likely cause and shows the evidence for it, and an engineer decides what to do next.',
   '',
   '',
-  '/img/dk-share.png',
+  '/img/share/load-test-analysis-agent.jpg',
   '[]',
   3,
   1
@@ -39,7 +39,7 @@ SELECT 'document-search-and-event-workers',
   'One search now accepts about 2 million values, and text from the largest documents can be searched. Workers can pause, resume, and finish the work they hold before they shut down. An event that keeps failing is set aside while the others continue.',
   '',
   '',
-  '/img/dk-share.png',
+  '/img/share/document-search-and-event-workers.jpg',
   '[]',
   4,
   1
@@ -58,7 +58,7 @@ SELECT 'online-exam-platform',
   '2,000 people took a live exam at the same time. The platform also held 4,000 simulated users in the load test.',
   '',
   '',
-  '/img/dk-share.png',
+  '/img/share/online-exam-platform.jpg',
   '[]',
   5,
   1
@@ -77,10 +77,22 @@ SELECT 'material-ui-component-library',
   'Three applications use the library, which has more than 30 components. A fix is made once and reaches each application with its next update.',
   '',
   '',
-  '/img/dk-share.png',
+  '/img/share/material-ui-component-library.jpg',
   '[]',
   6,
   1
  WHERE NOT EXISTS (SELECT 1 FROM projects WHERE slug = 'material-ui-component-library');
+
+-- Pictures for shared links. The old covers are SVG files or screenshots; LinkedIn and WhatsApp do not show SVG.
+UPDATE projects SET thumbnail_url = '/img/share/azure-devops-mcp-server.jpg'
+ WHERE slug = 'azure-devops-mcp-server' AND thumbnail_url = '/img/projects/cover-mcp-server.svg';
+UPDATE projects SET thumbnail_url = '/img/share/rag-knowledge-assistant.jpg'
+ WHERE slug = 'rag-knowledge-assistant' AND thumbnail_url = '/img/projects/cover-rag-assistant.svg';
+UPDATE projects SET thumbnail_url = '/img/share/java-ee-to-spring-boot-migration.jpg'
+ WHERE slug = 'java-ee-to-spring-boot-migration' AND thumbnail_url = '/img/projects/cover-springboot-migration.svg';
+UPDATE projects SET thumbnail_url = '/img/share/ar-vr-foundation-website.jpg'
+ WHERE slug = 'ar-vr-foundation-website' AND thumbnail_url = '/img/Screenshot (667)-cropped.png';
+UPDATE projects SET thumbnail_url = '/img/share/multi-vendor-ecommerce.jpg'
+ WHERE slug = 'multi-vendor-ecommerce' AND thumbnail_url = '/img/Screenshot (671)-cropped.png';
 
 COMMIT;

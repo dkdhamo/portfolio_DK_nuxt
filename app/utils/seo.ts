@@ -120,13 +120,16 @@ export function breadcrumbSchema(trail: { name: string; path: string }[]) {
 }
 
 /** Shared og/twitter fields so every page carries the same site identity. */
-export function socialMeta(opts: { title: string; description: string; url: string; image: string; type?: 'profile' | 'article' | 'website' }) {
+export function socialMeta(opts: { title: string; description: string; url: string; image: string; alt?: string; type?: 'profile' | 'article' | 'website' }) {
+  const alt = opts.alt || 'Dhamodhara Kannan (DK), full stack engineer'
   return {
     ogTitle: opts.title,
     ogDescription: opts.description,
     ogUrl: opts.url,
     ogImage: opts.image,
-    ogImageAlt: 'Dhamodhara Kannan (DK), full stack engineer',
+    ogImageAlt: alt,
+    // Known sizes let apps show a large picture the first time a link is shared.
+    ...(opts.image.includes('/img/share/') ? { ogImageWidth: 1200, ogImageHeight: 630 } : {}),
     ogType: opts.type ?? ('website' as const),
     ogSiteName: SITE_NAME,
     ogLocale: 'en_US',
@@ -134,6 +137,6 @@ export function socialMeta(opts: { title: string; description: string; url: stri
     twitterTitle: opts.title,
     twitterDescription: opts.description,
     twitterImage: opts.image,
-    twitterImageAlt: 'Dhamodhara Kannan (DK), full stack engineer',
+    twitterImageAlt: alt,
   }
 }

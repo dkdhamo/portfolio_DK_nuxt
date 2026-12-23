@@ -145,7 +145,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/`,
-    image: absoluteUrl(home.value.seo?.image || '/img/dk-share.png'),
+    image: absoluteUrl(home.value.seo?.image || '/img/share/home.jpg'),
     type: 'profile',
   }),
 })
