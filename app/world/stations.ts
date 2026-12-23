@@ -1,5 +1,6 @@
-import { InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Color, Vector3, type Group, type Object3D } from 'three'
-import type { Lookup, Race, TestWall, WorkerPool } from '#shared/sims'
+import { CapsuleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'three'
+import type { BulkSearch, Crowd, Lookup, WorkerPool } from '#shared/sims'
+import { tools } from '#shared/sims'
 import type { ProjectModel } from '#shared/projectMeta'
 import { at, ball, box, boxShape, group, ink, logo, paint, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel, type Model } from './models'
@@ -16,7 +17,7 @@ export type Station = {
   update: (dt: number, time: number, pointer: Object3D | null) => boolean
 }
 export type Content = {
-  race: Race; pool: WorkerPool; wall: TestWall; lookup: Lookup
+  bulk: BulkSearch; pool: WorkerPool; crowd: Crowd; lookup: Lookup
   projects: { title: string; model: ProjectModel }[]
   roles: string[]
   chosen: () => number
@@ -56,42 +57,70 @@ function start({ idle }: Content): Station {
   }
 }
 
-function search({ race }: Content): Station {
+function search({ bulk }: Content): Station {
   const tone = tones.search!
   const object = group(plinth(tone))
-  // Two lanes. The long one reads every shelf. The short one goes to an index and a cache.
-  const lane = (z: number) => box(6.4, .1, .95, tone.deep, [-.55, .1, z], .05)
-  object.add(lane(-1.15), lane(1.15))
-  for (let i = 0; i < 7; i++) {
-    const gate = group(box(.5, 1.15, .22, tone.body, [0, .65, -.52]), box(.5, .16, 1.15, tone.body, [0, 1.25, 0]))
-    for (let j = 0; j < 3; j++) gate.add(box(.36, .16, .05, tone.light, [0, .4 + j * .26, -.39], .02))
-    object.add(at(gate, -2.9 + i * .72, .1, -1.15))
-  }
-  object.add(at(group(tube(.62, .3, ink.paper, [0, .3, 0]), tube(.62, .3, tone.light, [0, .64, 0]), tube(.62, .3, ink.paper, [0, .98, 0]), tube(.3, .1, tone.body, [0, 1.18, 0])), -.7, .1, 1.95))
-  object.add(at(group(box(.9, .6, .7, ink.mint, [0, .4, 0], .12), box(.5, .1, .05, ink.dark, [0, .45, .36], .02)), 1, .1, 1.95))
-  const runners = [pill(.2, .34, ink.paper), pill(.2, .34, ink.request, undefined, .6)]
-  runners.forEach((runner, i) => { runner.rotation.z = Math.PI / 2; runner.position.set(-3.4, .42, i ? 1.15 : -1.15); object.add(runner) })
-  // Finish columns grow with elapsed time, so the result reads as a chart.
-  const columns = [box(.8, 1, .8, ink.paper), box(.8, 1, .8, ink.request, undefined, .07, .3)]
-  columns.forEach((column, i) => { column.position.set(3.35, 0, i ? 1.15 : -1.15); object.add(act(column, 'race')) })
-  act(object, 'race')
-  const tall = 3
+  const lanes = [-1.35, 1.35], start = -3.1, gate = .55, end = 2.95, cutter = -1.35
+  // Each lane ends in a store of records behind a gate. The gate is the limit.
+  const lamp = () => ring(.2, .06, tone.light, [0, 1.62, .22], .5)
+  const built = lanes.map(z => {
+    const light = lamp()
+    object.add(box(6.6, .1, 1.5, tone.deep, [-.3, .1, z], .05),
+      at(group(box(.26, 1.3, .24, ink.paper, [0, .65, -.62]), box(.26, 1.3, .24, ink.paper, [0, .65, .62]), box(.34, .34, 1.62, ink.paper, [0, 1.36, 0])), gate, .1, z))
+    light.position.set(gate + .24, 1.46, z); light.rotation.y = Math.PI / 2
+    const store = group(tube(.6, .28, tone.body, [0, .24, 0]), tube(.6, .28, tone.light, [0, .56, 0]), tube(.6, .28, tone.body, [0, .88, 0]))
+    object.add(light, at(store, end + .35, .1, z))
+    return { light, store }
+  })
+  // The splitter stands over the second lane.
+  object.add(at(group(box(.5, .2, 1.9, ink.mint, [0, 2.35, 0], .08), box(.16, 2.3, .16, tone.body, [0, 1.15, -.88]), box(.16, 2.3, .16, tone.body, [0, 1.15, .88])), cutter, .1, lanes[1]!))
+  const blade = box(.08, 1.1, 1.5, ink.paper, [cutter, 2.1, lanes[1]!], .02)
+  object.add(blade)
+  const blocks = lanes.map(() => box(1, 1, 1, ink.request, undefined, .1, .15))
+  const chunks = Array.from({ length: 12 }, () => box(.36, .36, .36, ink.request, undefined, .06, .15))
+  object.add(...blocks, ...chunks)
+  act(object, 'bulk')
+  const wait = paint(tone.light, .5), good = paint(ink.mint, .8), bad = paint(ink.bug, .9)
+  let shown = bulk.excess
+  const slide = (t: number, from: number, to: number) => { const p = Math.min(1, Math.max(0, (t - from) / (to - from))); return p * p * (3 - 2 * p) }
+  const amount = () => bulk.values.toLocaleString('en-US')
   return {
-    object, tone, view: { turn: -.5, lift: .5, size: 8.6, height: 1.15 },
+    object, tone, view: { turn: -.46, lift: .46, size: 8.5, height: 1 },
     labels: [
-      { text: () => Math.round(race.runs ? race.beforeTime : race.before) + ' ms', at: v(3.35, tall + .4, -1.15), strong: true },
-      { text: () => Math.round(race.runs ? race.afterTime : race.after) + ' ms', at: v(3.35, tall * race.after / race.before + .5, 1.15), strong: true },
-      { text: () => 'Before: read everything', at: v(-2, 1.95, -1.15) }, { text: () => 'After: index and cache', at: v(-.2, 1.9, 1.9) },
+      { text: () => amount() + ' values', at: v(start, 3.1, lanes[0]!), strong: true },
+      { text: () => `Limit: ${bulk.limit.toLocaleString('en-US')}`, at: v(gate, 2.15, lanes[0]!) },
+      { text: () => bulk.runs && bulk.refused && bulk.progress > .36 ? 'Before: refused' : 'Before', at: v(end + .35, 1.75, lanes[0]!) },
+      { text: () => bulk.done ? 'After: answered' : 'After: split', at: v(end + .1, 1.75, lanes[1]!) },
     ],
-    update() {
-      const idle = !race.runs
-      for (const [i, time, full] of [[0, race.beforeTime, race.before], [1, race.afterTime, race.after]] as const) {
-        runners[i]!.position.x = -3.4 + (idle ? 0 : time / full) * 6.1
-        const height = Math.max(.08, tall * (idle ? full : time) / race.before)
-        columns[i]!.scale.y = height
-        columns[i]!.position.y = height / 2 + .06
-      }
-      return race.running
+    update(dt) {
+      const next = ease(shown, bulk.excess, dt, 10), moving = next !== shown
+      shown = next
+      const t = bulk.runs ? bulk.progress : 0
+      // Under the limit the block fits the gate. Above it, the block outgrows the gate.
+      const fits = bulk.refused ? 0 : bulk.values / bulk.limit
+      const height = .4 + fits * .35 + (bulk.refused ? .55 + shown * 1.15 : 0), length = .5 + fits * .2 + (bulk.refused ? .35 + shown * .5 : 0), deep = Math.min(1.3, .5 + height * .4)
+      const [first, second] = blocks as [typeof blocks[0], typeof blocks[0]]
+      for (const block of blocks) block!.scale.set(length, height, deep)
+      const front = gate - .15 - length / 2
+      let x = start + (bulk.refused ? front - start : end + .35 - start) * slide(t, 0, bulk.refused ? .36 : .8)
+      if (bulk.refused) x -= Math.sin(slide(t, .36, .6) * Math.PI / 2) * .7
+      first!.position.set(x, height / 2 + .16, lanes[0]!)
+      first!.rotation.z = bulk.refused ? Math.sin(slide(t, .36, .6) * Math.PI) * .12 : 0
+      first!.visible = bulk.refused || t < .8
+      const split = bulk.refused ? slide(t, .22, .42) : 0
+      second!.visible = bulk.refused ? split < 1 : t < .8
+      second!.position.set(start + ((bulk.refused ? cutter : end + .35) - start) * slide(t, 0, bulk.refused ? .22 : .8), height / 2 + .16, lanes[1]!)
+      if (split) second!.scale.x = Math.max(.01, length * (1 - split))
+      blade.position.y = 2.1 - Math.abs(Math.sin(split * Math.PI * 5)) * .9
+      chunks.forEach((chunk, i) => {
+        const from = .24 + i * .034, p = slide(t, from, from + .36)
+        chunk.visible = bulk.refused && i < bulk.chunks && p > 0 && p < 1
+        chunk.position.set(cutter + .3 + (end + .1 - cutter) * p, .36, lanes[1]! + ((i % 3) - 1) * .38 * (1 - Math.max(0, p - .6)))
+      })
+      built[0]!.light.material = !bulk.runs || t < .36 ? wait : bulk.refused ? bad : good
+      built[1]!.light.material = !bulk.runs || t < .45 ? wait : good
+      built.forEach(({ store }, i) => { const s = i || !bulk.refused ? 1 + Math.sin(slide(t, .8, 1) * Math.PI) * .12 : 1; store.scale.set(s, 1, s) })
+      return moving || bulk.running
     },
   }
 }
@@ -118,12 +147,18 @@ function workers({ pool }: Content): Station {
   })
   const out = tube(.62, .7, tone.light, [3.5, .4, 0], .72)
   object.add(out)
-  const running = paint(ink.mint, .7), stopped = paint('#6f6573')
+  const running = paint(ink.mint, .7), stopped = paint('#6f6573'), failing = paint(ink.bug, .6), plain = paint(ink.request, .15)
+  // Events that failed three times wait here, apart from the rest.
+  const tray = group(box(1.5, .16, 1.1, tone.deep, [0, .1, 0]), box(1.5, .4, .1, tone.light, [0, .3, .52], .04), box(1.5, .4, .1, tone.light, [0, .3, -.52], .04))
+  const kept = Array.from({ length: 6 }, (_, i) => box(.34, .34, .34, ink.bug, [-.45 + (i % 3) * .45, .36 + Math.floor(i / 3) * .36, 0], .06, .3))
+  tray.add(...kept)
+  object.add(at(tray, -1.9, 0, 2.75))
   return {
     object, tone, view: { turn: .26, lift: .66, size: 8.4, height: .7 },
     labels: [
-      { text: () => `${pool.queue} waiting`, at: v(-2, 2.2, 0), strong: true },
-      ...pool.workers.map((worker, i) => ({ text: () => worker.on ? `Worker ${i + 1}` : `Worker ${i + 1}: stopped`, at: v(1.05, 2.75, -2.2 + i * 2.1) })),
+      { text: () => `${pool.queue + pool.bad} waiting`, at: v(-2, 2.2, 0), strong: true },
+      { text: () => pool.aside ? `Set aside: ${pool.aside}` : 'Set aside', at: v(-1.9, 1.35, 2.75) },
+      ...pool.workers.map((worker, i) => ({ text: () => !worker.on ? `Worker ${i + 1}: stopped` : worker.bad ? `Try ${worker.tries} of 3` : `Worker ${i + 1}`, at: v(1.05, 2.75, -2.2 + i * 2.1) })),
     ],
     update(dt, _, pointer) {
       for (let i = 0; i < count.capacity; i++) {
@@ -136,9 +171,11 @@ function workers({ pool }: Content): Station {
         waiting.setMatrixAt(i, matrix)
       }
       waiting.instanceMatrix.needsUpdate = true
+      kept.forEach((cube, i) => { cube.visible = i < pool.aside })
       pool.workers.forEach((worker, i) => {
         const m = machines[i]!
-        m.light.material = worker.on ? running : stopped
+        m.light.material = !worker.on ? stopped : worker.bad ? failing : running
+        m.item.material = worker.bad ? failing : plain
         m.item.visible = worker.busy
         m.head.position.y = worker.on && worker.busy ? 1.02 + Math.abs(Math.cos(worker.progress * Math.PI * 4)) * .34 : 1.4
         m.lean = ease(m.lean, worker.on ? 0 : .16, dt)
@@ -151,62 +188,56 @@ function workers({ pool }: Content): Station {
   }
 }
 
-function tests({ wall }: Content): Station {
+function tests({ crowd }: Content): Station {
   const tone = tones.tests!
+  const total = crowd.tested
+  // Curved rows that rise towards the back. One seat for each person in the load test.
+  const seats: Vector3[] = []
+  const inner = 1.15, outer = 4.05, arc = Math.PI * 1.12
+  const space = Math.sqrt(arc * (outer * outer - inner * inner) / 2 / total)
+  for (let radius = inner; seats.length < total; radius += space) {
+    const count = Math.round(arc * radius / space)
+    for (let i = 0; i < count && seats.length < total; i++) {
+      const angle = Math.PI / 2 * 3 - arc / 2 + arc * (i + .5) / count
+      seats.push(v(Math.cos(angle) * radius, .12 + (radius - inner) * .5, Math.sin(angle) * radius + .9))
+    }
+  }
   const object = group(plinth(tone))
-  const size = .42
-  const tiles = new InstancedMesh(boxShape(.18, .39, .39, .05), paint('#ffffff'), 100)
-  tiles.castShadow = tiles.receiveShadow = true
-  const spot = (tile: number) => [0, .55 + Math.floor(tile / 10) * size, -1.9 + (tile % 10) * size] as const
-  const grown = new Float32Array(100)
-  const colors = [new Color(ink.paper), new Color(tone.light)]
-  for (let i = 0; i < 100; i++) tiles.setColorAt(i, colors[(i + Math.floor(i / 10)) % 2]!)
-  const frame = group(box(.3, .16, 4.6, tone.deep, [0, .24, 0]), box(.3, .16, 4.6, tone.deep, [0, 4.62, 0]), box(.3, 4.5, .16, tone.deep, [0, 2.4, -2.24]), box(.3, 4.5, .16, tone.deep, [0, 2.4, 2.24]))
-  object.add(tiles, frame)
-  // The release sits behind the wall. Bugs that slip through land on it.
-  object.add(at(group(box(1.3, .3, 3.2, tone.deep, [0, .2, 0]), box(1, .5, 2.8, tone.body, [0, .55, 0], .12)), 2.9, 0, 0))
-  object.add(at(box(.9, .7, 3.4, tone.deep, [0, .4, 0], .12), -3.3, 0, 0))
-  const bugs = wall.order.slice(0, 20).map(() => {
-    const bug = group(ball(.15, ink.bug, undefined, .25), box(.05, .05, .5, ink.dark, [.03, -.02, 0], .02), box(.05, .05, .42, ink.dark, [-.07, -.02, 0], .02))
-    bug.visible = false
-    object.add(bug)
-    return bug
-  })
-  act(object, 'fire')
+  const size = Math.min(.06, space * .42)
+  const people = new InstancedMesh(new CapsuleGeometry(size, size * 2.4, 2, 6), paint('#ffffff'), total)
+  people.receiveShadow = true
+  people.frustumCulled = false
+  const real = new Color(ink.paper), simulated = new Color('#4fa9ff'), color = new Color()
+  for (let i = 0; i < total; i++) people.setColorAt(i, color.copy(i < crowd.people ? real : simulated).offsetHSL(0, 0, ((i * 37) % 11 - 5) * .008))
+  object.add(people)
+  // The platform everyone is connected to.
+  const pulse = ring(.62, .05, ink.mint, [0, .1, 0], .8)
+  pulse.rotation.x = Math.PI / 2
+  const sheet = group(box(1.05, 1.3, .1, ink.paper, [0, 1.35, 0], .08), ...[0, 1, 2].map(i => box(.5, .08, .04, i === 1 ? ink.request : ink.stone, [.12, 1.65 - i * .3, .07], .02)), ...[0, 1, 2].map(i => box(.14, .14, .04, i === 1 ? ink.request : ink.stone, [-.32, 1.65 - i * .3, .07], .03)))
+  object.add(at(group(box(1.3, .5, .9, tone.deep, [0, .32, 0], .1), sheet, pulse), 0, .05, 1.75))
+  act(object, 'crowd')
+  let last = -1
+  const place = (shown: number) => {
+    // People take their seats in a short wave at the edge of the crowd. It narrows as the last ones arrive.
+    const edge = Math.max(1, Math.min(140, Math.abs(crowd.goal - shown)))
+    for (let i = 0; i < total; i++) {
+      const here = Math.min(1, Math.max(0, (shown - i) / edge)), seat = seats[i]!
+      matrix.makeScale(here, here, here)
+      matrix.setPosition(seat.x, seat.y + size * 2.2 * here + (1 - here) * .5 * Math.min(1, here * 8), seat.z)
+      people.setMatrixAt(i, matrix)
+    }
+    people.instanceMatrix.needsUpdate = true
+  }
   return {
-    object, tone, view: { turn: -.72, lift: .3, size: 8.3, height: 2.05 },
+    object, tone, view: { turn: .12, lift: .56, size: 8.6, height: .95 },
     labels: [
-      { text: () => `${wall.coverage}% covered`, at: v(0, 5.15, 0), strong: true },
-      { text: () => 'Bugs', at: v(-3.3, 1.5, 0) },
-      { text: () => wall.done ? `Released: ${wall.shots.length - wall.caught} got through` : 'Release', at: v(2.9, 1.7, 0) },
+      { text: () => Math.round(crowd.shown).toLocaleString('en-US') + ' online', at: v(0, 2.5, -2.6), strong: true },
+      { text: () => 'Exam platform', at: v(0, .25, 2.85) },
     ],
-    update(dt) {
-      let moving = wall.running
-      for (let i = 0; i < 100; i++) {
-        const goal = wall.covered(i) ? 1 : 0
-        if (grown[i] !== goal) { grown[i] = ease(grown[i]!, goal, dt, 7 + (i % 7)); moving = true }
-        const s = grown[i]!
-        matrix.makeScale(s, s, s); matrix.setPosition(...spot(i)); tiles.setMatrixAt(i, matrix)
-      }
-      tiles.instanceMatrix.needsUpdate = true
-      bugs.forEach((bug, i) => {
-        const shot = wall.shots[i]
-        bug.visible = !!shot
-        if (!shot) return
-        const [, y, z] = spot(shot.tile)
-        const t = Math.max(0, wall.time - i * 90) / 1000
-        const reach = Math.min(1, t / .62)
-        const x = -3.3 + 3.1 * reach
-        if (reach < 1) bug.position.set(x, .9 + (y - .9) * reach, z)
-        else if (shot.caught) {
-          const fall = Math.min(1, (t - .62) / .55)
-          bug.position.set(-.25 - fall * .55 - (i % 4) * .22 * fall, Math.max(.24, y - fall * fall * (y - .24)), z)
-        } else {
-          const on = Math.min(1, (t - .62) / .6)
-          bug.position.set(-.2 + 3.1 * on + (i % 3) * .18 * on, y + (.98 - y) * on * on, z * (1 - on * .35))
-        }
-      })
-      return moving
+    update(_, time) {
+      if (crowd.shown !== last) { last = crowd.shown; place(last) }
+      pulse.scale.setScalar(1 + (crowd.running ? Math.abs(Math.sin(time * 6)) * .16 : 0))
+      return crowd.running
     },
   }
 }
@@ -214,13 +245,13 @@ function tests({ wall }: Content): Station {
 function ai({ lookup }: Content): Station {
   const tone = tones.ai!
   const object = group(plinth(tone))
-  const spots = { assistant: v(-3, .5, .9), server: v(-.1, .5, .3), builds: v(2.7, .5, -1.5), documents: v(2.7, .5, 1.7) }
+  const spots = { assistant: v(-3, .5, .9), server: v(-.1, .5, .3), builds: v(3, .5, -.05), documents: v(1.7, .5, 2.45), signals: v(1.1, .5, -2.45) }
   const path = (a: Vector3, b: Vector3) => {
     const length = a.distanceTo(b), track = box(length, .07, .26, tone.deep, [(a.x + b.x) / 2, .1, (a.z + b.z) / 2], .03)
     track.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x)
     object.add(track)
   }
-  path(spots.assistant, spots.server); path(spots.server, spots.builds); path(spots.server, spots.documents)
+  path(spots.assistant, spots.server); path(spots.server, spots.builds); path(spots.server, spots.documents); path(spots.server, spots.signals)
   const reply = [0, 1, 2].map(i => box([.8, 1, .56][i]!, .1, .05, ink.request, [[-.2, -.1, -.32][i]!, 1.75 - i * .24, .1], .04, .5))
   const screen = group(box(1.75, 1.35, .18, ink.paper, [0, 1.5, 0], .14), box(1.48, 1.06, .06, ink.dark, [0, 1.52, .08], .08), ...reply, tube(.1, .8, tone.deep, [0, .5, 0]), tube(.5, .12, tone.deep, [0, .12, 0]))
   object.add(at(screen, -3, 0, .15, .35))
@@ -232,16 +263,20 @@ function ai({ lookup }: Content): Station {
   builds.add(box(1.1, .06, .1, tone.light, [0, .42, 0]))
   const pages = group(box(1.5, .7, 1, tone.body, [0, .4, 0], .1))
   for (let i = 0; i < 5; i++) pages.add(box(1.15, .62, .06, i === 2 ? tone.light : ink.paper, [0, .86, -.34 + i * .17], .03))
-  const cards = { builds: box(1.05, .75, .08, ink.request, [0, .9, 0], .05, .3), documents: box(1.05, .75, .08, ink.request, [0, 1, 0], .05, .3) }
-  builds.add(cards.builds, area(2.6, 2.1, 2)); pages.add(cards.documents, area(2.4, 2.2, 2.2))
-  object.add(act(at(builds, 2.75, 0, -1.9, -.3), 'ask', 0), act(at(pages, 2.75, 0, 1.75, -.3), 'ask', 1))
+  const cards = { builds: box(1.05, .75, .08, ink.request, [0, .9, 0], .05, .3), documents: box(1.05, .75, .08, ink.request, [0, 1, 0], .05, .3), signals: box(1.05, .75, .08, ink.request, [0, 1, .1], .05, .3) }
+  // Test data: bars that climb during the failed run, and a log sheet.
+  const signals = group(box(1.9, .3, 1, tone.deep, [0, .2, 0]), ...[.3, .42, .95, .8].map((tall, i) => box(.22, tall, .22, i > 1 ? ink.bug : ink.paper, [-.7 + i * .3, .35 + tall / 2, 0], .04)), box(.55, .8, .08, ink.paper, [.62, .74, 0], .04))
+  signals.add(cards.signals, area(2.4, 2.1, 1.8))
+  builds.add(cards.builds, area(2.2, 2, 1.7)); pages.add(cards.documents, area(2.4, 2.2, 2.2))
+  object.add(act(at(builds, 3.05, 0, -.35, -.3), 'ask', 0), act(at(pages, 1.75, 0, 2.6, -.2), 'ask', 1), act(at(signals, 1.1, 0, -2.75, -.1), 'ask', 2))
   const token = ball(.22, ink.request, undefined, .8)
   object.add(token)
   return {
     object, tone, view: { turn: .32, lift: .55, size: 8.5, height: 1.05 },
     labels: [
       { text: () => 'Assistant', at: v(-3, 2.6, .15) }, { text: () => 'MCP server', at: v(-.1, 1.6, -.35) },
-      { text: () => 'Azure DevOps', at: v(2.75, 2.2, -1.9) }, { text: () => 'Documents', at: v(2.4, .05, 3.1) },
+      { text: () => 'Azure DevOps', at: v(3.15, 1.6, -.35) }, { text: () => 'Documents', at: v(1.9, .05, 3.8) },
+      { text: () => 'Load test data', at: v(1.1, 1.95, -2.75) },
     ],
     update(dt, _, pointer) {
       const route = [spots.assistant, spots.server, spots[lookup.tool], spots.server, spots.assistant]
@@ -250,14 +285,14 @@ function ai({ lookup }: Content): Station {
       token.position.y = .5 + Math.sin(t * Math.PI) * .7
       token.visible = lookup.running || !lookup.asked
       let moving = lookup.running
-      for (const tool of ['builds', 'documents'] as const) {
+      for (const tool of tools) {
         const rise = lookup.asked && lookup.tool === tool && lookup.position >= 1.9 ? 1.65 : .86
         const card = cards[tool], next = ease(card.position.y, rise, dt, 6)
         moving ||= next !== card.position.y
         card.position.y = next
         card.visible = next > .95
       }
-      for (const [tool, item] of [builds, pages].entries()) {
+      for (const [tool, item] of [builds, pages, signals].entries()) {
         const next = ease(item.scale.x, pointer?.userData.act?.value === tool ? 1.07 : 1, dt, 14)
         moving ||= next !== item.scale.x
         item.scale.setScalar(next)

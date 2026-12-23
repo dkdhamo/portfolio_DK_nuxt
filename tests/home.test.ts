@@ -25,6 +25,18 @@ test('revisions from the previous homepage upgrade without losing edits', () => 
   assert.ok(validHome(upgradeHome(undefined)))
 })
 
+test('revisions from before the current stops keep other edits but take the new stop texts', () => {
+  const old = structuredClone(defaults) as any
+  old.world = { enabled: false, idleMotion: true, searchBefore: 850, searchAfter: 200, coverageBefore: 40, coverageAfter: 85 }
+  old.stories = [{ to: '/portfolio/a', link: 'Explore the Azure DevOps integration' }, { to: '/portfolio/b', link: 'Explore the knowledge assistant' }]
+  old.stops.search.title = 'An older claim'; old.technologies = ['Kept']; delete old.findings
+  const home = upgradeHome(old)
+  assert.ok(validHome(home)); assert.deepEqual(home.technologies, ['Kept']); assert.equal(home.world.enabled, false)
+  assert.equal(home.stops.search.title, defaults.stops.search.title); assert.deepEqual(home.stories, defaults.stories)
+  const edited = structuredClone(defaults); edited.stops.search.title = 'My own heading'
+  assert.equal(upgradeHome(edited).stops.search.title, 'My own heading')
+})
+
 test('owner is checked on each request and local access requires explicit context', () => {
   assert.ok(allowedAdmin('owner', 'owner', false))
   assert.ok(!allowedAdmin('old', 'owner', false))

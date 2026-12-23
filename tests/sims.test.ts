@@ -1,17 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Race, WorkerPool, TestWall, Lookup, chooseTool, shuffled } from '../shared/sims'
+import { BulkSearch, Crowd, Lookup, WorkerPool, chooseTool } from '../shared/sims'
 import { defaultStops, defaultWorld, validStops, validWorld } from '../shared/journey'
 import { projectMeta } from '../shared/projectMeta'
 
-test('the race replays the two recorded times, at real speed or slowed down', () => {
-  const race = new Race(850, 200)
-  race.start(); race.tick(200)
-  assert.equal(race.afterTime, 200); assert.equal(race.beforeTime, 200); assert.ok(race.running)
-  race.tick(700)
-  assert.equal(race.beforeTime, 850); assert.equal(race.afterTime, 200); assert.ok(race.done)
-  race.start(5); race.tick(1000)
-  assert.equal(race.elapsed, 200)
+test('a search above the limit is refused on the old path and split on the new one', () => {
+  const bulk = new BulkSearch(4096, 2_000_000)
+  assert.ok(bulk.refused); assert.equal(bulk.excess, 1); assert.ok(bulk.chunks > 2)
+  bulk.start(); bulk.tick(1000); assert.ok(bulk.running); assert.ok(!bulk.done)
+  bulk.tick(5000); assert.ok(bulk.done); assert.equal(bulk.progress, 1)
+  bulk.set(4096); assert.ok(!bulk.refused, 'the limit itself still fits'); assert.equal(bulk.chunks, 1); assert.ok(!bulk.done)
+  bulk.set(4097); assert.ok(bulk.refused)
+  const steps = Array.from({ length: 101 }, (_, i) => BulkSearch.at(i, 2_000_000))
+  assert.equal(steps[0], 1000); assert.equal(steps[100], 2_000_000)
+  assert.ok(steps.every((n, i) => !i || n > steps[i - 1]!), 'the slider always moves up')
+})
+test('a bad event is tried three times and set aside while the others continue', () => {
+  const pool = new WorkerPool(), run = (ms: number) => { for (let t = 0; t < ms; t += 50) pool.tick(50) }
+  const before = pool.handled
+  pool.sendBad(); assert.ok(pool.trying)
+  run(1500); assert.equal(pool.workers.filter(w => w.bad).length, 1)
+  run(5000); assert.equal(pool.aside, 1); assert.ok(!pool.trying)
+  assert.ok(pool.handled - before >= 6, 'good events kept moving'); assert.ok(pool.queue <= 7)
+})
+test('people arrive, leave and never exceed the load test', () => {
+  const crowd = new Crowd(2000, 4000)
+  assert.equal(crowd.shown, 2000); crowd.set(9000); assert.equal(crowd.goal, 4000)
+  crowd.tick(300); assert.ok(crowd.shown > 2000 && crowd.shown < 4000 && crowd.running)
+  crowd.tick(9999); assert.equal(crowd.shown, 4000); crowd.set(0); crowd.finish(); assert.equal(crowd.shown, 0)
 })
 test('three workers keep up, a stopped worker causes a backlog, and recovery drains it', () => {
   const pool = new WorkerPool()
@@ -22,16 +38,6 @@ test('three workers keep up, a stopped worker causes a backlog, and recovery dra
   assert.equal(pool.workers[0]!.progress, held, 'a stopped worker keeps its place')
   const peak = pool.queue; pool.resumeAll(); run(60); assert.ok(pool.queue < peak)
 })
-test('the wall covers the exact share of tiles and replays the same bugs', () => {
-  const wall = new TestWall(40, 85)
-  const count = () => Array.from({ length: 100 }, (_, i) => wall.covered(i)).filter(Boolean).length
-  assert.equal(count(), 40)
-  wall.fire(); const tiles = wall.shots.map(s => s.tile); wall.finish()
-  wall.setCoverage(85); assert.equal(count(), 85)
-  wall.fire(); assert.deepEqual(wall.shots.map(s => s.tile), tiles); wall.finish()
-  assert.ok(wall.results[85]! > wall.results[40]!)
-  assert.deepEqual([...shuffled(100)].sort((a, b) => a - b), Array.from({ length: 100 }, (_, i) => i))
-})
 test('a lookup reaches one tool and returns', () => {
   const lookup = new Lookup(); lookup.ask('documents')
   const steps = new Set<number>(); while (lookup.running) { steps.add(lookup.step); lookup.tick(100) }
@@ -39,11 +45,12 @@ test('a lookup reaches one tool and returns', () => {
   assert.equal(chooseTool('Did build 42 pass?'), 'builds')
   assert.equal(chooseTool('How do I undo a release?'), 'documents')
   assert.equal(chooseTool('Why did a test fail?'), 'documents')
+  assert.equal(chooseTool('Why did the load test fail?'), 'signals')
 })
 test('journey settings reject impossible values', () => {
   assert.ok(validStops(defaultStops)); assert.ok(validWorld(defaultWorld))
-  assert.ok(!validWorld({ ...defaultWorld, searchAfter: 900 }))
-  assert.ok(!validWorld({ ...defaultWorld, coverageAfter: 101 }))
+  assert.ok(!validWorld({ ...defaultWorld, limit: 3_000_000 }))
+  assert.ok(!validWorld({ ...defaultWorld, tested: 1500 }))
   assert.ok(!validStops({ ...defaultStops, search: { ...defaultStops.search, title: '' } }))
   assert.ok(validStops({ ...defaultStops, search: { ...defaultStops.search, title: '' } }, true))
 })

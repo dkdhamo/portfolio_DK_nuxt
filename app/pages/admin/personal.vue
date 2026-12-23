@@ -28,7 +28,7 @@
     <h2 class="next">Selected impact</h2>
     <p>Short results shown next to your bio on the About page. Use figures you can stand behind.</p>
     <AdminEntryList kind="highlights" noun="result" title-key="value" :detail="row => row.label" :fields="[
-      { key: 'value', label: 'Value', hint: 'for example 40% → 85%', max: 100 },
+      { key: 'value', label: 'Value', hint: 'for example 30+ components', max: 100 },
       { key: 'label', label: 'What it means', max: 160 },
     ]" />
   </section>

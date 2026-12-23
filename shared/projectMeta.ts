@@ -7,7 +7,7 @@ export type ProjectMeta = { category: string; context: string; model: ProjectMod
 
 const known: Record<string, ProjectMeta> = {
   'azure-devops-mcp-server': { category: 'Applied AI', context: 'Professional work', model: 'toolhub' },
-  'rag-knowledge-assistant': { category: 'Applied AI', context: 'Academic project', model: 'library' },
+  'rag-knowledge-assistant': { category: 'Applied AI', context: 'Academic and personal project', model: 'library' },
   'java-ee-to-spring-boot-migration': { category: 'Backend', context: 'Learning exercise', model: 'migration' },
   'ar-vr-foundation-website': { category: 'Web', context: 'Education website', model: 'headset' },
   'multi-vendor-ecommerce': { category: 'Web', context: 'E-commerce', model: 'storefront' },

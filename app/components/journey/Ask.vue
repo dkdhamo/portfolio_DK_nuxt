@@ -7,7 +7,8 @@
     </div>
     <div class="answer">
       <ol aria-hidden="true"><li v-for="(name, i) in route" :key="i" :class="{ lit: lookup.asked && lookup.step >= i }">{{ name }}</li></ol>
-      <p role="status"><template v-if="lookup.done"><strong>{{ reply.text }}</strong><small>{{ reply.source }}</small></template>
+      <p role="status"><template v-if="lookup.done && lookup.tool === 'signals'"><span v-for="(item, i) in home.findings" :key="i" class="finding" :class="{ last: i === home.findings.length - 1 }"><b>{{ item.source }}</b> {{ item.text }}</span></template>
+        <template v-else-if="lookup.done"><strong>{{ reply.text }}</strong><small>{{ reply.source }}</small></template>
         <template v-else-if="lookup.running">Looking it up…</template><template v-else>Pick a question. The assistant chooses the tool.</template></p>
       <label v-if="lookup.asked && lookup.tool === 'builds'">Sample build record
         <select v-model="build"><option v-for="(item, i) in home.builds" :key="i" :value="i">{{ item.state }}</option></select>
@@ -27,11 +28,12 @@ import { retrieve } from '#shared/retrieval'
 const props = defineProps<{ stop: StopText; home: Homepage; sent: string }>()
 const journey = useJourney()
 const lookup = journey.lookup
+const testQuestion = 'Why did the load test fail?'
 const buildQuestion = 'Did build 42 pass?'
 const question = ref('')
 const build = ref(0)
-const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), buildQuestion, props.home.passages[0]!.question, props.home.passages[2]!.question])].slice(0, 4))
-const route = computed(() => ['Assistant', 'MCP server', lookup.tool === 'builds' ? 'Azure DevOps' : 'Documents', 'MCP server', 'Assistant'])
+const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), testQuestion, buildQuestion, props.home.passages[0]!.question])].slice(0, 4))
+const route = computed(() => ['Assistant', 'MCP server', { builds: 'Azure DevOps', documents: 'Documents', signals: 'Test data' }[lookup.tool], 'MCP server', 'Assistant'])
 const reply = computed(() => {
   if (lookup.tool === 'builds') return { text: props.home.builds[build.value]?.answer ?? '', source: 'Source: sample build record' }
   const { best } = retrieve(question.value, props.home.passages)
@@ -43,7 +45,7 @@ function send(text: string) {
   journey.ask(chooseTool(text))
 }
 /** The 3D tools use the same questions as the buttons. */
-function useTool(index: number) { send(index ? props.home.passages[0]!.question : buildQuestion) }
+function useTool(index: number) { send([buildQuestion, props.home.passages[0]!.question, testQuestion][index]!) }
 defineExpose({ useTool })
 // The question typed at the start is answered when the visitor arrives here.
 watch(journey.current, name => { if (name === 'ai' && props.sent && question.value !== props.sent && !lookup.asked) send(props.sent) })

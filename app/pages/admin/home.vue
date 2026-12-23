@@ -67,12 +67,12 @@
         <label>Text<textarea v-model="draft.stops[key].detail" class="admin-input" rows="4" maxlength="450" required /></label>
         <label>Small print (optional)<input v-model="draft.stops[key].note" class="admin-input" maxlength="200" /></label>
         <div v-if="key === 'search'" class="tech">
-          <label>Time before (ms)<input v-model.number="draft.world.searchBefore" type="number" min="50" max="5000" class="admin-input" /></label>
-          <label>Time after (ms)<input v-model.number="draft.world.searchAfter" type="number" min="20" max="5000" class="admin-input" /></label>
+          <label>Old limit (values)<input v-model.number="draft.world.limit" type="number" min="1000" max="1000000" class="admin-input" /></label>
+          <label>Largest search now (values)<input v-model.number="draft.world.values" type="number" min="2000" max="1000000000" class="admin-input" /></label>
         </div>
         <div v-if="key === 'tests'" class="tech">
-          <label>Coverage before (%)<input v-model.number="draft.world.coverageBefore" type="number" min="0" max="100" class="admin-input" /></label>
-          <label>Coverage after (%)<input v-model.number="draft.world.coverageAfter" type="number" min="0" max="100" class="admin-input" /></label>
+          <label>People in the live exam<input v-model.number="draft.world.people" type="number" min="100" :max="mostPeople" class="admin-input" /></label>
+          <label>Users in the load test<input v-model.number="draft.world.tested" type="number" min="100" :max="mostPeople" class="admin-input" /></label>
         </div>
       </details>
       <section class="admin-card">
@@ -83,7 +83,7 @@
       <details v-for="key in collections" :key="key" class="admin-card">
         <summary>{{ labels[key] }}</summary>
         <p v-if="key === 'stories'">Links under the AI stop. Use /about, /portfolio or /portfolio/project-slug.</p>
-        <p v-if="key === 'passages' || key === 'builds'">Use fictional examples only. Published text is public.</p>
+        <p v-if="['passages', 'builds', 'findings'].includes(key)">Use fictional examples only. Published text is public.</p>
         <button v-if="key !== 'passages'" type="button" class="admin-btn admin-btn-secondary" :disabled="rows(key).length >= 9" @click="addRow(key)">Add entry</button>
         <fieldset v-for="(row, i) in rows(key)" :key="i">
           <legend>{{ labels[key] }} · {{ i + 1 }}</legend>
@@ -120,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { stopKeys } from '#shared/journey'
+import { mostPeople, stopKeys } from '#shared/journey'
 import { collections, defaults, homeProblems, upgradeHome, validHome, type Homepage } from '#shared/home'
 import { maxLinks, seoPages, themePresets, themeProblems, type Theme } from '#shared/site'
 definePageMeta({ layout: 'admin' })
@@ -146,8 +146,8 @@ function swap(index: number, step: number) {
 }
 const status = ref('')
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(copy(saved.value)))
-const labels = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents the assistant reads', builds: 'Sample build records' }
-const fieldLabels: Record<string, string> = { to: 'Destination', link: 'Link text', name: 'Skill area', stack: 'Technologies', state: 'Build state' }
+const labels = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents the assistant reads', builds: 'Sample build records', findings: 'Sample load test findings' }
+const fieldLabels: Record<string, string> = { to: 'Destination', link: 'Link text', name: 'Skill area', stack: 'Technologies', state: 'Build state', source: 'Found in' }
 const longFields = ['detail','description','answer','text']
 const rows = (key: keyof typeof labels): Record<string, string>[] => draft.value[key]
 

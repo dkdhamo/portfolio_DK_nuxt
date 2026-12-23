@@ -21,7 +21,7 @@ export const personalInfo = sqliteTable('personal_info', {
 })
 
 // Impact metrics shown on /about. Free-form label/value so they can say
-// "40% → 85%" rather than only counting whole numbers.
+// "30+ components" rather than only counting whole numbers.
 export const highlights = sqliteTable('highlights', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   value: text('value').notNull(),

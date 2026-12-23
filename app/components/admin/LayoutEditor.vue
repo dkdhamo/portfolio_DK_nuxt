@@ -43,7 +43,7 @@ const group = ref<Group>('homepage')
 const current = computed(() => props.layout.blocks[group.value])
 const notice = ref('')
 const names:Record<string,string> = {
-  intro:'Introduction', search:'Search race', workers:'Event workers', tests:'Test coverage', ai:'AI tools', connect:'Contact', hero:'Hero',
+  intro:'Introduction', search:'Large search', workers:'Event workers', tests:'Online exam', ai:'AI tools', connect:'Contact', hero:'Hero',
   bio:'Biography', timeline:'Work and education', filters:'Category filters',
   path:'Architecture stages', technology:'Technology stack', artwork:'Image or model', next:'Next project',
   diagram:'3D walkthrough', story:'Engineering story', example:'Interactive example', channels:'Contact details',

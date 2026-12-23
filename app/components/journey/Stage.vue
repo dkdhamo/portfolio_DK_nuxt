@@ -9,7 +9,7 @@
 import type { Act, Content } from '~/world/stations'
 import type { World } from '~/world/world'
 
-const props = defineProps<{ stops: string[]; content: Omit<Content, 'chosen' | 'race' | 'pool' | 'wall' | 'lookup'>; wanted: boolean; force: boolean }>()
+const props = defineProps<{ stops: string[]; content: Omit<Content, 'chosen' | 'bulk' | 'pool' | 'crowd' | 'lookup'>; wanted: boolean; force: boolean }>()
 const emit = defineEmits<{ act: [act: Act]; failed: [] }>()
 const journey = useJourney()
 const surface = ref<HTMLCanvasElement>()
@@ -31,9 +31,13 @@ function measure() {
 }
 /** Position 2.4 means 40% of the way from the third stop to the fourth. */
 function follow(event?: Event) {
+  // On phones the scene is a band at the top, and the text scrolls below it.
+  const height = surface.value?.clientHeight ?? innerHeight, band = height < innerHeight * .6 ? height : 0
+  // There, a stop keeps its scene until the next one fills a good part of the screen, so its controls stay useful.
+  const reach = (innerHeight - band) * (band ? .6 : 1)
   let place = 0
   for (let i = 1; i < tops.length; i++) {
-    const travel = 1 - (tops[i]! - scrollY) / innerHeight
+    const travel = 1 - (tops[i]! - scrollY - band) / reach
     if (travel <= 0) break
     place = i - 1 + Math.min(1, travel)
   }
@@ -41,6 +45,17 @@ function follow(event?: Event) {
   if (world) world.target = place
   if (event) journey.wake()
   else journey.draw()
+}
+
+/** Phones close the gaps kept for still pictures once 3D runs. This holds the text being read in place. */
+async function keepPlace(change: () => void) {
+  const panel = scrollY > 0 ? document.querySelector('#' + CSS.escape(journey.current.value) + ' .panel') : null
+  const before = panel?.getBoundingClientRect().top ?? 0
+  change()
+  if (!panel) return
+  await nextTick()
+  const moved = panel.getBoundingClientRect().top - before
+  if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' })
 }
 
 let held: { x: number; y: number; last: number; moved: boolean } | undefined
@@ -80,10 +95,11 @@ async function start() {
     world = createWorld({
       canvas: surface.value!, labels: tags.value!, stops: props.stops, reduced: journey.reduced.value, force: props.force,
       low: (hints.hardwareConcurrency || 4) <= 4 && (hints.deviceMemory ?? 8) <= 4,
-      content: { ...props.content, race: journey.race, pool: journey.pool, wall: journey.wall, lookup: journey.lookup, chosen: () => journey.chosen.value },
+      content: { ...props.content, bulk: journey.bulk, pool: journey.pool, crowd: journey.crowd, lookup: journey.lookup, chosen: () => journey.chosen.value },
       onAct: act => emit('act', act),
     })
-    journey.attach(world)
+    await keepPlace(() => journey.attach(world))
+    if (!world) return
     measure()
     const ahead = () => { if (world?.prepare()) idle(ahead) }
     idle(ahead)
@@ -92,7 +108,8 @@ async function start() {
   } finally { starting = false }
 }
 function stop() {
-  journey.attach(undefined)
+  if (gone) journey.attach(undefined)
+  else keepPlace(() => journey.attach(undefined))
   world?.dispose()
   world = undefined
 }

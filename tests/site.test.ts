@@ -33,10 +33,10 @@ test('problems name the field that needs attention', () => {
   const home = defaultHome()
   assert.deepEqual(homeProblems({ ...home, seo: { title: '', description: '', image: '' } }), [])
   home.stops.tests.title = ' '
-  home.world.searchAfter = 900
+  home.world.people = 5000
   home.stories[0]!.to = 'https://example.org'
   const text = homeProblems(home).join('\n')
-  for (const part of ['Tests', 'search must get faster', 'AI project links, entry 1']) assert.match(text, new RegExp(part))
+  for (const part of ['Exam|tests', 'load test must be above the live exam', 'AI project links, entry 1']) assert.match(text, new RegExp(part))
   assert.match(projectProblems({ title: '', projectType: 'Web App', images: [], active: true }).join(), /^Title:/)
   assert.ok(validProject({ title: 'A', projectType: 'Web App', images: [], active: true }))
   assert.match(entryProblems('experience', { title: 'A', type: 'hobby' }).join(), /Type/)

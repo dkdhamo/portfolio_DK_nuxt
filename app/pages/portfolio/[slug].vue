@@ -51,7 +51,7 @@
               <template #example>
                 <section v-if="project.slug === 'azure-devops-mcp-server'">
                   <h2>Example build lookup</h2>
-                  <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
+                  <p>“Did the build pass?” The assistant requests the build status through the MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
                   <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
                     <summary>{{ sample.state }}</summary>
                     <p>{{ sample.answer }}</p>

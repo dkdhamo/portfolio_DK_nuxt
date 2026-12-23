@@ -1,38 +1,39 @@
 import { initialLayout, normalizeLayout, validLayout, type Layout } from './layout'
-import { defaultStops, defaultWorld, stopKeys, validStops, validWorld } from './journey'
+import { defaultStops, defaultWorld, mostPeople, stopKeys, validStops, validWorld } from './journey'
 import { defaultTheme, emptyPages, themeProblems, validLinks, validPages, type SiteLink } from './site'
 export const defaults = {
   "technologies": [
     "ASP.NET Core",
+    "Kafka",
     "Elasticsearch",
     "React"
   ],
   "stories": [
     {
       "to": "/portfolio/azure-devops-mcp-server",
-      "link": "Explore the Azure DevOps integration"
+      "link": "Azure DevOps integration"
     },
     {
       "to": "/portfolio/rag-knowledge-assistant",
-      "link": "Explore the knowledge assistant"
+      "link": "Knowledge assistant"
     }
   ],
   "expertise": [
     {
       "name": "Backend & search",
-      "stack": "C#, ASP.NET Core, Elasticsearch, Redis"
+      "stack": "C#, ASP.NET Core, Elasticsearch, MongoDB, Redis"
+    },
+    {
+      "name": "Event processing",
+      "stack": "Kafka, Akka.NET Streams"
     },
     {
       "name": "Applied AI",
-      "stack": "Node.js, TypeScript, Model Context Protocol"
+      "stack": "Claude Code, Model Context Protocol, Node.js"
     },
     {
-      "name": "Full-stack development",
-      "stack": "React, Material UI, .NET, SQL Server"
-    },
-    {
-      "name": "Retrieval & semantic search",
-      "stack": "Embeddings, Pinecone, React, TypeScript"
+      "name": "Front end",
+      "stack": "React, TypeScript, Material UI"
     }
   ],
   "passages": [
@@ -66,6 +67,24 @@ export const defaults = {
       "answer": "Build 42 passed. This confirms the build succeeded, but doesn’t confirm deployment."
     }
   ],
+  "findings": [
+    {
+      "source": "Test results",
+      "text": "Searches took three times as long as last night, starting at 02:10."
+    },
+    {
+      "source": "Metrics",
+      "text": "One worker reached its memory limit at 02:09."
+    },
+    {
+      "source": "Logs",
+      "text": "That worker restarted twice between 02:09 and 02:14."
+    },
+    {
+      "source": "Likely cause",
+      "text": "The worker ran out of memory, and searches waited while it restarted."
+    }
+  ],
   "stops": defaultStops,
   "world": defaultWorld,
   "theme": defaultTheme,
@@ -77,6 +96,12 @@ export type Seo = { title: string; description: string; image: string }
 export type Homepage = typeof defaults & { layout: Layout; seo?: Seo }
 export const defaultHome = (): Homepage => structuredClone({ ...defaults, layout: initialLayout() })
 
+/** Defaults from before the stops were rebuilt. A saved copy that was never edited takes the new default. */
+const former = {
+  technologies: 'ASP.NET Core|Elasticsearch|React',
+  stories: 'Explore the Azure DevOps integration|Explore the knowledge assistant',
+  expertise: 'C#, ASP.NET Core, Elasticsearch, Redis|Node.js, TypeScript, Model Context Protocol|React, Material UI, .NET, SQL Server|Embeddings, Pinecone, React, TypeScript',
+}
 /** Reads any earlier revision and returns the current structure. Unknown fields are dropped. */
 export function upgradeHome(saved: unknown): Homepage {
   const home = defaultHome()
@@ -88,10 +113,15 @@ export function upgradeHome(saved: unknown): Homepage {
     const fields = Object.keys(defaults[key][0]!)
     ;(home as any)[key] = old[key].map((row: Record<string, string>) => Object.fromEntries(fields.map(field => [field, row?.[field] ?? ''])))
   }
+  if (home.technologies.join('|') === former.technologies) home.technologies = defaultHome().technologies
+  if (home.stories.map(item => item.link).join('|') === former.stories) home.stories = defaultHome().stories
+  if (home.expertise.map(item => item.stack).join('|') === former.expertise) home.expertise = defaultHome().expertise
   if (old.seo) home.seo = old.seo
   home.layout = old.layout ? normalizeLayout(old.layout) : initialLayout(old)
-  for (const key of stopKeys) home.stops[key] = { ...home.stops[key], ...old.stops?.[key] }
-  home.world = { ...home.world, ...old.world }
+  // The stops were rebuilt around new demonstrations, so older text would describe something else.
+  const current = old.world && 'limit' in old.world
+  if (current) for (const key of stopKeys) home.stops[key] = { ...home.stops[key], ...old.stops?.[key] }
+  for (const key of Object.keys(home.world) as (keyof typeof home.world)[]) if (old.world && key in old.world) (home.world as any)[key] = old.world[key]
   if (old.theme && !themeProblems(old.theme).length) home.theme = old.theme
   if (validPages(old.pages)) home.pages = old.pages
   if (validLinks(old.links, true)) home.links = old.links
@@ -106,9 +136,9 @@ function validSeo(seo: Homepage['seo']) {
     typeof seo.image === 'string' && seo.image.length <= 256 &&
     (!seo.image || /^\/[\w/-]+\.(?:png|jpg|jpeg|webp)$/i.test(seo.image))
 }
-export const collections = ['stories', 'expertise', 'passages', 'builds'] as const
+export const collections = ['stories', 'expertise', 'passages', 'builds', 'findings'] as const
 
-const areas = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents', builds: 'Sample build records' }
+const areas = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents', builds: 'Sample build records', findings: 'Sample load test findings' }
 /** Names the parts that stop a publish, in words the owner can act on. */
 export function homeProblems(data: Homepage): string[] {
   const problems: string[] = []
@@ -120,7 +150,7 @@ export function homeProblems(data: Homepage): string[] {
     const { label, title, detail } = data.stops[key]
     if ([label, title, detail].some(blank)) problems.push(`Stop ${label.trim() || key}: name, heading and text are required.`)
   }
-  if (!validWorld(data.world)) problems.push('Demo numbers: search must get faster (whole milliseconds) and coverage must go up (0 to 100).')
+  if (!validWorld(data.world)) problems.push(`Demo numbers: the largest search must be above the limit (at least 1,000), and the load test must be above the live exam (100 to ${mostPeople}).`)
   problems.push(...themeProblems(data.theme).map(text => 'Colours: ' + text))
   if (!validLinks(data.links)) problems.push('Extra links: each one needs a name and a full https address.')
   for (const key of collections) for (const [i, row] of (data[key] as Record<string, string>[]).entries()) {

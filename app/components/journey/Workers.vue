@@ -5,10 +5,11 @@
     <ul class="crew">
       <li v-for="(worker, i) in pool.workers" :key="i">
         <button type="button" :aria-pressed="!worker.on" @click="journey.toggleWorker(i)">
-          <span>Worker {{ i + 1 }}</span><b>{{ worker.on ? 'Running' : 'Stopped' }}</b><em>{{ worker.on ? 'Stop' : 'Resume' }}</em>
+          <span>Worker {{ i + 1 }}</span><b>{{ !worker.on ? 'Stopped' : worker.bad ? 'Try ' + worker.tries + ' of 3' : 'Running' }}</b><em>{{ worker.on ? 'Stop' : 'Resume' }}</em>
         </button>
       </li>
     </ul>
+    <div class="moves"><button type="button" class="main" :disabled="pool.trying" @click="journey.sendBad()">Send a bad event</button></div>
     <p class="result" role="status">{{ message }}</p>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
   </JourneyStop>
@@ -20,6 +21,8 @@ defineProps<{ stop: StopText }>()
 const journey = useJourney()
 const pool = journey.pool
 const message = computed(() => {
+  if (pool.trying) return pool.running ? 'The bad event fails. One worker tries it again while the others carry on.' : 'Everything is stopped. The bad event waits too.'
+  if (pool.running === 3 && pool.aside && !pool.stops) return `Set aside after three tries: ${pool.aside}. It waits in a dead-letter queue and nothing else stopped.`
   if (pool.running === 3) return pool.stops ? 'All workers are back. The queue drains from where it stopped.' : 'Three workers keep up with new events.'
   return pool.running ? 'Fewer workers, so events wait in the queue.' : 'Everything is stopped. Events wait until a worker resumes.'
 })

@@ -109,9 +109,9 @@ function go(name?: string) {
 const asker = ref<{ useTool: (index: number) => void }[] | { useTool: (index: number) => void }>()
 function act({ name, value = 0 }: Act) {
   if (name === 'launch') launch()
-  if (name === 'race') journey.startRace()
+  if (name === 'bulk') journey.sendSearch()
   if (name === 'worker') journey.toggleWorker(value)
-  if (name === 'fire' && !journey.wall.running) journey.fire()
+  if (name === 'crowd') journey.setCrowd(journey.crowd.goal === journey.crowd.people ? journey.crowd.tested : journey.crowd.people)
   if (name === 'ask') (Array.isArray(asker.value) ? asker.value[0] : asker.value)?.useTool(value)
   if (name === 'reply') navigateTo('/contact')
   if (name === 'project') {

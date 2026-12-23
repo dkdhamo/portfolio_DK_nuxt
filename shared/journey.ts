@@ -6,26 +6,26 @@ export type StopText = { label: string; title: string; detail: string; note: str
 export const defaultStops: Record<StopKey, StopText> = {
   search: {
     label: 'Search',
-    title: 'I cut search from 850 ms to under 200 ms',
-    detail: 'Elasticsearch handles the query and Redis keeps repeat results close. I also fixed a query limit, so users can submit an entire set of values in one production request.',
-    note: 'Times are from my work. The race replays them on your screen.',
+    title: 'I took one search from 4,096 values to 2 million',
+    detail: 'A grouped search was refused as soon as it held more than 4,096 values. I split the values into chunks that Elasticsearch accepts, so people can search about 2 million at once.',
+    note: 'Simulation. The limit and the 2 million are from my work.',
   },
   workers: {
     label: 'Workers',
-    title: 'I made event workers easier to pause, resume and recover',
-    detail: 'When processing stops, a worker needs a clear way to resume. I led a migration that gave the team more control over that.',
-    note: 'Simulation. Stop a worker and watch the queue.',
+    title: 'I rebuilt how Kafka workers stop, resume and recover',
+    detail: 'I led the move to Akka.NET Streams. A worker can now pause without losing its place, and an event that keeps failing is set aside so the others keep moving.',
+    note: 'Simulation. Stop a worker or send a bad event, and watch the queue.',
   },
   tests: {
-    label: 'Tests',
-    title: 'I raised test coverage from 40% to 85%',
-    detail: 'I work test-first, with Jest for units and integrations and Playwright for whole journeys. Send the same bugs at both levels of coverage.',
-    note: 'Illustration. Coverage shows which code the tests ran. It cannot promise that every bug is caught.',
+    label: 'Exam',
+    title: 'I built an exam platform that held 2,000 people at once',
+    detail: 'It ran a live hiring exam with everyone online together. In a load test it held 4,000 simulated users.',
+    note: 'Each figure is one person. Both numbers are from my work.',
   },
   ai: {
     label: 'AI tools',
-    title: 'I gave an AI assistant tools, so it can look things up',
-    detail: 'My MCP server connects an assistant to Azure DevOps, so developers can ask about a build without leaving their workflow. In my RAG project, answers come from retrieved documents.',
+    title: 'I built an AI agent that explains failed load tests',
+    detail: 'It reads the test results, metrics and logs, then writes down the likely cause. It can look but not change anything.',
     note: 'Runs in your browser with sample data. Nothing you type is sent to an AI service.',
   },
 }
@@ -33,14 +33,16 @@ export const defaultStops: Record<StopKey, StopText> = {
 export type WorldSettings = {
   enabled: boolean
   idleMotion: boolean
-  searchBefore: number
-  searchAfter: number
-  coverageBefore: number
-  coverageAfter: number
+  /** The old search refused anything above `limit`. The new one was used with up to `values`. */
+  limit: number
+  values: number
+  /** People in the live exam, and simulated users in the load test. */
+  people: number
+  tested: number
 }
-export const defaultWorld: WorldSettings = {
-  enabled: true, idleMotion: true, searchBefore: 850, searchAfter: 200, coverageBefore: 40, coverageAfter: 85,
-}
+export const defaultWorld: WorldSettings = { enabled: true, idleMotion: true, limit: 4096, values: 2_000_000, people: 2000, tested: 4000 }
+/** The hall draws one figure per person, so it needs a ceiling. */
+export const mostPeople = 6000
 
 export function validStops(value: unknown, incomplete = false): value is Record<StopKey, StopText> {
   if (!value || typeof value !== 'object' || Object.keys(value).length !== stopKeys.length) return false
@@ -59,6 +61,6 @@ export function validWorld(value: unknown): value is WorldSettings {
   const world = value as WorldSettings
   const between = (n: unknown, min: number, max: number) => Number.isInteger(n) && (n as number) >= min && (n as number) <= max
   return typeof world.enabled === 'boolean' && typeof world.idleMotion === 'boolean' &&
-    between(world.searchBefore, 50, 5000) && between(world.searchAfter, 20, 5000) && world.searchAfter < world.searchBefore &&
-    between(world.coverageBefore, 0, 100) && between(world.coverageAfter, 0, 100) && world.coverageBefore < world.coverageAfter
+    between(world.limit, 1000, 1_000_000) && between(world.values, 2000, 1_000_000_000) && world.limit < world.values &&
+    between(world.people, 100, mostPeople) && between(world.tested, 100, mostPeople) && world.people < world.tested
 }

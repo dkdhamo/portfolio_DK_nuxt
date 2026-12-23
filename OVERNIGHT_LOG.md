@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** finished. Six versions are done, tagged and tested. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Seven versions are done, tagged and tested. Version 8 (new case studies) is next. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -19,11 +19,12 @@
 | `overnight-v4` | No-code admin: resume upload, colours, page SEO, links, hide, reorder, image library, live previews, clear errors |
 | `overnight-v5` | About, Contact and the 404 page rebuilt in the same concept: skills as 3D layers, a letter that fills in as you type and seals when sent |
 | `overnight-v6` | The first screen fits small laptops and says where you work now |
+| `overnight-v7` | Homepage stops rebuilt around your strongest work, text corrected across the site, and on phones the 3D stays in view above the controls |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
-| Home | 99 / 100 | 97 / 100 |
+| Home | 99 / 100 | 98 / 100 |
 | Projects | 89 / not measured | 99 / 100 |
 | Case study | not measured | 99 / 100 |
 | About | 98 / not measured | 100 / 100 |
@@ -34,15 +35,17 @@ Accessibility, best practices and SEO are 100 on every page. 3D runs at 61 fps o
 The "now" column is one final run on a quiet laptop. When the laptop was busy, phone scores were lower: the worst was 78 for home. At that time v4 and v5 scored the same side by side, so the laptop was the cause. The homepage transfers 438 KB instead of 210 KB because it has a real 3D engine, which loads after the text.
 
 ### I need your decision
-1. **Codingmart start date.** The live site says August 2023. Your resume and the seed file say May 2024. August 2023 also overlaps your degree. The fix is ready but commented out in `migrations/content-fixes.sql`.
-2. **Java migration project.** The text describes client work, the label says "Learning exercise", and your full-stack resume does not mention it. Which is right?
-3. **Knowledge assistant (RAG).** Your data calls it a "Personal project", the site code calls it "Academic project". I kept "Academic project".
-4. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run the first part of `migrations/content-fixes.sql`.
-5. **Technical assessment.** You mentioned one, but I found no such file in the repository.
+1. **Resume PDF.** The site now uses other numbers and dates than `public/assets/resume/DK_resume_fullstack.pdf`. Upload a new one in Admin > Resume.
+2. **Live text.** Review and run `migrations/content-facts.sql`. It brings the live introduction, highlights, jobs, skills and project texts in line with this version. It only replaces wording you have not changed since.
+3. **Project order.** You moved the knowledge assistant to the top in the local admin, so I kept that order. To use it live, uncomment part 6 of the same file.
+4. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run `migrations/content-fixes.sql`.
+5. **Year of the knowledge assistant.** The site says 2025, but the academic part ended with your degree in May 2024. Which year should it show?
+6. **Public descriptions of your work.** The texts name no product and no internal system. Please check that TransPerfect and Codingmart are fine with them.
+
+Answered and applied: Codingmart start (August 2023), Java (learning exercise), knowledge assistant (academic and personal), technical assessment (read, used for the new stops).
 
 ### Known issues and unverified
 - **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
-- Your bio says "2+ years". By the dates on the site it is now more than three. Change it in Admin > Profile if you agree.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized Chrome. The Safari and Firefox test file is updated but was not run.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
@@ -51,7 +54,7 @@ The "now" column is one final run on a quiet laptop. When the laptop was busy, p
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v6`
+- Look at one version: `git checkout overnight-v7`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -264,6 +267,25 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - The back-to-top button no longer covers the copyright line, and the arrow on "Next project" stays on its line.
 
 **Verified** Type check clean, unit 45/45, browser 22/22 (one new test for the 625 px window). Checked at 1280x580, 1366x625, 1366x768, 1536x864 and 390x844. All 11 admin screens opened at desktop and phone width, and the edit, upload, hide, reorder and delete flows ran on local data, which was then restored. This closes the open point from v5. `npm run dev:local` starts the site and the admin.
+
+### overnight-v7: your strongest work, and phones that show it
+**Why** The homepage demonstrated general results. Your assessment describes work that is more specific and easier to remember, so the stops now show that. On phones, the controls also scrolled away from the model they change.
+
+| Stop | What the 3D shows | What the visitor can do |
+|---|---|---|
+| Search | A block of up to 2 million values meets a gate that accepts 4,096. The new path cuts it into chunks that fit | Choose the number of values, send the search and see which path answers |
+| Workers | Three workers, a queue and a tray for failed events | Stop a worker, or send a bad event and watch it fail three times and be set aside |
+| Exam | One figure for each person: 2,000 real and 4,000 in the load test | Drag from an empty hall to the full load test |
+| AI tools | A third source, load test data | Ask why a load test failed and read the evidence for the likely cause |
+
+- **Phones:** the scene is now a band at the top of the screen and the text scrolls below it, so every tap shows its effect. The empty space between stops is gone, labels stay inside the screen, and the canvas draws about a third of the pixels.
+- **Text:** introduction, highlights, jobs, skills and three case studies were rewritten. The numbers in the older text were replaced by stronger stories. The Azure DevOps page now says which part was yours.
+- **Admin:** all new numbers, texts and sample findings can be edited. Saved homepages from before this version take the new stops, and keep any other text you edited.
+- The development server crashed once while files were changing quickly. It has run normally since the restart.
+
+**Verified** Unit 47/47, browser 23/23, type check clean, no console errors. Lighthouse: home 98 / 100, About 100 on phone. 60 to 61 fps at the changed stops, also with 4,000 figures. Checked at 1366 x 625, 390 x 844 and 360 x 640, with 3D on and off.
+
+**Critique** A recruiter now meets four concrete stories, but three of them (the load test agent, the exam platform and the component library) have no case study to open. That is version 8.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

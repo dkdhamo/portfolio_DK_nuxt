@@ -1,5 +1,5 @@
 import type { World } from '~/world/world'
-import { Lookup, Race, TestWall, WorkerPool } from '#shared/sims'
+import { BulkSearch, Crowd, Lookup, WorkerPool, type Tool } from '#shared/sims'
 import type { WorldSettings } from '#shared/journey'
 
 /**
@@ -7,9 +7,9 @@ import type { WorldSettings } from '#shared/journey'
  * The loop runs only while something on screen is moving.
  */
 export function createJourney(settings: WorldSettings) {
-  const race = reactive(new Race(settings.searchBefore, settings.searchAfter)) as Race
+  const bulk = reactive(new BulkSearch(settings.limit, settings.values)) as BulkSearch
   const pool = reactive(new WorkerPool()) as WorkerPool
-  const wall = reactive(new TestWall(settings.coverageBefore, settings.coverageAfter)) as TestWall
+  const crowd = reactive(new Crowd(settings.people, settings.tested)) as Crowd
   const lookup = reactive(new Lookup()) as Lookup
   const chosen = ref(0)
   const current = ref('intro')
@@ -24,10 +24,10 @@ export function createJourney(settings: WorldSettings) {
     frame = 0
     const ms = last ? Math.min(100, now - last) : 16
     last = now
-    race.tick(ms); wall.tick(ms); lookup.tick(ms)
+    bulk.tick(ms); crowd.tick(ms); lookup.tick(ms)
     if (current.value === 'workers') pool.tick(ms)
     const moving = world?.frame(ms / 1000) || current.value === 'workers'
-    if (race.running || wall.running || lookup.running || (moving && now - touched < rest)) draw()
+    if (bulk.running || crowd.running || lookup.running || (moving && now - touched < rest)) draw()
     else last = 0
   }
   function draw() { if (!frame && !document.hidden) frame = requestAnimationFrame(loop) }
@@ -37,18 +37,19 @@ export function createJourney(settings: WorldSettings) {
   function settle(sim: { finish: () => void }) { if (reduced.value) sim.finish(); wake() }
 
   return {
-    race, pool, wall, lookup, chosen, current, reduced, live, wake, draw, sleep,
+    bulk, pool, crowd, lookup, chosen, current, reduced, live, wake, draw, sleep,
     attach(next: World | undefined) { world = next; live.value = !!next; draw() },
     configure(next: WorldSettings) {
-      Object.assign(race, new Race(next.searchBefore, next.searchAfter))
-      Object.assign(wall, new TestWall(next.coverageBefore, next.coverageAfter))
+      Object.assign(bulk, new BulkSearch(next.limit, next.values))
+      Object.assign(crowd, new Crowd(next.people, next.tested))
     },
-    startRace(slow = 1) { race.start(slow); settle(race) },
+    setValues(count: number) { bulk.set(count); wake() },
+    sendSearch() { bulk.start(); settle(bulk) },
     toggleWorker(index: number) { pool.toggle(index); wake() },
     resumeWorkers() { pool.resumeAll(); wake() },
-    setCoverage(value: number) { wall.setCoverage(value); wake() },
-    fire() { wall.fire(); settle(wall) },
-    ask(tool: 'builds' | 'documents') { lookup.ask(tool); settle(lookup) },
+    sendBad() { pool.sendBad(); wake() },
+    setCrowd(count: number) { crowd.set(count); settle(crowd) },
+    ask(tool: Tool) { lookup.ask(tool); settle(lookup) },
     choose(index: number) { chosen.value = index; wake() },
   }
 }
