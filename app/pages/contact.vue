@@ -133,6 +133,12 @@ const form = reactive({ name: '', email: '', subject: '', message: '' })
 const errors = reactive({ name: '', email: '', subject: '', message: '' })
 const sent = ref(false)
 const sending = ref(false)
+/** A question the homepage could not answer arrives here as the start of the message. */
+const handover = useHandover()
+onMounted(() => {
+  if (handover.value && !form.message) form.message = handover.value.slice(0, contactLimits.message)
+  handover.value = ''
+})
 
 function validateField(field: ContactField) {
   errors[field] = contactError(field, form[field])

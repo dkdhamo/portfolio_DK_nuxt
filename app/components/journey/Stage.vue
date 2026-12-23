@@ -95,7 +95,7 @@ async function start() {
     world = createWorld({
       canvas: surface.value!, labels: tags.value!, stops: props.stops, reduced: journey.reduced.value, force: props.force,
       low: (hints.hardwareConcurrency || 4) <= 4 && (hints.deviceMemory ?? 8) <= 4,
-      content: { ...props.content, bulk: journey.bulk, pool: journey.pool, crowd: journey.crowd, lookup: journey.lookup, chosen: () => journey.chosen.value },
+      content: { ...props.content, bulk: journey.bulk, pool: journey.pool, crowd: journey.crowd, lookup: journey.lookup, chosen: () => journey.chosen.value }, words: () => journey.words.value,
       onAct: act => emit('act', act),
     })
     await keepPlace(() => journey.attach(world))

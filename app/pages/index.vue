@@ -103,6 +103,7 @@ const question = ref('')
 const sent = ref('')
 function launch() {
   sent.value = question.value.trim() || home.value.passages[0]?.question || ''
+  journey.words.value = sent.value
   go(names.value[1])
 }
 function go(name?: string) {

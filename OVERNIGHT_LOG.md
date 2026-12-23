@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress. Eight versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress. Nine versions are done, tagged and tested. Work continues with the next review. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -21,11 +21,12 @@
 | `overnight-v6` | The first screen fits small laptops and says where you work now |
 | `overnight-v7` | Homepage stops rebuilt around your strongest work, text corrected across the site, and on phones the 3D stays in view above the controls |
 | `overnight-v8` | Four new case studies, each with its own 3D model, colour and walkthrough, linked from the homepage stop that demonstrates it |
+| `overnight-v9` | The visitor's own words travel through every stop, and the page ends with a receipt of what they did |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
 |---|---|---|
-| Home | 99 / 100 | 99 / 100 |
+| Home | 99 / 100 | 98 / 100 |
 | Projects | 89 / not measured | 100 / 100 |
 | Case study | not measured | 99 to 100 / 100 |
 | About | 98 / not measured | 100 / 100 |
@@ -58,7 +59,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v8`
+- Look at one version: `git checkout overnight-v9`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -307,7 +308,17 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 
 **Verified** Unit 48/48, browser 24/24, type check clean, no console errors. Lighthouse on phone: home 99, projects 100, case studies 99 to 100. 61 fps at the projects stop with six models. The SQL file was run twice on the local copy and added the projects once.
 
-**Critique** see the next version.
+**Critique** The site says "you are the request", but the visitor's words disappeared after the first screen, and the receipt only counted seconds. That is version 9.
+
+### overnight-v9: the request arrives
+**Why** The concept had a beginning and no end.
+
+- The orange capsule carries the words the visitor typed, from stop to stop. On phones they show while travelling, because space is short.
+- The last stop prints "What your request did": the question asked, values searched, workers stopped, bad events sent and people seated. It lists only what really happened, and says so when nothing did.
+- If the assistant has no document for a question, it offers "Send this question to me instead". The words are then waiting in the contact form.
+- The words stay in the browser until the visitor sends the form. They are not in the address or the statistics, and a test checks this.
+
+**Verified** Unit 49/49, browser 25/25, type check clean. Lighthouse: home 98 / 100, contact 100 on phone. 60 to 61 fps. One older test tapped a button before the page was ready when the computer was busy. It now waits, and passed six times under load.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

@@ -60,6 +60,8 @@ test('every walkthrough explains each part and fits a phone without 3D', async t
   assert.equal(links.length, 9)
   for (const link of links) {
     await page.goto(link)
+    // A busy computer can take a moment to attach the scripts. A tap before that does nothing.
+    await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
     const scene = page.locator('.architecture')
     const buttons = scene.locator('.stages button')
     assert.equal(await buttons.count(), 3)

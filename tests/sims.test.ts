@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BulkSearch, Crowd, Lookup, WorkerPool, chooseTool } from '../shared/sims'
-import { defaultStops, defaultWorld, validStops, validWorld } from '../shared/journey'
+import { noDeeds, receipt, defaultStops, defaultWorld, validStops, validWorld } from '../shared/journey'
 import { projectMeta } from '../shared/projectMeta'
 
 test('a search above the limit is refused on the old path and split on the new one', () => {
@@ -58,4 +58,13 @@ test('saved project details override the bundled ones and unknown models fall ba
   assert.equal(projectMeta('azure-devops-mcp-server', 'x').model, 'toolhub')
   assert.equal(projectMeta('new', 'Web App').category, 'Web App')
   assert.equal(projectMeta('new', 'Web App', { category: 'Tools', model: 'nope' as never }).model, 'stack')
+})
+
+test('the receipt lists only what the visitor did', () => {
+  assert.deepEqual(receipt(noDeeds()), [])
+  const lines = receipt({ ...noDeeds(), question: 'Are you free?', answeredBy: 'No document matched', values: 2_000_000, split: true, stopped: 1, people: 4000 })
+  assert.deepEqual(lines.map(line => line.did), ['Asked “Are you free?”', 'Searched 2,000,000 values', 'Stopped 1 worker', 'Filled the hall with 4,000 people'])
+  assert.equal(lines[1]!.result, 'Split into chunks that fit')
+  assert.equal(receipt({ ...noDeeds(), stopped: 3 })[0]!.result, 'The queue waited')
+  assert.equal(receipt({ ...noDeeds(), values: 1000 })[0]!.result, 'Fitted in one search')
 })

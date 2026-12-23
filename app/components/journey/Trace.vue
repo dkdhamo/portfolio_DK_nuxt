@@ -15,5 +15,4 @@
 defineProps<{ stops: { name: string; label: string }[]; times: Record<string, number>; on: boolean; available: boolean }>()
 defineEmits<{ toggle: [] }>()
 const journey = useJourney()
-const clock = (ms: number) => ms < 60000 ? (ms / 1000).toFixed(0) + ' s' : Math.floor(ms / 60000) + ' min ' + Math.round(ms % 60000 / 1000) + ' s'
 </script>

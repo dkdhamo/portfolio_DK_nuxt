@@ -5,9 +5,11 @@
     <div class="moves"><NuxtLink class="main" to="/contact" data-track="cta_get_in_touch">{{ copy.contact }}</NuxtLink>
       <a v-if="email" :href="'mailto:' + email">{{ email }}</a></div>
     <div v-if="visited.length > 1" class="receipt">
-      <h3>Your trace</h3>
-      <ol><li v-for="item in visited" :key="item.name"><span>{{ item.label }}</span><i :style="{ width: Math.max(2, item.ms / longest * 100) + '%' }" /><b>{{ (item.ms / 1000).toFixed(0) }} s</b></li></ol>
-      <small>Measured in your browser and not saved.</small>
+      <h3>What your request did</h3>
+      <dl v-if="lines.length"><div v-for="line in lines" :key="line.did"><dt>{{ line.did }}</dt><dd>{{ line.result }}</dd></div></dl>
+      <p v-else>It passed through without stopping. Go back and press something: every machine works.</p>
+      <div class="spent" aria-hidden="true"><i v-for="item in visited" :key="item.name" :style="{ flexGrow: item.ms }" /></div>
+      <small>{{ clock(total) }} on this page, most of it at {{ longest.label }}. Not saved or sent.</small>
     </div>
     <p class="more"><SiteBlocks group="connect">
       <template #about><NuxtLink prefetch-on="interaction" to="/about">{{ copy.about }}</NuxtLink></template>
@@ -19,8 +21,12 @@
 </template>
 
 <script setup lang="ts">
+import { receipt } from '#shared/journey'
 const props = defineProps<{ stops: { name: string; label: string }[]; times: Record<string, number>; email?: string; linkedin?: string | null; github?: string | null }>()
 const { copy, links } = useSiteLayout()
+const journey = useJourney()
+const lines = computed(() => receipt({ ...journey.deeds, aside: journey.pool.aside }))
 const visited = computed(() => props.stops.map(stop => ({ ...stop, ms: props.times[stop.name] ?? 0 })).filter(stop => stop.ms >= 500))
-const longest = computed(() => Math.max(...visited.value.map(stop => stop.ms)))
+const longest = computed(() => visited.value.reduce((a, b) => b.ms > a.ms ? b : a))
+const total = computed(() => visited.value.reduce((sum, stop) => sum + stop.ms, 0))
 </script>

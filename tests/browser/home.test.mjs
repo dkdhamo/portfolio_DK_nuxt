@@ -44,6 +44,31 @@ test('a failed load test is explained with its evidence', async t => {
   await checkWidth(page)
 })
 
+test('a question without an answer goes to the contact form and the receipt remembers the visit', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  const urls = []
+  page.on('request', request => urls.push(request.url() + (request.postData() ?? '')))
+  await page.locator('#request').fill('Are you free in zebra month?')
+  await page.locator('#request').press('Enter')
+  await show(page, 'search')
+  await page.getByRole('button', { name: 'Send the search' }).click()
+  await page.waitForTimeout(700)
+  await show(page, 'ai')
+  const hand = page.getByRole('button', { name: 'Send this question to me instead' })
+  await hand.waitFor()
+  await page.waitForTimeout(700)
+  await show(page, 'connect')
+  const receipt = page.locator('.receipt')
+  await receipt.getByText('Asked “Are you free in zebra month?”').waitFor()
+  await receipt.getByText('Searched 2,000,000 values').waitFor()
+  await checkWidth(page)
+  await show(page, 'ai')
+  await hand.click()
+  await page.waitForURL('**/contact')
+  await page.waitForFunction(() => document.querySelector('#contact-message')?.value === 'Are you free in zebra month?')
+  assert.ok(!urls.some(text => /zebra/.test(decodeURIComponent(text))), 'the words stay in the browser until the form is sent')
+})
+
 test('build answers separate a finished run from a passed one', async t => {
   const page = await visit(t, '/', 820, { ...no3D, reducedMotion: 'reduce' })
   await show(page, 'ai')

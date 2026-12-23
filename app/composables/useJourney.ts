@@ -1,6 +1,6 @@
 import type { World } from '~/world/world'
 import { BulkSearch, Crowd, Lookup, WorkerPool, type Tool } from '#shared/sims'
-import type { WorldSettings } from '#shared/journey'
+import { noDeeds, type WorldSettings } from '#shared/journey'
 
 /**
  * Owns the simulations and the single animation loop of the homepage.
@@ -12,6 +12,9 @@ export function createJourney(settings: WorldSettings) {
   const crowd = reactive(new Crowd(settings.people, settings.tested)) as Crowd
   const lookup = reactive(new Lookup()) as Lookup
   const chosen = ref(0)
+  const deeds = reactive(noDeeds())
+  /** The words the visitor sent. The capsule carries them from stop to stop. */
+  const words = ref('')
   const current = ref('intro')
   const reduced = ref(false)
   const live = ref(false)
@@ -37,18 +40,25 @@ export function createJourney(settings: WorldSettings) {
   function settle(sim: { finish: () => void }) { if (reduced.value) sim.finish(); wake() }
 
   return {
-    bulk, pool, crowd, lookup, chosen, current, reduced, live, wake, draw, sleep,
+    bulk, pool, crowd, lookup, chosen, deeds, words, current, reduced, live, wake, draw, sleep,
     attach(next: World | undefined) { world = next; live.value = !!next; draw() },
     configure(next: WorldSettings) {
       Object.assign(bulk, new BulkSearch(next.limit, next.values))
       Object.assign(crowd, new Crowd(next.people, next.tested))
     },
     setValues(count: number) { bulk.set(count); wake() },
-    sendSearch() { bulk.start(); settle(bulk) },
-    toggleWorker(index: number) { pool.toggle(index); wake() },
+    sendSearch() {
+      if (bulk.values >= deeds.values) Object.assign(deeds, { values: bulk.values, split: bulk.refused })
+      bulk.start(); settle(bulk)
+    },
+    toggleWorker(index: number) {
+      pool.toggle(index)
+      deeds.stopped = Math.max(deeds.stopped, pool.workers.filter(worker => !worker.on).length)
+      wake()
+    },
     resumeWorkers() { pool.resumeAll(); wake() },
     sendBad() { pool.sendBad(); wake() },
-    setCrowd(count: number) { crowd.set(count); settle(crowd) },
+    setCrowd(count: number) { crowd.set(count); deeds.people = Math.max(deeds.people, crowd.goal); settle(crowd) },
     ask(tool: Tool) { lookup.ask(tool); settle(lookup) },
     choose(index: number) { chosen.value = index; wake() },
   }

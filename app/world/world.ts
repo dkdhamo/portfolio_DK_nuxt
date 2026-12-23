@@ -20,9 +20,11 @@ export type WorldOptions = {
   /** Accept a context that draws on the processor. Only when the visitor asked for 3D. */
   force: boolean
   onAct: (act: Act) => void
+  /** What the visitor typed. The capsule carries it like a label. */
+  words: () => string
 }
 
-export function createWorld({ canvas, labels: labelBox, stops, content, reduced, low, force, onAct }: WorldOptions) {
+export function createWorld({ canvas, labels: labelBox, stops, content, reduced, low, force, onAct, words }: WorldOptions) {
   applyAccent()
   const renderer = new WebGLRenderer({ canvas, antialias: !low, failIfMajorPerformanceCaveat: !force, powerPreference: 'high-performance' })
   if (!force && drawsOnProcessor(renderer)) {
@@ -98,6 +100,23 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
       tags.set(index, list)
     }
     return list
+  }
+
+  const note = document.createElement('span')
+  note.className = 'words'
+  labelBox.append(note)
+  function placeWords() {
+    const text = words(), resting = Math.abs(position - Math.round(position)) < .02
+    // Phones have little room, so the words show only while travelling there.
+    const shown = !!text && position > .04 && !(band && resting)
+    if (shown && note.textContent !== text) { note.textContent = text; note.dataset.half = String(note.offsetWidth / 2 + 6) }
+    if (shown) {
+      spot.copy(holder.position).project(camera)
+      const half = Number(note.dataset.half) || 0
+      const x = clamp((spot.x + 1) / 2 * width, half, Math.max(half, width - half)), y = (1 - spot.y) / 2 * height
+      note.style.transform = `translate(${x.toFixed(1)}px,${(y - (band ? 20 : 30)).toFixed(1)}px) translate(-50%,-50%)`
+    }
+    note.style.opacity = shown ? '1' : '0'
   }
 
   function resize() {
@@ -192,6 +211,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     pick()
     renderer.render(scene, camera)
     placeLabels()
+    placeWords()
     first = false
     // Lower the resolution when a real device cannot keep up, instead of dropping frames.
     slow = dt > .034 && dt < .2 ? slow + 1 : Math.max(0, slow - .25)

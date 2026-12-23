@@ -1,3 +1,18 @@
+/** What a visitor did on the homepage. Kept in the page only, never sent or stored. */
+export type Deeds = { question: string; answeredBy: string; values: number; split: boolean; stopped: number; aside: number; people: number }
+export const noDeeds = (): Deeds => ({ question: '', answeredBy: '', values: 0, split: false, stopped: 0, aside: 0, people: 0 })
+const plural = (n: number, one: string, many: string) => n.toLocaleString('en') + ' ' + (n === 1 ? one : many)
+/** The receipt lists only what really happened. */
+export function receipt(deeds: Deeds): { did: string; result: string }[] {
+  const lines: { did: string; result: string }[] = []
+  if (deeds.question) lines.push({ did: `Asked “${deeds.question}”`, result: deeds.answeredBy })
+  if (deeds.values) lines.push({ did: `Searched ${plural(deeds.values, 'value', 'values')}`, result: deeds.split ? 'Split into chunks that fit' : 'Fitted in one search' })
+  if (deeds.stopped) lines.push({ did: `Stopped ${plural(deeds.stopped, 'worker', 'workers')}`, result: deeds.stopped < 3 ? 'The others took over' : 'The queue waited' })
+  if (deeds.aside) lines.push({ did: `Sent ${plural(deeds.aside, 'bad event', 'bad events')}`, result: 'Set aside after 3 tries' })
+  if (deeds.people) lines.push({ did: `Filled the hall with ${plural(deeds.people, 'person', 'people')}`, result: 'All online at once' })
+  return lines
+}
+
 /** The homepage follows one request. Each stop demonstrates a result from DK's work. */
 export const stopKeys = ['search', 'workers', 'tests', 'ai'] as const
 export type StopKey = typeof stopKeys[number]
