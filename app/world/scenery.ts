@@ -1,7 +1,7 @@
 import { Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'three'
 import type { Module } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
-import { applyTheme, at, ball, box, boxShape, group, ink, pill, plinth, ring, tones, tube, type Tone } from './kit'
+import { applyTheme, at, ball, box, boxShape, cone, group, ink, paint, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel } from './models'
 import type { Scenery } from './viewer'
 
@@ -163,38 +163,127 @@ export function pileScenery(layers: { label: string; count: number }[], toneName
   }
 }
 
-export type Letter = { lines: boolean[]; sent: boolean }
-/** The letter gains a line for every field filled in. Sending closes the flap and seals it. */
+export type Letter = {
+  /** How much of the name, email, message and subject is written, from 0 to 1. */
+  written: number[]
+  wrong: boolean[]
+  /** The field being written, or -1. */
+  focus: number
+  /** Counts key presses and refused attempts, so each one shows. */
+  strokes: number; refusals: number
+  state: 'writing' | 'sending' | 'sent'
+}
+export const newLetter = (): Letter => ({ written: [0, 0, 0, 0], wrong: [false, false, false, false], focus: -1, strokes: 0, refusals: 0, state: 'writing' })
+
+/** A pencil whose tip is at its origin. */
+function pencil(tone: Tone) {
+  const tip = cone(.1, .26, ink.paper, [0, .13, 0]), lead = cone(.045, .12, ink.dark, [0, .055, 0])
+  tip.rotation.x = lead.rotation.x = Math.PI
+  return group(tip, lead, tube(.1, 1.15, ink.request, [0, .83, 0], .1, 6), tube(.105, .1, ink.stone, [0, 1.44, 0]), tube(.095, .16, tone.light, [0, 1.56, 0]))
+}
+/** The post box the letter lands in. The lid opens for it and the flag goes up afterwards. */
+function inbox(tone: Tone) {
+  const lid = at(group(box(1.7, .2, 1.6, tone.light, [0, .1, .8], .09)), 0, 2.72, -.8)
+  const flag = at(group(box(.1, 1.25, .08, ink.paper, [0, .62, 0], .03), box(.62, .42, .09, ink.request, [.3, 1.04, 0], .03)), .9, 2, .3)
+  return {
+    object: group(tube(.62, .12, tone.deep, [0, .12, 0]), tube(.17, 1.1, tone.deep, [0, .6, 0]), box(1.56, 1.65, 1.5, tone.body, [0, 1.87, 0], .12),
+      box(1.3, .04, 1.24, ink.dark, [0, 2.69, 0], .02), box(1.1, .15, .06, ink.dark, [0, 2.2, .74], .03), box(1.1, .5, .05, ink.paper, [0, 1.65, .75], .05), lid, flag),
+    pose(open: number, up: number) { lid.rotation.x = -open * 1.9; flag.rotation.z = (up - 1) * 2.9 },
+  }
+}
+
+const start = new Vector3(-1.5, .06, .25), slot = new Vector3(2.35, 1.5, -.55), SIZE = .94
+/** The visitor's letter. The pencil writes along with the form. Sending seals the letter and drops it into the inbox. */
 export function mailScenery(letter: Letter): Scenery {
   applyTheme()
-  const tone = tones.connect!, mail = envelope(tone)
+  const tone = tones.connect!, mail = envelope(tone), crate = inbox(tone), pen = pencil(tone)
+  const stamp = group(box(.44, .52, .05, tone.light, undefined, .03), box(.3, .36, .03, tone.deep, [0, 0, .025], .02))
   const seal = tube(.26, .1, ink.request, [0, 1.2, 1.09], .26, 36, .4)
   seal.rotation.x = Math.PI / 2
-  const hold = group(mail.object, seal)
-  const filled = letter.lines.map(Number)
-  let open = letter.sent ? 0 : .85, lift = 0, stamp = letter.sent ? 1 : 0, hop = 0
+  const hold = group(mail.object, stamp, seal), post = at(crate.object, slot.x, .05, slot.z, -.3)
+  hold.userData.part = pen.userData.part = 0
+  post.userData.part = 1
+  const colors = [ink.mint, ink.request, ink.paper, tone.light]
+  const bits = Array.from({ length: 14 }, (_, i) => box(.16, .16, .05, colors[i % 4]!, undefined, .02))
+  const plain = mail.lines.map(line => line.material)
+  const gone = letter.state === 'sent'
+  const now = { open: .85, lift: 0, seal: 0, flight: gone ? 1 : 0, size: 1, lid: 0, flag: gone ? 1 : 0, rest: 1, energy: 0, shake: 0, thump: 0, burst: 0, penX: 0, penY: 1.9 }
+  const filled = [...letter.written]
+  let strokes = letter.strokes, refusals = letter.refusals, state = letter.state
   return {
-    object: group(plinth(tone, 2.9), hold),
-    view: { turn: -.38, lift: .4, size: 7, height: 1.42 },
-    update(dt, _, interest) {
-      const count = letter.lines.filter(Boolean).length
-      const goals = { open: letter.sent && lift < -.5 ? 0 : letter.sent ? .9 : .85, lift: letter.sent ? -.62 : count * .13 + interest * .1 }
-      const before = [open, lift, stamp, hop, ...filled].join()
-      lift = settle(lift, goals.lift, dt, 6)
-      open = settle(open, goals.open, dt, 6)
-      const closed = letter.sent && open < .12
-      if (closed && !stamp) hop = 1
-      stamp = settle(stamp, closed ? 1 : 0, dt, 12)
-      hop = Math.max(0, hop - dt * 1.4)
-      mail.pose(open, lift)
-      mail.lines.forEach((line, i) => {
-        filled[i] = settle(filled[i]!, letter.lines[i] ? 1 : 0, dt, 9)
-        line.scale.x = Math.max(.001, filled[i]!)
-        line.visible = filled[i]! > .01
+    object: group(plinth(tone, 4.1), hold, post, pen, ...bits),
+    view: { turn: -.16, lift: .3, size: 8.4, height: 1.5 },
+    labels: [{ text: 'My inbox', at: new Vector3(slot.x - .05, .62, slot.z + .75) }],
+    update(dt, time, interest, hovered) {
+      const before = Object.values(now).join() + filled.join()
+      if (state === 'sent' && letter.state !== 'sent') Object.assign(now, { open: .85, lift: 0, seal: 0, flight: 0, size: 0 })
+      state = letter.state
+      if (strokes !== letter.strokes) { strokes = letter.strokes; now.energy = 1 }
+      if (refusals !== letter.refusals) { refusals = letter.refusals; now.shake = 1 }
+      const writing = state === 'writing', busy = writing && letter.focus >= 0
+      const total = filled[0]! + filled[1]! + filled[2]!
+
+      now.size = settle(now.size, 1, dt, 7)
+      now.lift = settle(now.lift, writing ? .12 + total * .13 + (busy ? .14 : 0) + interest * .12 : -.62, dt, 7)
+      now.open = settle(now.open, writing ? .85 + interest * .08 : now.lift < -.5 ? 0 : .9, dt, 7)
+      now.seal = settle(now.seal, !writing && now.open < .1 ? 1 : 0, dt, 13)
+      now.energy = Math.max(0, now.energy - dt * 2.6)
+      now.shake = Math.max(0, now.shake - dt * 1.7)
+      const landed = now.flight === 1
+      if (state === 'sent' && now.seal > .9) now.flight = Math.min(1, now.flight + dt / 1.35)
+      if (!landed && now.flight === 1) now.thump = now.burst = 1
+      now.thump = Math.max(0, now.thump - dt * 2.2)
+      now.burst = Math.max(0, now.burst - dt * .8)
+      now.lid = settle(now.lid, now.flight > .2 && now.flight < .97 ? 1 : hovered === 1 ? .3 : 0, dt, 11)
+      now.flag = settle(now.flag, now.flight === 1 ? 1 : 0, dt, 6)
+
+      mail.pose(now.open, now.lift)
+      const ends = [0, 1, 2].map(i => {
+        filled[i] = settle(filled[i]!, letter.wrong[i] ? Math.max(.4, letter.written[i]!) : letter.written[i]!, dt, 10)
+        mail.lines[i]!.material = letter.wrong[i] ? paint(ink.bug, .25) : plain[i]!
+        return mail.write(i, filled[i]!)
       })
-      seal.scale.setScalar(Math.max(.001, stamp))
-      hold.position.y = .06 + Math.sin(hop * Math.PI) * .5
-      return before !== [open, lift, stamp, hop, ...filled].join() || (letter.sent && !closed)
+      filled[3] = settle(filled[3]!, letter.written[3] ? 1 : 0, dt, 10)
+      const sheet = mail.letter.position.y, fit = mail.letter.scale.y
+      stamp.position.set(.98, sheet + .5 * fit, .17)
+      stamp.scale.setScalar(Math.max(.001, filled[3]!))
+      stamp.visible = writing || now.open > .1
+      seal.scale.setScalar(Math.max(.001, now.seal))
+
+      // The flight: up, across and down through the open lid.
+      const t = now.flight, along = t * t * (3 - 2 * t)
+      const waiting = state === 'sending' && now.seal > .9 ? Math.abs(Math.sin(time * 5)) * .16 : 0
+      hold.position.lerpVectors(start, slot, along)
+      hold.position.y += Math.sin(t * Math.PI) * 2.9 + waiting
+      hold.position.x += Math.sin(now.shake * 21) * .16 * now.shake
+      hold.rotation.set(0, -along * .3, -Math.sin(t * Math.PI * 2) * .28)
+      hold.scale.setScalar(Math.max(.001, SIZE * now.size * (1 - along * .62)))
+      hold.visible = t < 1
+      crate.pose(now.lid, now.flag)
+      const squash = Math.sin(now.thump * Math.PI * 2) * .09 * now.thump
+      post.scale.set(1 + squash, 1 - squash, 1 + squash)
+      bits.forEach((bit, i) => {
+        const age = 1 - now.burst, angle = i * 2.4
+        bit.visible = now.burst > 0
+        bit.position.set(slot.x + Math.cos(angle) * age * (1 + i % 3 * .4), 2.9 + age * (4.4 + i % 4 * .5) - age * age * 5.4, slot.z + Math.sin(angle) * age * 1.3)
+        bit.rotation.set(age * (5 + i), angle, age * 6)
+        bit.scale.setScalar(Math.min(1, now.burst * 3) || .001)
+      })
+
+      // The pencil waits in front of the letter and moves to the end of the line being written.
+      const field = busy ? letter.focus : -1
+      now.rest = settle(now.rest, busy ? 0 : 1, dt, 8)
+      if (busy) {
+        now.penX = settle(now.penX, field === 3 ? 1.02 : ends[field]!, dt, 14)
+        now.penY = settle(now.penY, field === 3 ? sheet + .42 * fit : sheet + (.45 - field * .3) * fit, dt, 14)
+      }
+      const r = now.rest, w = 1 - r, wiggle = now.energy * w
+      pen.position.set(
+        w * (start.x + now.penX * SIZE + Math.sin(time * 31) * .07 * wiggle) + r * -.95,
+        w * (start.y + now.penY * SIZE + Math.sin(time * 43) * .06 * wiggle + Math.sin(time * 2.4) * .02) + r * (.17 + Math.abs(Math.sin(interest * Math.PI)) * .3) + Math.sin(r * Math.PI) * .7,
+        w * (start.z + .24) + r * 2.35)
+      pen.rotation.set(.62 * w, 0, -.55 * w - 1.5 * r + Math.sin(time * 31) * .09 * wiggle)
+      return busy || state === 'sending' || before !== Object.values(now).join() + filled.join()
     },
   }
 }

@@ -3,7 +3,7 @@ import { projectMeta, type ProjectModel } from '#shared/projectMeta'
 import { BulkSearch, Crowd, Lookup, WorkerPool } from '#shared/sims'
 import { modelTones } from '../utils/skies'
 import { applyTheme, eachMaterial, group, ink, tones } from './kit'
-import { lostScenery, mailScenery, modelScenery, modules, pileScenery } from './scenery'
+import { lostScenery, mailScenery, modelScenery, modules, newLetter, pileScenery } from './scenery'
 import { stations, type Content } from './stations'
 import type { Scenery } from './viewer'
 
@@ -30,7 +30,7 @@ export function pictures(settings: Pick<Content, 'projects' | 'roles'> & { limit
   for (const name of Object.keys(stations)) list[name] = [() => stop(name, content), 900, 776]
   for (const name of Object.keys(modelTones) as ProjectModel[]) list['model-' + name] = [() => modelScenery(name, modelTones[name]), 512, 416]
   list['scene-pile'] = [() => pileScenery([7, 8, 5, 7, 4].map(count => ({ label: '', count })), 'tests', { active: 0 }), 640, 540]
-  list['scene-mail'] = [() => mailScenery({ lines: [false, false, false], sent: false }), 640, 540]
+  list['scene-mail'] = [() => mailScenery(newLetter()), 640, 540]
   list['scene-lost'] = [lostScenery, 640, 480]
   for (const name of Object.keys(modules) as Module[]) {
     list['part-' + name] = [() => ({

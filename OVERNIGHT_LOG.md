@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** in progress again, working through your feedback of 24 December. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** undefined Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -26,6 +26,7 @@
 | `overnight-v11` | Final regression check, and the back-to-top button no longer covers text on laptops |
 | `overnight-v12` | The theme reaches everything: page colours, still pictures, 3D, hover colours and the browser tab icon |
 | `overnight-v13` | Phones and tablets: fixed top bar that the logo never crosses, a list of stops, swiping, a sideways layout and a tablet layout |
+| `overnight-v14` | Contact is a working scene: a pencil writes along with the form, wrong fields turn pink, sending seals the letter and drops it into the inbox |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -64,7 +65,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v13`
+- Look at one version: `git checkout overnight-v14`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -382,6 +383,21 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - Hints say "tap" and "swipe" on touch screens, and buttons react when pressed.
 
 **Verified** Unit 53/53, Chrome 31/31 (5 new touch tests, one of them checks that the scene never crosses the bar), type check clean. 13 pages at 4 sizes without overflow, plus photographs at 320, 375, 390, 820, 844 and 1024 wide. Lighthouse for home: 97 on phone, 100 on desktop, accessibility 100.
+
+## Version 14: a Contact page that answers
+
+You said the Contact page looked very simple. The scene is now the form's mirror, so every movement means something:
+
+- **Writing:** a pencil writes each line of the letter while you type, moves to the field you are in, and a stamp appears for the subject. Ticks and a line along the top of the form show what is finished.
+- **Mistakes:** wrong fields become pink lines and the envelope shakes.
+- **Sending:** the flap closes, the letter is sealed, waits while the message is really being sent, then flies into the inbox and the flag goes up. If sending fails, the letter opens again and nothing typed is lost.
+- **Afterwards:** a line under the button repeats the address the reply goes to, so a typing mistake is noticed.
+- **Clicking the letter or the inbox** leads to the next empty field.
+- **Phones and tablets:** the scene was a 128 px picture beside the title. Now it stays in view above the form while you write. On a sideways phone it stands beside the form.
+
+Two older faults found on the way: tapping Send while a wrong field was active showed its error, which pushed the button away and lost the tap; and a scene stopped moving after 20 seconds without the mouse, even while someone was typing. Both are fixed.
+
+Checks: unit 53/53, Chrome 35/35 (4 new for Contact), types clean, Lighthouse 100 on phone and desktop. An email is not sent during tests; the server's answer is simulated.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

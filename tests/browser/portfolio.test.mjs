@@ -30,6 +30,7 @@ for (const width of [390, 820]) {
     await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
     await page.getByRole('button', { name: 'Send Message' }).tap()
     await page.locator('button.sent').waitFor()
+    await page.getByRole('status').getByText('Thank you, Test visitor. I will reply to visitor@example.invalid.').waitFor()
     assert.equal(await name.inputValue(), '')
     await checkWidth(page)
   })

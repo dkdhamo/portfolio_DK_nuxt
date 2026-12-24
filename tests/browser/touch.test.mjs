@@ -53,3 +53,31 @@ test('touch screens read "tap" and "swipe" instead of "click" and "drag"', async
   assert.match(hint, /Swipe to turn\. Tap to send/)
   assert.doesNotMatch(hint, /click|drag/i)
 })
+
+for (const [name, width, height] of [['phone', 390, 760], ['tablet', 820, 1180], ['sideways phone', 844, 390]]) {
+  test(`${name}: the letter stays in sight while writing and never covers the field`, async t => {
+    const page = await visit(t, '/contact', width, phone(width, height, { reducedMotion: 'reduce' }))
+    await ready(page)
+    for (const field of ['name', 'email', 'subject', 'message']) {
+      await page.locator('#contact-' + field).focus()
+      const scene = await box(page, '.scene-view'), input = await box(page, '#contact-' + field)
+      assert.ok(input.x >= scene.x + scene.width || input.y >= scene.y + scene.height, field + ' is covered')
+      assert.ok(input.y < height, field + ' is on screen')
+      if (field === 'message') assert.ok(scene.y >= 0 && scene.y + scene.height <= height, 'the letter is in sight')
+    }
+    await checkWidth(page)
+  })
+}
+
+test('phone: the letter leads to the next empty field, and wrong fields shake it', async t => {
+  const page = await visit(t, '/contact', 390, phone(390, 760, { world: 'on' }))
+  await page.locator('.scene-view.ready').waitFor({ timeout: 20000 })
+  await page.locator('#contact-name').fill('Test visitor')
+  await page.locator('#contact-name').blur()
+  await page.locator('.by-touch', { hasText: '1 of 3 lines written' }).waitFor()
+  const scene = await box(page, '.scene-view canvas')
+  await page.touchscreen.tap(scene.x + scene.width * .38, scene.y + scene.height * .55)
+  await page.waitForFunction(() => document.activeElement?.id === 'contact-email')
+  await page.getByRole('button', { name: 'Send Message' }).tap()
+  await page.locator('.contactform.refused').waitFor()
+})

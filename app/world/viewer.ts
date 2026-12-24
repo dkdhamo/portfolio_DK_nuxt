@@ -90,7 +90,7 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
   })
   const ray = new Raycaster(), mouse = new Vector2(9, 9), look = new Vector3(), spot = new Vector3()
   let width = 0, height = 0, visible = false, over = false, greeting = 0
-  let interest = 0, spin = 0, spinGoal = 0, leanX = 0, leanY = 0, hovered = -1, time = 0, touched = 0
+  let interest = 0, spin = 0, spinGoal = 0, leanX = 0, leanY = 0, hovered = -1, time = 0, touched = 0, greeted = false
 
   function aim() {
     const half = Math.tan(camera.fov * Math.PI / 360), aspect = width / height
@@ -156,14 +156,15 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
   const watcher = new IntersectionObserver(entries => {
     const entry = entries.at(-1)!
     visible = entry.isIntersecting
-    if (entry.intersectionRatio > .6 && !reduced && greeting === 0 && !touched) { greeting = 2.4; touched = performance.now() }
+    if (entry.intersectionRatio > .6 && !reduced && !greeted) { greeted = true; greeting = 2.4; touched = performance.now() }
     if (visible) wake()
   }, { threshold: [0, .65] })
   watcher.observe(canvas)
   shared.active.add(self)
 
   return {
-    wake,
+    /** The page changed something the scene shows. */
+    wake() { touched = performance.now(); wake() },
     point(x: number, y: number) {
       const rect = canvas.getBoundingClientRect()
       mouse.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2)

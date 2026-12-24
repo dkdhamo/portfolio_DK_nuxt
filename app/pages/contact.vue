@@ -12,50 +12,53 @@
             <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
             <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
           </ul>
-          <SceneView ref="scene" poster="scene-mail" :make="scenes => scenes.mailScenery(letter)" tip="The letter fills in as you write" />
+          <SceneView ref="scene" poster="scene-mail" :make="scenes => scenes.mailScenery(letter)" :tip="tip" @pick="writeNext" />
         </div>
       </template>
       <template #form>
-        <form class="contactform" :class="{ delivered: sent }" :aria-busy="sending" novalidate @input="sent = false" @submit.prevent="submitForm">
+        <form ref="paper" class="contactform" :class="{ sending, delivered: sent, refused }" :aria-busy="sending" novalidate
+          @input="typed" @focusin="focused" @focusout="focused()" @animationend.self="refused = false" @submit.prevent="submitForm">
+          <div class="filled" :style="{ '--done': sent ? 1 : done / 3 }" aria-hidden="true" />
           <SiteBlocks group="fields">
               <template #name>
                 <div>
-                  <label for="contact-name">{{ copy.name }}</label>
+                  <label for="contact-name">{{ copy.name }}<svg class="tick" :class="{ on: finished.name }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
                   <input id="contact-name" v-model="form.name" name="name" type="text" autocomplete="name" required :readonly="sending" :maxlength="contactLimits.name"
                     :aria-describedby="errors.name ? 'contact-name-error' : undefined" :aria-invalid="errors.name ? 'true' : undefined"
-                    @input="errors.name = ''" @blur="validateField('name')" />
+                    @input="errors.name = ''" @blur="left('name', $event)" />
                   <span v-if="errors.name" id="contact-name-error" class="problem" role="alert">{{ errors.name }}</span>
                 </div>
               </template>
               <template #email>
                 <div>
-                  <label for="contact-email">{{ copy.email }}</label>
+                  <label for="contact-email">{{ copy.email }}<svg class="tick" :class="{ on: finished.email }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
                   <input id="contact-email" v-model="form.email" name="email" type="email" autocomplete="email" required :readonly="sending" :maxlength="contactLimits.email"
                     :aria-describedby="errors.email ? 'contact-email-error' : undefined" :aria-invalid="errors.email ? 'true' : undefined"
-                    @input="errors.email = ''" @blur="validateField('email')" />
+                    @input="errors.email = ''" @blur="left('email', $event)" />
                   <span v-if="errors.email" id="contact-email-error" class="problem" role="alert">{{ errors.email }}</span>
                 </div>
               </template>
               <template #subject>
                 <div class="wide">
-                  <label for="contact-subject">{{ copy.subject }}</label>
+                  <label for="contact-subject">{{ copy.subject }}<svg class="tick" :class="{ on: finished.subject }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
                   <input id="contact-subject" v-model="form.subject" name="subject" type="text" autocomplete="off" :readonly="sending" :maxlength="contactLimits.subject"
                     :aria-describedby="errors.subject ? 'contact-subject-error' : undefined" :aria-invalid="errors.subject ? 'true' : undefined"
-                    @input="errors.subject = ''" @blur="validateField('subject')" />
+                    @input="errors.subject = ''" @blur="left('subject', $event)" />
                   <span v-if="errors.subject" id="contact-subject-error" class="problem" role="alert">{{ errors.subject }}</span>
                 </div>
               </template>
               <template #message>
                 <div class="wide">
-                  <label for="contact-message">{{ copy.message }}</label>
+                  <label for="contact-message">{{ copy.message }}<svg class="tick" :class="{ on: finished.message }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
                   <textarea id="contact-message" v-model="form.message" name="message" rows="6" required :readonly="sending" :maxlength="contactLimits.message"
                     :aria-describedby="errors.message ? 'contact-message-error' : undefined" :aria-invalid="errors.message ? 'true' : undefined"
-                    @input="errors.message = ''" @blur="validateField('message')" />
+                    @input="errors.message = ''" @blur="left('message', $event)" />
                   <span v-if="errors.message" id="contact-message-error" class="problem" role="alert">{{ errors.message }}</span>
                 </div>
               </template>
           </SiteBlocks>
-          <button type="submit" :disabled="sending || sent" class="send" :class="{ sending, sent }">{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}</button>
+          <button type="submit" :disabled="sending || sent" class="send" @pointerdown="pressed = $event.timeStamp" :class="{ sending, sent }">{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path :d="sent ? 'M4 10.5l4 4L16 6' : 'M3 10h13M11 5l5 5-5 5'" /></svg></button>
+          <p class="receipt" role="status">{{ receipt }}</p>
         </form>
       </template>
     </SiteBlocks>
@@ -66,6 +69,7 @@
 const { copy, links, seo } = useSiteLayout()
 import { defaultHome, type Homepage } from '#shared/home'
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
+import type { Letter } from '~/world/scenery'
 
 const BASE = SITE_URL
 
@@ -144,16 +148,60 @@ function validateField(field: ContactField) {
   errors[field] = contactError(field, form[field])
 }
 
+/** Pressing Send checks every field anyway. An error appearing now would move the button away from the finger. */
+let pressed = -1000
+function left(field: ContactField, event: FocusEvent) {
+  if (event.timeStamp - pressed > 1000) validateField(field)
+}
+
 const hasErrors = computed(() => Object.values(errors).some(Boolean))
 
-/** The 3D letter gets a line for each finished field. */
-const letter = { lines: [false, false, false], sent: false }
+type Field = keyof typeof form
+const required = ['name', 'email', 'message'] as const
+const finished = computed(() => Object.fromEntries((Object.keys(form) as Field[]).map(field =>
+  [field, !!form[field].trim() && !contactError(field, form[field])])) as Record<Field, boolean>)
+const done = computed(() => required.filter(field => finished.value[field]).length)
+
+/** The 3D letter follows the form: a line per field, the pencil where the visitor writes. */
+const rows = ['name', 'email', 'message', 'subject'] as const
+const full = { name: 10, email: 20, message: 90, subject: 24 }
+const letter: Letter = { written: [0, 0, 0, 0], wrong: [false, false, false, false], focus: -1, strokes: 0, refusals: 0, state: 'writing' }
 const scene = ref<{ wake: () => void }>()
-watch([form, sent], () => {
-  letter.lines = sent.value ? [true, true, true] : (['name', 'email', 'message'] as const).map(field => !contactError(field, form[field]))
-  letter.sent = sent.value
+const paper = ref<HTMLFormElement>()
+const refused = ref(false)
+const receipt = ref('')
+watch([form, errors, sending, sent], () => {
+  letter.state = sent.value ? 'sent' : sending.value ? 'sending' : 'writing'
+  letter.wrong = rows.map(field => !!errors[field])
+  if (letter.state === 'writing') letter.written = rows.map(field => {
+    const share = Math.min(1, form[field].trim().length / full[field])
+    return finished.value[field] ? .5 + share / 2 : Math.min(.45, share)
+  })
   scene.value?.wake()
 })
+function typed() {
+  sent.value = false
+  receipt.value = ''
+  letter.strokes++
+  scene.value?.wake()
+}
+function focused(event?: FocusEvent) {
+  letter.focus = rows.indexOf((event?.target as HTMLInputElement | undefined)?.name as Field)
+  scene.value?.wake()
+}
+const tip = computed(() => sent.value ? 'It is in my inbox' : sending.value ? 'Sealing your letter…'
+  : done.value === 3 ? 'Ready to send' : done.value ? `${done.value} of 3 lines written` : 'Click the letter to start writing')
+/** Picking the letter or the inbox leads to whatever is left to do. */
+function writeNext() {
+  if (sending.value) return
+  const next = required.find(field => !finished.value[field])
+  paper.value?.querySelector<HTMLElement>(next ? '#contact-' + next : '.send')?.focus()
+}
+function refuse() {
+  refused.value = true
+  letter.refusals++
+  scene.value?.wake()
+}
 
 const { show: showToast } = useToast()
 
@@ -161,6 +209,7 @@ async function submitForm() {
   if (sending.value || sent.value) return
   for (const field of Object.keys(form) as ContactField[]) validateField(field)
   if (hasErrors.value) {
+    refuse()
     await nextTick()
     document.querySelector<HTMLElement>('.contactform [aria-invalid=true]')?.focus()
     return
@@ -169,7 +218,7 @@ async function submitForm() {
   try {
     await $fetch('/api/contact', { method: 'POST', body: form })
     sent.value = true
-    showToast('Message sent successfully!', 'success')
+    receipt.value = `Thank you, ${form.name.trim()}. I will reply to ${form.email.trim()}.`
     form.name = ''
     form.email = ''
     form.subject = ''
@@ -178,7 +227,10 @@ async function submitForm() {
     errors.email = ''
     errors.subject = ''
     errors.message = ''
+    await nextTick()
+    paper.value?.querySelector('.receipt')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   } catch (error) {
+    refuse()
     const status = (error as { statusCode?: number }).statusCode
     showToast(status === 429 ? 'Too many messages. Please wait a few minutes and try again.'
       : 'Unable to send your message. Please try again.', 'error')
@@ -194,29 +246,70 @@ async function submitForm() {
 .contact-page > :only-child { grid-column: 1 / -1; }
 h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
 p { font-size: 1.125rem; line-height: 1.58; color: #e6e5dd; margin: 20px 0 0; max-width: 48ch; }
-ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 24px; margin: 16px 0 0; padding: 0; }
+ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 16px 0 0; padding: 0; }
+/* The same lines before and after the web font arrives. */
+@media (max-width: 1340px) { li:has([href^='mailto:']) { flex-basis: 100%; } }
 ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 ul a:hover { color: var(--brand-soft); }
-.scene-view { width: min(100%, 460px); aspect-ratio: 8 / 6.6; margin-top: 8px; }
-.contactform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
-.wide, .contactform > :only-child { grid-column: 1 / -1; }
-label { display: block; font-weight: 600; font-size: 1rem; margin-bottom: 7px; }
+.scene-view { width: 100%; max-width: 640px; aspect-ratio: 8 / 6.2; margin-top: 14px; }
+.contactform { position: relative; overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
+.wide, .receipt { grid-column: 1 / -1; }
+.filled { position: absolute; inset: 0 0 auto; height: 7px; background: linear-gradient(var(--brand-deep) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat #dfdcd0; }
+.tick { flex: none; fill: none; stroke: #14664f; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; }
+.tick.on { stroke-dashoffset: 0; visibility: visible; }
+label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1rem; margin-bottom: 7px; }
 input, textarea { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid #7b8782; border-radius: 9px; background: #fff; color: #14201e; font: inherit; font-size: 1.0625rem; line-height: 1.45; }
 textarea { resize: vertical; max-height: 60vh; field-sizing: content; min-height: 168px; }
 input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offset: 2px; border-color: #14201e; }
 [aria-invalid=true] { border-color: #b3261e; }
 .problem { display: block; margin-top: 6px; color: #a11d16; font-weight: 550; font-size: .9375rem; }
-.send { justify-self: start; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
+.receipt { scroll-margin-bottom: 24px; margin: 0; max-width: none; color: #14201e; font-weight: 550; font-size: 1.0625rem; }
+.receipt:empty { display: none; }
+.send { justify-self: start; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
 .send:enabled:hover { background: var(--brand-light); }
 .send:disabled { cursor: default; } .send.sent { background: #8edfc0; }
-@media (max-width: 899px) {
-  .contact-page { margin-top: -67px; padding-top: calc(67px + 26px); grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .channels { display: grid; grid-template-columns: minmax(0, 1fr) 128px; column-gap: 12px; }
-  .channels > p, .channels > ul { grid-column: 1 / -1; }
-  .channels .scene-view { grid-area: 1 / 2; width: 100%; margin: -14px 0 0; aspect-ratio: 1; }
-  .channels :deep(.tip) { display: none; }
-  h1 { align-self: center; }
+.send svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 899px) { .contact-page { margin-top: -67px; padding-top: calc(67px + 26px); } }
+/* Upright phones and tablets: the letter stays in sight and the form slides under it. */
+@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5), (max-width: 599px) {
+  .contact-page { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .channels { display: contents; }
+  .channels .scene-view { width: auto; max-width: none; aspect-ratio: auto; flex: none; height: clamp(168px, 23svh, 300px); margin: 10px calc(-1 * var(--gutter)) 0; background: var(--sky-connect); }
+  .contactform { margin-top: 12px; }
+  @media (min-height: 600px) {
+    .channels .scene-view { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--rule); }
+    .contactform :is(input, textarea, button):focus-visible { scroll-margin-top: calc(clamp(168px, 23svh, 300px) + 48px); }
+  }
 }
-@media (max-width: 600px) { .contactform { grid-template-columns: minmax(0, 1fr); } .send { width: 100%; } }
-@media (prefers-reduced-motion: no-preference) { .send { transition: background-color .2s; } }
+@media (min-width: 600px) and (max-height: 520px) {
+  .contact-page { gap: 16px 28px; padding-top: calc(67px + 14px); }
+  /* Sideways phones: the letter stays beside the form. */
+  .channels { position: sticky; top: 10px; display: flex; flex-direction: column; }
+  .channels .scene-view { order: 1; aspect-ratio: auto; height: 46svh; margin-top: 4px; }
+  .channels > :is(p, ul) { order: 2; }
+  h1 { font-size: 2rem; } .channels > p { margin-top: 10px; font-size: 1rem; }
+}
+@media (max-width: 600px) { .contactform { grid-template-columns: minmax(0, 1fr); padding-top: 28px; } .send { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .send, input, textarea { transition: background-color .2s, border-color .2s; }
+  .filled { transition: background-size .5s var(--motion); }
+  .tick.on { transition: stroke-dashoffset .35s .05s ease-out; }
+  .send svg { transition: translate .2s var(--motion); }
+  .send:enabled:hover svg { translate: 4px 0; }
+  .send.sending svg { animation: leave .8s ease-in infinite; }
+  .send.sent svg { animation: arrive .45s var(--motion); }
+  .receipt:not(:empty) { animation: arrive .45s var(--motion); }
+  .refused { animation: refuse .42s ease-out; }
+  .delivered { animation: hand-over .7s var(--motion); }
+  @media (scripting: enabled) {
+    h1, .channels > p, ul { animation: come-in .6s var(--motion) backwards; }
+    .contactform:not(.refused, .delivered) { animation: come-up .7s var(--motion) backwards; }
+  }
+  @keyframes come-in { from { translate: -28px 0; } }
+  @keyframes come-up { from { translate: 0 44px; rotate: 1.2deg; } }
+  @keyframes arrive { from { scale: .8; translate: 0 6px; } }
+  @keyframes leave { from { translate: -8px 0; opacity: 0; } 50% { opacity: 1; } to { translate: 12px 0; opacity: 0; } }
+  @keyframes refuse { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+  @keyframes hand-over { 35% { translate: 0 -14px; rotate: -.8deg; } }
+}
 </style>
