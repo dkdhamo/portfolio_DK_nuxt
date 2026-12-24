@@ -1,6 +1,6 @@
 /** What a visitor did on the homepage. Kept in the page only, never sent or stored. */
-export type Deeds = { question: string; answeredBy: string; values: number; split: boolean; stopped: number; aside: number; people: number }
-export const noDeeds = (): Deeds => ({ question: '', answeredBy: '', values: 0, split: false, stopped: 0, aside: 0, people: 0 })
+export type Deeds = { question: string; answeredBy: string; values: number; split: boolean; stopped: number; aside: number; people: number; followed: string[] }
+export const noDeeds = (): Deeds => ({ question: '', answeredBy: '', values: 0, split: false, stopped: 0, aside: 0, people: 0, followed: [] })
 const plural = (n: number, one: string, many: string) => n.toLocaleString('en') + ' ' + (n === 1 ? one : many)
 /** The receipt lists only what really happened. */
 export function receipt(deeds: Deeds): { did: string; result: string }[] {
@@ -10,6 +10,7 @@ export function receipt(deeds: Deeds): { did: string; result: string }[] {
   if (deeds.stopped) lines.push({ did: `Stopped ${plural(deeds.stopped, 'worker', 'workers')}`, result: deeds.stopped < 3 ? 'The others took over' : 'The queue waited' })
   if (deeds.aside) lines.push({ did: `Sent ${plural(deeds.aside, 'bad event', 'bad events')}`, result: 'Set aside after 3 tries' })
   if (deeds.people) lines.push({ did: `Filled the hall with ${plural(deeds.people, 'person', 'people')}`, result: 'All online at once' })
+  if (deeds.followed.length) lines.push({ did: `Followed a request through ${plural(deeds.followed.length, 'project', 'projects')}`, result: 'All the way to the result' })
   return lines
 }
 

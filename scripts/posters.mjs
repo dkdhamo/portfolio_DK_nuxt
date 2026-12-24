@@ -23,7 +23,7 @@ const names = await page.evaluate(async only => {
   const get = path => fetch(path).then(answer => answer.json())
   const [home, projects, entries] = await Promise.all(['/api/content/home', '/api/projects', '/api/content/experience'].map(get))
   const list = pictures.pictures({
-    ...home.world,
+    ...home.world, scenes: pictures.builtIn(),
     projects: projects.map(project => ({ title: project.title, model: pictures.modelOf(project) })),
     roles: entries.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0].trim() || entry.title),
   })

@@ -65,6 +65,7 @@ test('the receipt lists only what the visitor did', () => {
   const lines = receipt({ ...noDeeds(), question: 'Are you free?', answeredBy: 'No document matched', values: 2_000_000, split: true, stopped: 1, people: 4000 })
   assert.deepEqual(lines.map(line => line.did), ['Asked “Are you free?”', 'Searched 2,000,000 values', 'Stopped 1 worker', 'Filled the hall with 4,000 people'])
   assert.equal(lines[1]!.result, 'Split into chunks that fit')
+  assert.equal(receipt({ ...noDeeds(), followed: ['a'] })[0]!.did, 'Followed a request through 1 project')
   assert.equal(receipt({ ...noDeeds(), stopped: 3 })[0]!.result, 'The queue waited')
   assert.equal(receipt({ ...noDeeds(), values: 1000 })[0]!.result, 'Fitted in one search')
 })

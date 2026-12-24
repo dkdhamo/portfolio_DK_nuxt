@@ -31,6 +31,7 @@
       <JourneyTests v-else-if="name === 'tests'" :stop="home.stops.tests" />
       <JourneyAsk v-else-if="name === 'ai'" ref="asker" :stop="home.stops.ai" :home="home" :sent="sent" />
       <JourneyProjects v-else-if="name === 'projects'" :projects="projects" :total="projectsFetch.data.value?.length ?? 0" />
+      <JourneyProject v-else-if="scenes[name]" :name="name" :project="scenes[name]!" :place="Object.keys(scenes).indexOf(name) + 1" :of="Object.keys(scenes).length" :after="afterScenes" />
       <JourneyBackground v-else-if="name === 'background'" :entries="entries" :expertise="home.expertise" :resume="resume" />
       <JourneyReply v-else-if="name === 'connect'" :stops="stops" :times="times" :email="info?.contactEmail" :linkedin="info?.linkedinUrl" :github="info?.githubUrl" />
     </template>
@@ -42,9 +43,11 @@ import '~/assets/css/journey.css'
 import { homepageIntro } from '#shared/intro'
 import { resumeUrl } from '#shared/resume'
 import { projectMeta } from '#shared/projectMeta'
+import { projectScenes, stepAt } from '#shared/scenes'
+import { walkthrough } from '#shared/architecture'
 import { defaultHome, type Homepage } from '#shared/home'
 import type { Act } from '~/world/stations'
-import { createJourney, journeyKey, publishedKey, stopsKey } from '~/composables/useJourney'
+import { createJourney, journeyKey, publishedKey, stopsKey, type ProjectStop } from '~/composables/useJourney'
 
 const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
@@ -72,9 +75,15 @@ const tagline = computed(() => intro.value.tagline)
 const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])
 /** The wheel stays readable with six models. The projects page shows them all. */
-const projects = computed(() => (projectsFetch.data.value ?? []).slice(0, 6).map(project => ({
-  slug: project.slug, title: project.title, summary: project.summary, meta: projectMeta(project.slug, project.projectType, project.presentation),
+const allProjects = computed<ProjectStop[]>(() => (projectsFetch.data.value ?? []).map(project => ({
+  slug: project.slug, title: project.title, summary: project.summary,
+  meta: projectMeta(project.slug, project.projectType, project.presentation), flow: walkthrough(project.slug, project.presentation),
 })))
+const projects = computed(() => allProjects.value.slice(0, 6))
+/** Projects with their own stop, chosen and ordered in the Site editor. */
+const scenes = computed(() => Object.fromEntries(
+  projectScenes(home.value.scenes, allProjects.value.map(project => project.slug), home.value.stops, blocks('homepage'))
+    .filter(item => item.shown).map(item => ['project-' + item.project, allProjects.value.find(project => project.slug === item.project)!])))
 const image = useImage()
 const photo = computed(() => {
   const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
@@ -91,12 +100,14 @@ const labels = computed<Record<string, string>>(() => ({
   intro: 'Start', projects: copy.value.work, background: 'Background', connect: 'Contact',
   ...Object.fromEntries(Object.entries(home.value.stops).map(([key, stop]) => [key, stop.label])),
 }))
-const names = computed(() => blocks('homepage'))
-const stops = computed(() => names.value.map(name => ({ name, label: labels.value[name]! })))
+const names = computed(() => blocks('homepage').flatMap(name => name === 'scenes' ? Object.keys(scenes.value) : [name]))
+const stops = computed(() => names.value.map(name => scenes.value[name] ? { name, label: scenes.value[name]!.title, part: true } : { name, label: labels.value[name]! }))
+const afterScenes = computed(() => { const list = blocks('homepage'); return list[list.indexOf('scenes') + 1] })
 provide(stopsKey, stops)
 const content = computed(() => ({
   projects: projects.value.map(project => ({ title: project.title, model: project.meta.model })),
   roles: entries.value.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0]!.trim() || entry.title),
+  scenes: Object.fromEntries(Object.entries(scenes.value).map(([name, { slug, meta, flow }]) => [name, { slug, model: meta.model, flow }])),
   idle: home.value.world.idleMotion,
 }))
 
@@ -118,6 +129,9 @@ function act({ name, value = 0 }: Act) {
   if (name === 'crowd') journey.setCrowd(journey.crowd.goal === journey.crowd.people ? journey.crowd.tested : journey.crowd.people)
   if (name === 'ask') (Array.isArray(asker.value) ? asker.value[0] : asker.value)?.useTool(value)
   if (name === 'turn') { const count = projects.value.length; if (count) journey.choose((journey.chosen.value + value + count) % count) }
+  const scene = scenes.value[journey.current.value]
+  if (name === 'step' && scene?.flow) journey.step(scene.slug, scene.flow.trace.length)
+  if (name === 'stage' && scene?.flow) journey.step(scene.slug, scene.flow.trace.length, stepAt(scene.flow.trace, journey.steps[scene.slug] ?? 0, value))
   if (name === 'reply') navigateTo('/contact')
   if (name === 'project') {
     if (journey.chosen.value === value) navigateTo('/portfolio/' + projects.value[value]?.slug)

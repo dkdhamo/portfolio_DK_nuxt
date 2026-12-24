@@ -138,6 +138,18 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop .picks p { margin: 0; font-size: 1rem; }
   .picks li > div { padding-bottom: 12px; }
 
+  .word { display: inline-block; }
+  .stop .kicker { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0 0 12px; font-weight: 600; color: var(--paper); }
+  .kicker span { font-weight: 450; color: #d5d8d2; }
+  .walk { margin-top: 22px; padding: 14px 18px 16px; border-radius: 10px; background: #0000004d; }
+  .walk ol { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .walk li { flex: 1; padding-top: 8px; border-top: 4px solid #ffffff38; font-size: .875rem; font-weight: 550; color: #d5d8d2; }
+  .walk .lit { border-color: var(--brand); color: var(--paper); }
+  .stop .walk p { margin-top: 12px; min-height: 4.2em; color: var(--paper); font-weight: 600; line-height: 1.4; }
+  .walk small { display: block; font-size: .875rem; font-weight: 450; color: #d5d8d2; margin-bottom: 2px; }
+  .stop .note a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .stop .note a:hover { color: var(--paper); }
+
   .roles { list-style: none; margin: 20px 0 0; padding: 0; }
   .roles li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid #ffffff38; }
   .roles b { font-size: 1.0625rem; }
@@ -162,16 +174,18 @@ body.home { margin: 0; background: var(--sky-intro); }
   @media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5), (max-height: 520px) {
     .where { display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 22; top: 4px; left: 50%; translate: -50%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: var(--paper); font-size: .9375rem; font-weight: 650; white-space: nowrap; }
     .where small { font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #cdd5d0; }
-    .where svg { transition: rotate .2s; }
+    .where span { overflow: hidden; text-overflow: ellipsis; max-width: min(30vw, 260px); }
+    .where svg { flex: none; transition: rotate .2s; }
     .where[aria-expanded=true] svg { rotate: 180deg; }
     .ticks { position: fixed; inset: calc(var(--head) - 4px) 0 auto; z-index: 21; display: flex; gap: 3px; pointer-events: none; }
     .ticks i { flex: 1; height: 4px; background: #ffffff33; }
     .ticks .seen { background: var(--brand-deep); }
     .ticks .here { background: var(--brand); }
-    .trace ol { display: none; position: fixed; z-index: 23; top: calc(var(--head) + 6px); left: 50%; translate: -50%; width: min(420px, 100% - 24px); grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 10px; list-style: none; background: var(--raised); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 14px 40px #0009; }
+    .trace ol { display: none; position: fixed; z-index: 23; top: calc(var(--head) + 6px); left: 50%; translate: -50%; width: min(420px, 100% - 24px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: calc(100svh - var(--head) - 110px); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px; list-style: none; background: var(--raised); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 14px 40px #0009; }
     .trace ol.open { display: grid; }
-    .trace li a { display: flex; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; border-radius: 10px; background: #ffffff12; color: var(--paper); font-weight: 600; }
+    .trace li a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 10px; font-size: .9375rem; background: #ffffff12; color: var(--paper); font-weight: 600; }
     .trace li a:active { background: #ffffff2b; }
+    .trace li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .trace .here a { background: var(--brand); color: #1a0f07; }
     .trace li small { color: #cdd5d0; font-size: .8125rem; font-weight: 500; }
     .trace .here small { color: inherit; }
@@ -180,8 +194,15 @@ body.home { margin: 0; background: var(--sky-intro); }
   }
   @media (min-width: 1101px) and (min-height: 521px), (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 4/5) {
     .trace { position: fixed; inset: auto 0 0; z-index: 5; display: flex; gap: 14px; align-items: stretch; background: var(--shade); padding: 0 var(--gutter); }
-    .trace ol { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; list-style: none; margin: 0; padding: 0; }
+    .trace ol { flex: 1; display: flex; list-style: none; margin: 0; padding: 0; }
     .trace a { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 54px; padding: 0 10px 0 0; margin-right: 6px; border-top: 4px solid #ffffff2e; color: #cdd5d0; text-decoration: none; font-size: .875rem; font-weight: 550; }
+    .trace li { flex: 1 1 0; min-width: 0; }
+    /* Project stops are ticks after "Projects". Pointing at one shows its name. */
+    .trace .part { flex: 0 0 28px; position: relative; }
+    .trace .part a { padding: 0; margin-right: 4px; }
+    .trace .part small { display: none; }
+    .trace .part span { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 5px 11px; border-radius: 6px; background: var(--shade); color: var(--paper); font-size: .875rem; white-space: nowrap; visibility: hidden; }
+    .trace .part a:is(:hover, :focus-visible) span { visibility: visible; }
     .trace small { font-variant-numeric: tabular-nums; color: #aebab4; white-space: nowrap; }
     .trace .seen a { border-color: var(--brand-deep); }
     .trace .here a { border-color: var(--brand); color: #fff; }
@@ -216,6 +237,8 @@ body.home { margin: 0; background: var(--sky-intro); }
     .picks { margin-top: 12px; }
     .picks button { min-height: 44px; padding: 4px 0; }
     .receipt { margin-top: 14px; padding: 12px 16px; }
+    .walk { margin-top: 12px; padding: 10px 14px 12px; }
+    .stop .walk p { margin-top: 8px; min-height: 3.4em; }
     .receipt dl div { padding: 4px 0; font-size: .875rem; }
     .trace a { height: 44px; }
     &.live .hint { bottom: 62px; }
@@ -256,7 +279,7 @@ body.home { margin: 0; background: var(--sky-intro); }
     &.live .view { background: none; }
     /* The hint scrolls away with the text. Only the scene stays. */
     &.live .stop.first .view { position: relative; top: 0; z-index: 0; }
-    &.live .stop:not(.first) .view { position: relative; top: 0; z-index: 0; height: 0; }
+    &.live .stop:not(.first) .view { position: relative; top: 0; z-index: 1; height: 0; }
     &.live .stop:not(.first) { scroll-margin-top: calc(var(--head) + var(--band)); min-height: 0; }
     .tags span { padding: 2px 6px; font-size: .6875rem; }
     .tags .strong { font-size: .8125rem; }
@@ -286,7 +309,7 @@ body.home { margin: 0; background: var(--sky-intro); }
     .view { position: sticky; top: 0; order: 2; width: 52%; height: 100svh; margin-left: auto; }
     .where { top: auto; bottom: 8px; left: auto; right: 12px; translate: none; background: color-mix(in srgb, var(--shade), transparent 12%); }
     .where svg { scale: 1 -1; }
-    .trace ol { top: auto; bottom: 58px; left: auto; right: 12px; translate: none; width: min(420px, 60%); }
+    .trace ol { max-height: calc(100svh - 70px); top: auto; bottom: 58px; left: auto; right: 12px; translate: none; width: min(420px, 60%); }
     .trace li a { min-height: 44px; }
     .depth { position: fixed; top: auto; bottom: 8px; right: auto; left: 52%; }
     &.live .hint { display: none; }
@@ -297,5 +320,5 @@ body.home { margin: 0; background: var(--sky-intro); }
   @media (prefers-reduced-motion: no-preference) {
     .stop :is(.moves > *, .request button, .crew button, .questions button) { transition: background-color .15s, border-color .15s; }
   }
-  @media (scripting: none) { .where, .request, .crew, .stop .moves button, .switch, .questions, .answer, .stop .result, .receipt, .trace button { display: none !important; } .picks li > div { display: block !important; } }
+  @media (scripting: none) { .where, .request, .crew, .stop .moves button, .walk, .switch, .questions, .answer, .stop .result, .receipt, .trace button { display: none !important; } .picks li > div { display: block !important; } }
 }

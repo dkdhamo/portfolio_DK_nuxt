@@ -9,7 +9,7 @@
 import type { Act, Content } from '~/world/stations'
 import type { World } from '~/world/world'
 
-const props = defineProps<{ stops: string[]; content: Omit<Content, 'chosen' | 'bulk' | 'pool' | 'crowd' | 'lookup'>; wanted: boolean; force: boolean }>()
+const props = defineProps<{ stops: string[]; content: Omit<Content, 'chosen' | 'bulk' | 'pool' | 'crowd' | 'lookup' | 'step'>; wanted: boolean; force: boolean }>()
 const emit = defineEmits<{ act: [act: Act]; failed: [] }>()
 const journey = useJourney()
 const surface = ref<HTMLCanvasElement>()
@@ -85,6 +85,10 @@ function lost(e: Event) { e.preventDefault(); stop(); emit('failed') }
 // Safari has no requestIdleCallback.
 const idle = (run: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 400 }) : setTimeout(run, 60)
 
+/** Builds the next few stops while the visitor reads. */
+const ahead = () => { if (world?.prepare()) idle(ahead) }
+watch(journey.current, () => { if (world) idle(ahead) })
+
 async function start() {
   if (world || starting || gone || !props.wanted) return
   starting = true
@@ -97,13 +101,12 @@ async function start() {
     world = createWorld({
       canvas: surface.value!, labels: tags.value!, stops: props.stops, reduced: journey.reduced.value, force: props.force,
       low: (hints.hardwareConcurrency || 4) <= 4 && (hints.deviceMemory ?? 8) <= 4,
-      content: { ...props.content, bulk: journey.bulk, pool: journey.pool, crowd: journey.crowd, lookup: journey.lookup, chosen: () => journey.chosen.value }, words: () => journey.words.value,
+      content: { ...props.content, bulk: journey.bulk, pool: journey.pool, crowd: journey.crowd, lookup: journey.lookup, chosen: () => journey.chosen.value, step: slug => journey.steps[slug] ?? 0 }, words: () => journey.words.value,
       onAct: act => emit('act', act),
     })
     await keepPlace(() => journey.attach(world))
     if (!world) return
     measure()
-    const ahead = () => { if (world?.prepare()) idle(ahead) }
     idle(ahead)
   } catch {
     emit('failed')
@@ -117,7 +120,7 @@ function stop() {
 }
 watch(() => props.wanted, wanted => { if (wanted) start(); else stop() })
 const { theme } = useSiteLayout()
-watch(() => JSON.stringify(theme.value), () => { if (world) { stop(); start() } }, { flush: 'post' })
+watch(() => JSON.stringify([theme.value, props.stops]), () => { if (world) { stop(); start() } }, { flush: 'post' })
 onMounted(() => {
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   journey.reduced.value = motion.matches

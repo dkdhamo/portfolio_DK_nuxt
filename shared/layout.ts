@@ -1,6 +1,6 @@
 // The keys are stable slot names. Published data cannot inject markup or component names.
 export const groups = {
-  homepage: ['intro','search','workers','tests','ai','projects','background','connect'],
+  homepage: ['intro','search','workers','tests','ai','projects','scenes','background','connect'],
   hero: ['portrait','introduction'],
   actions: ['projects','contact'],
   background: ['experience','expertise'],
@@ -50,9 +50,9 @@ export function initialLayout(home?:{sections?:string[];hidden?:string[]}):Layou
   for (const k of groupKeys) blocks[k]={order:[...groups[k]],hidden:[]}
   if (home?.sections) {
     // Revisions from before the journey homepage had three movable sections.
-    const legacy:Record<string,string[]> = {Impact:['search','workers','tests'],'Applied AI':['ai'],Background:['projects','background']}
+    const legacy:Record<string,string[]> = {Impact:['search','workers','tests'],'Applied AI':['ai'],Background:['projects','scenes','background']}
     blocks.homepage.order = ['intro', ...home.sections.flatMap(k=>legacy[k] ?? []), 'connect']
-    blocks.homepage.hidden = (home.hidden ?? []).flatMap(k=>legacy[k] ?? []).filter(k=>k!=='projects')
+    blocks.homepage.hidden = (home.hidden ?? []).flatMap(k=>legacy[k] ?? []).filter(k=>k!=='projects' && k!=='scenes')
   }
   return {blocks,copy:{...textDefaults}}
 }

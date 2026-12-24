@@ -5,7 +5,7 @@ import {upgradeHome,validHome} from '../shared/home'
 
 test('legacy homepage order and visibility carry over',()=>{
   const old={sections:['Background','Impact','Applied AI'],hidden:['Impact']}
-  assert.deepEqual(visible(initialLayout(old),'homepage'),['intro','projects','background','ai','connect'])
+  assert.deepEqual(visible(initialLayout(old),'homepage'),['intro','projects','scenes','background','ai','connect'])
   assert.ok(validHome(upgradeHome(old)))
 })
 test('a saved layout keeps its choices when slots are added or removed',()=>{

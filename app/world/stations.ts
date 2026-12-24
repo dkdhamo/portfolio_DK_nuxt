@@ -2,6 +2,9 @@ import { CapsuleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial
 import type { BulkSearch, Crowd, Lookup, WorkerPool } from '#shared/sims'
 import { tools } from '#shared/sims'
 import type { ProjectModel } from '#shared/projectMeta'
+import type { Walkthrough } from '#shared/architecture'
+import { modelTones } from '../utils/skies'
+import { modules } from './scenery'
 import { at, ball, box, boxShape, group, ink, logo, paint, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel, type Model } from './models'
 
@@ -13,6 +16,8 @@ export type Station = {
   /** Camera angles in radians, the size of the subject and the height to look at. */
   view: { turn: number; lift: number; size: number; height: number }
   labels: Label[]
+  /** Where the visitor's capsule goes while it is here. Still pictures show this object instead. */
+  token?: Object3D
   /** Returns true while it still needs frames. */
   update: (dt: number, time: number, pointer: Object3D | null) => boolean
 }
@@ -21,6 +26,9 @@ export type Content = {
   projects: { title: string; model: ProjectModel }[]
   roles: string[]
   chosen: () => number
+  /** Projects with their own stop, by stop name. `step` is how far the request has travelled. */
+  scenes: Record<string, { slug: string; model: ProjectModel; flow?: Walkthrough }>
+  step: (slug: string) => number
   idle: boolean
 }
 
@@ -378,6 +386,66 @@ function connect({ idle }: Content): Station {
   }
 }
 
+/** One project: its model on a pedestal, with the three parts of its system in front. The request travels from part to part. */
+function project({ scenes, step, idle }: Content, name: string): Station {
+  const { slug, model: kind, flow } = scenes[name]!
+  const tone = tones[modelTones[kind]]!, model = projectModel(kind, tone)
+  const spots = [v(-2.95, .06, .85), v(0, .06, 1.95), v(2.95, .06, .85)], SIZE = .66
+  const hero = act(group(tube(1.9, .5, tone.deep, [0, .25, 0], 1.8), model.object), 'step')
+  model.object.position.y = .5
+  const object = group(plinth(tone), at(hero, 0, .06, flow ? -1.35 : 0))
+  if (!flow) {
+    hero.scale.setScalar(1.25)
+    let interest = 0
+    return {
+      object, tone, view: { turn: -.35, lift: .34, size: 8, height: 1.7 }, labels: [],
+      update(_, time, pointer) { interest = pointer ? 1 : 0; model.move?.(interest, time); return idle || !!pointer },
+    }
+  }
+  const parts = flow.stages.map((stage, i) => {
+    const part = act(at(group(modules[stage.model](tone), area(2.2, 2.4, 2)), spots[i]!.x, spots[i]!.y, spots[i]!.z, [.5, 0, -.5][i]), 'stage', i)
+    part.scale.setScalar(SIZE)
+    return part
+  })
+  // The request waits in front of each part.
+  const rests = [v(-2, .4, 2.15), v(0, .4, 3.25), v(2, .4, 2.15)]
+  const tracks = [0, 1].map(i => {
+    const a = rests[i]!, b = rests[i + 1]!, track = box(a.distanceTo(b) + .3, .05, .2, tone.deep, [(a.x + b.x) / 2, .1, (a.z + b.z) / 2], .02)
+    track.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x)
+    return track
+  })
+  const token = ball(.23, ink.request, undefined, .8)
+  const lift = [0, 0, 0]
+  const stageOf = () => flow.trace[Math.min(step(slug), flow.trace.length - 1)]!.stage
+  let place = stageOf(), seen = step(slug), pulse = 0, glad = 0
+  return {
+    object: group(object, ...tracks, ...parts, token), tone, token, view: { turn: -.2, lift: .46, size: 8.7, height: 1.25 },
+    labels: flow.stages.map((stage, i) => ({ text: () => stage.label, at: v(spots[i]!.x, i === 1 ? 1.75 : 2, spots[i]!.z) })),
+    update(dt, time, pointer) {
+      const now = step(slug), goal = stageOf(), last = now === flow.trace.length - 1
+      if (now !== seen) { seen = now; pulse = 1 }
+      const before = [place, pulse, glad, ...lift].join()
+      place += Math.sign(goal - place) * Math.min(Math.abs(goal - place), dt * 1.7)
+      pulse = Math.max(0, pulse - dt * 1.5)
+      const leg = Math.min(1, Math.floor(place)), part = place - leg
+      token.position.lerpVectors(rests[leg]!, rests[leg + 1]!, part * part * (3 - 2 * part))
+      token.position.y += Math.sin(part * Math.PI) * .9 + (place === goal ? Math.sin(pulse * Math.PI) * .45 : 0)
+      const arrived = Math.abs(goal - place) < .25, over = pointer?.userData.act as Act | undefined
+      parts.forEach((item, i) => {
+        lift[i] = ease(lift[i]!, i === goal && arrived ? 1 : over?.name === 'stage' && over.value === i ? .5 : 0, dt, 9)
+        item.position.y = spots[i]!.y + lift[i]! * .16
+        item.scale.setScalar(SIZE * (1 + lift[i]! * .14))
+      })
+      // The project itself comes to life when the request reaches its result, or under the pointer.
+      glad = ease(glad, last && arrived || over?.name === 'step' ? 1 : 0, dt, 5)
+      model.move?.(glad, time)
+      return idle || glad > 0 || before !== [place, pulse, glad, ...lift].join()
+    },
+  }
+}
+
+export const toneOf = (name: string, content: Content) => tones[content.scenes[name] ? modelTones[content.scenes[name]!.model] : name]!
+export const stationOf = (name: string, content: Content) => content.scenes[name] ? project(content, name) : stations[name]!(content)
 export const stations: Record<string, (content: Content) => Station> = {
   intro: start, search, workers, tests, ai, projects, background, connect,
 }

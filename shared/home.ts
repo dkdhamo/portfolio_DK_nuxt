@@ -1,5 +1,6 @@
 import { initialLayout, normalizeLayout, validLayout, type Layout } from './layout'
 import { defaultStops, defaultWorld, mostPeople, stopKeys, validStops, validWorld } from './journey'
+import { validScenes, type SceneChoice } from './scenes'
 import { defaultTheme, emptyPages, themeProblems, validLinks, validPages, type SiteLink } from './site'
 export const defaults = {
   "technologies": [
@@ -90,6 +91,7 @@ export const defaults = {
   "theme": defaultTheme,
   "pages": emptyPages(),
   "links": [] as SiteLink[],
+  "scenes": [] as SceneChoice[],
 }
 
 export type Seo = { title: string; description: string; image: string }
@@ -125,6 +127,7 @@ export function upgradeHome(saved: unknown): Homepage {
   if (old.theme && !themeProblems(old.theme).length) home.theme = old.theme
   if (validPages(old.pages)) home.pages = old.pages
   if (validLinks(old.links, true)) home.links = old.links
+  if (validScenes(old.scenes)) home.scenes = old.scenes
   return home
 }
 
@@ -167,7 +170,7 @@ export function validHome(value: unknown, incomplete = false): value is Homepage
   if (!Array.isArray(data.technologies) ||
       data.technologies.length < 1 || data.technologies.length > 6 || !data.technologies.every(v => validText(v, 28))) return false
   if (!validLayout(data.layout, incomplete) || !validStops(data.stops, incomplete) || !validWorld(data.world)) return false
-  if (themeProblems(data.theme).length || !validPages(data.pages) || !validLinks(data.links, incomplete)) return false
+  if (themeProblems(data.theme).length || !validPages(data.pages) || !validLinks(data.links, incomplete) || !validScenes(data.scenes)) return false
   if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && key !== 'layout' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]

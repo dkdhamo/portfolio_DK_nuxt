@@ -1,5 +1,7 @@
 import type { World } from '~/world/world'
 import { BulkSearch, Crowd, Lookup, WorkerPool, type Tool } from '#shared/sims'
+import type { Walkthrough } from '#shared/architecture'
+import type { ProjectMeta } from '#shared/projectMeta'
 import { noDeeds, type WorldSettings } from '#shared/journey'
 
 /**
@@ -12,6 +14,8 @@ export function createJourney(settings: WorldSettings) {
   const crowd = reactive(new Crowd(settings.people, settings.tested)) as Crowd
   const lookup = reactive(new Lookup()) as Lookup
   const chosen = ref(0)
+  /** How far the request has travelled through each project. */
+  const steps = reactive<Record<string, number>>({})
   const deeds = reactive(noDeeds())
   /** The words the visitor sent. The capsule carries them from stop to stop. */
   const words = ref('')
@@ -40,7 +44,7 @@ export function createJourney(settings: WorldSettings) {
   function settle(sim: { finish: () => void }) { if (reduced.value) sim.finish(); wake() }
 
   return {
-    bulk, pool, crowd, lookup, chosen, deeds, words, current, reduced, live, wake, draw, sleep,
+    bulk, pool, crowd, lookup, chosen, steps, deeds, words, current, reduced, live, wake, draw, sleep,
     attach(next: World | undefined) { world = next; live.value = !!next; draw() },
     configure(next: WorldSettings) {
       Object.assign(bulk, new BulkSearch(next.limit, next.values))
@@ -60,13 +64,21 @@ export function createJourney(settings: WorldSettings) {
     sendBad() { pool.sendBad(); wake() },
     setCrowd(count: number) { crowd.set(count); deeds.people = Math.max(deeds.people, crowd.goal); settle(crowd) },
     ask(tool: Tool) { lookup.ask(tool); settle(lookup) },
+    /** Moves the request to the next step, or to `to`. After the last one it starts again. */
+    step(slug: string, count: number, to?: number) {
+      const next = to ?? ((steps[slug] ?? 0) + 1) % count
+      steps[slug] = next
+      if (next === count - 1 && !deeds.followed.includes(slug)) deeds.followed.push(slug)
+      wake()
+    },
     choose(index: number) { chosen.value = index; wake() },
   }
 }
+export type ProjectStop = { slug: string; title: string; summary: string; meta: ProjectMeta; flow?: Walkthrough }
 export type Journey = ReturnType<typeof createJourney>
 export const journeyKey: InjectionKey<Journey> = Symbol('journey')
 /** Slugs of the projects visitors can open. */
 export const publishedKey: InjectionKey<Ref<Set<string>>> = Symbol('published')
 /** The stops in page order, with their names. */
-export const stopsKey: InjectionKey<Ref<{ name: string; label: string }[]>> = Symbol('stops')
+export const stopsKey: InjectionKey<Ref<{ name: string; label: string; part?: boolean }[]>> = Symbol('stops')
 export const useJourney = () => inject(journeyKey)!

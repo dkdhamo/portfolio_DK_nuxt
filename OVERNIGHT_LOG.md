@@ -27,6 +27,7 @@
 | `overnight-v12` | The theme reaches everything: page colours, still pictures, 3D, hover colours and the browser tab icon |
 | `overnight-v13` | Phones and tablets: fixed top bar that the logo never crosses, a list of stops, swiping, a sideways layout and a tablet layout |
 | `overnight-v14` | Contact is a working scene: a pencil writes along with the form, wrong fields turn pink, sending seals the letter and drops it into the inbox |
+| `overnight-v15` | A homepage scene for every project, which you show, hide and order in Admin > Site editor > Project scenes on the homepage |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -65,7 +66,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v14`
+- Look at one version: `git checkout overnight-v15`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -398,6 +399,20 @@ You said the Contact page looked very simple. The scene is now the form's mirror
 Two older faults found on the way: tapping Send while a wrong field was active showed its error, which pushed the button away and lost the tap; and a scene stopped moving after 20 seconds without the mouse, even while someone was typing. Both are fixed.
 
 Checks: unit 53/53, Chrome 35/35 (4 new for Contact), types clean, Lighthouse 100 on phone and desktop. An email is not sent during tests; the server's answer is simulated.
+
+## Version 15: a homepage scene for every project
+
+All nine projects now have their own homepage scene. The project's 3D model stands behind the three real parts of its system, taken from its case study. The visitor's capsule, with the question they typed, travels from part to part with "Next step" or by clicking a part, and the model starts moving when the result arrives.
+
+**Your controls:** Admin > Site editor > "Project scenes on the homepage". Check a project to show it, use the arrows for the order, then Preview and Publish. "Project scenes" in Page layout moves or hides the whole group. A project you add later gets a scene automatically.
+
+**What shows at first:** six projects. The other three (load test agent, document search, exam platform) start unchecked because the stops AI tools, Search, Workers and Exam already show them. If you hide such a stop, the scene of its project appears instead, unless you chose otherwise.
+
+**Length:** the homepage now has 14 stops. Every project scene has a "Skip the projects" link, the bar shows projects as small ticks, and the stop list on phones scrolls if needed.
+
+Also fixed: on phones the "Tap ..." hints of every stop after the first were hidden behind the text; and only the next three stops are built in advance, so a longer homepage does not start slower.
+
+Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to public page (local data restored), invalid data refused with 400. Lighthouse 96 phone, 100 desktop. 61 fps on the new stops, 57 while scrolling.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

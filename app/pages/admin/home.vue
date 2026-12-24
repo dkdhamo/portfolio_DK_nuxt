@@ -5,6 +5,7 @@
     <form v-else novalidate @submit.prevent="publish">
       <AdminDraftShelf scope="home" :value="draft" @restore="restoreDraft" />
       <AdminLayoutEditor :layout="draft.layout" />
+      <AdminSceneList :home="draft" :projects="projects ?? []" />
       <section class="admin-card">
         <h2>Introduction</h2>
         <p><NuxtLink to="/admin/personal">Edit name, role and introduction →</NuxtLink></p>

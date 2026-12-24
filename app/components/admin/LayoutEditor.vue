@@ -43,7 +43,7 @@ const group = ref<Group>('homepage')
 const current = computed(() => props.layout.blocks[group.value])
 const notice = ref('')
 const names:Record<string,string> = {
-  intro:'Introduction', search:'Large search', workers:'Event workers', tests:'Online exam', ai:'AI tools', connect:'Contact', hero:'Hero',
+  scenes:'Project scenes', intro:'Introduction', search:'Large search', workers:'Event workers', tests:'Online exam', ai:'AI tools', connect:'Contact', hero:'Hero',
   bio:'Biography', timeline:'Work and education', filters:'Category filters',
   path:'Architecture stages', technology:'Technology stack', artwork:'Image or model', next:'Next project',
   diagram:'3D walkthrough', story:'Engineering story', example:'Interactive example', channels:'Contact details',
@@ -67,7 +67,7 @@ const hint = computed(() => {
   if(group.value==='fields') return 'Name, email and message are required. The subject line can be hidden.'
   if(group.value==='hero') return 'Choose whether your photo appears above or below the introduction.'
   if(group.value==='navigation') return 'The same order applies to the desktop links and mobile navigation bar.'
-  if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene.'
+  if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene. Choose the projects inside “Project scenes” below.'
   if(['card','details','study','story'].includes(group.value)) return 'This sets the common layout. Edit individual content and display order in Projects.'
   return 'At least one item stays visible. An item without content may be omitted. Hidden content remains public data.'
 })

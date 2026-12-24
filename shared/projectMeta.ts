@@ -18,6 +18,9 @@ const known: Record<string, ProjectMeta> = {
   'multi-vendor-ecommerce': { category: 'Web', context: 'E-commerce', model: 'storefront' },
 }
 
+/** True when `public/img/scenes` holds a still picture of this project's homepage scene. */
+export const hasPicture = (slug: string, model: ProjectModel) => Object.hasOwn(known, slug) && known[slug]!.model === model
+
 /** Values saved in the admin win. The rest keeps older projects working. */
 export function projectMeta(slug: string, projectType: string, saved?: { category?: string; context?: string; model?: ProjectModel | '' } | null): ProjectMeta {
   const base = Object.hasOwn(known, slug) ? known[slug]!

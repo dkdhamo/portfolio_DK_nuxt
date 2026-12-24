@@ -2,9 +2,9 @@ import {
   CatmullRomCurve3, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Object3D, PCFShadowMap,
   PerspectiveCamera, Raycaster, Scene, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import { applyTheme, ball, disposeKit, group, ink, pill, tones } from './kit'
+import { applyTheme, ball, disposeKit, group, ink, pill } from './kit'
 import { drawsOnProcessor } from './support'
-import { stations, type Act, type Content, type Station } from './stations'
+import { stationOf, toneOf, type Act, type Content, type Station } from './stations'
 
 const gap = 26
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n))
@@ -49,13 +49,14 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   scene.add(sun, sun.target)
 
   const built: (Station | undefined)[] = []
-  const skies = stops.map(name => new Color(tones[name]!.sky))
+  const skies = stops.map(name => new Color(toneOf(name, content).sky))
   function station(index: number): Station {
     let item = built[index]
     if (!item) {
-      item = built[index] = stations[stops[index]!]!(content)
+      item = built[index] = stationOf(stops[index]!, content)
       item.object.position.x = index * gap
       item.object.visible = false
+      if (item.token) item.token.visible = false
       scene.add(item.object)
     }
     return item
@@ -203,6 +204,10 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
       holder.position.copy(along(position))
       curve.getTangent(clamp(position / (stops.length - 1)), ahead)
       holder.rotation.set(0, -Math.atan2(ahead.z, ahead.x), 0)
+      // Some stops send the capsule through their own parts.
+      const near = Math.round(position), token = station(near).token
+      const seated = token ? smooth(clamp(1 - Math.abs(position - near) * 2.4)) : 0
+      if (seated) { station(near).object.updateMatrixWorld(); holder.position.lerp(token!.getWorldPosition(ahead), seated); holder.rotation.y *= 1 - seated }
       const speed = clamp(Math.abs(position - previous) / Math.max(dt, .001) * 1.4)
       trail.forEach((dot, i) => {
         dot.visible = speed > .03
@@ -259,9 +264,9 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   resize()
   return {
     frame, resize,
-    /** Builds one more stop ahead of time. Returns false when all are ready. */
+    /** Builds one of the next stops ahead of time. Returns false when they are ready. */
     prepare() {
-      const index = stops.findIndex((_, i) => !built[i])
+      const index = stops.findIndex((_, i) => !built[i] && i <= Math.round(target) + 3)
       if (index < 0) return false
       const { object } = station(index)
       object.visible = true

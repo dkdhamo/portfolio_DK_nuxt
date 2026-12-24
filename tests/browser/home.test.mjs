@@ -117,6 +117,25 @@ test('each demonstration leads to its own case study', async t => {
   assert.match(await page.locator('#projects .more').innerText(), /See all \d+ projects/)
 })
 
+test('each project scene follows a request to its result and can be skipped', async t => {
+  const page = await visit(t, '/', 1366, { ...no3D, reducedMotion: 'reduce' })
+  const scenes = page.locator('.stop[id^=project-]')
+  assert.ok(await scenes.count() >= 3)
+  // A project that another stop already shows is not repeated.
+  assert.equal(await page.locator('#project-online-exam-platform').count(), 0)
+  const scene = page.locator('#project-azure-devops-mcp-server'), main = scene.locator('.main')
+  await show(page, 'project-azure-devops-mcp-server')
+  await scene.getByText('Step 1 of 5').waitFor()
+  for (let i = 0; i < 4; i++) await main.click()
+  await scene.getByText('Build 42 failed. The status alone does not explain why.').waitFor()
+  assert.equal(await main.innerText(), 'Start again')
+  assert.equal(await scene.getByRole('link', { name: 'Read the case study' }).getAttribute('href'), '/portfolio/azure-devops-mcp-server')
+  assert.equal((await page.request.get(new URL(await scene.locator('.still img').getAttribute('src'), page.url()).href)).status(), 200)
+  await scene.getByRole('link', { name: 'Skip the projects' }).click()
+  await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#background')
+  await page.locator('#connect').getByText('Followed a request through 1 project').waitFor()
+})
+
 test('projects open one at a time and lead to their case study', async t => {
   const page = await visit(t, '/', 390, { ...no3D, hasTouch: true })
   await show(page, 'projects')
@@ -156,7 +175,7 @@ test('the 3D world starts on demand, takes clicks and turns off for good', async
 test('the trace bar links to every stop and reduced motion jumps without animation', async t => {
   const page = await visit(t, '/', 1280, { ...no3D, reducedMotion: 'reduce' })
   const links = page.locator('.trace a')
-  assert.equal(await links.count(), 8)
+  assert.equal(await links.count(), await page.locator('.stop').count())
   await links.nth(5).click()
   await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#projects')
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
