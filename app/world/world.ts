@@ -192,7 +192,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
       if (Math.abs(value - s.value) > .0005) busy = true
       s.value = value
       item.object.rotation.y = value
-      if (item.update(reduced ? 1 : dt, reduced ? 0 : time, hovered)) busy = true
+      if (item.update(reduced ? 1 : dt, reduced ? 0 : time, hovered, clamp(1 - Math.abs(position - i) * 4))) busy = true
     }
 
     if (line) {
@@ -208,6 +208,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
       const near = Math.round(position), token = station(near).token
       const seated = token ? smooth(clamp(1 - Math.abs(position - near) * 2.4)) : 0
       if (seated) { station(near).object.updateMatrixWorld(); holder.position.lerp(token!.getWorldPosition(ahead), seated); holder.rotation.y *= 1 - seated }
+      holder.scale.setScalar(token ? 1 + (token.scale.x - 1) * seated : 1)
       const speed = clamp(Math.abs(position - previous) / Math.max(dt, .001) * 1.4)
       trail.forEach((dot, i) => {
         dot.visible = speed > .03

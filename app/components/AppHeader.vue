@@ -112,7 +112,9 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   .nav-item-link.current { color: #101515; font-weight: 600; }
   .glyph { display: block; transition: transform .2s; }
   .nav-item-link:active .glyph { transform: scale(.88); }
-  :global(body:has(.contactform :is(input,textarea):focus) .masthead nav) { visibility: hidden; }
+  /* Away while someone writes. It returns a moment later, so it never appears under the finger that presses Send. */
+  nav { transition: visibility 0s .4s; }
+  :global(body:has(.contactform :is(input,textarea,button):focus) .masthead nav) { visibility: hidden; transition: none; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 899px) and (min-height: 521px), (prefers-reduced-motion: no-preference) and (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   @media (scripting: enabled) { nav { animation: dock-in .38s var(--motion); } }

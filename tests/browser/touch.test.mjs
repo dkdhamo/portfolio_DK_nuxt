@@ -71,7 +71,7 @@ for (const [name, width, height] of [['phone', 390, 760], ['tablet', 820, 1180],
   })
 }
 
-test('phone: the letter leads to the next empty field, and wrong fields shake it', async t => {
+test('phone: the letter leads to the next empty field, and Send never loses a tap', async t => {
   const page = await visit(t, '/contact', 390, phone(390, 760, { world: 'on' }))
   await page.locator('.scene-view.ready').waitFor({ timeout: 20000 })
   await page.locator('#contact-name').fill('Test visitor')
@@ -81,5 +81,7 @@ test('phone: the letter leads to the next empty field, and wrong fields shake it
   await page.touchscreen.tap(scene.x + scene.width * .38, scene.y + scene.height * .55)
   await page.waitForFunction(() => document.activeElement?.id === 'contact-email')
   await page.getByRole('button', { name: 'Send Message' }).tap()
-  await page.locator('.contactform.refused').waitFor()
+  // The message was never touched, so only a delivered tap on Send can mark it. An error that moves the button would lose the tap.
+  await page.locator('#contact-message[aria-invalid=true]').waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'contact-email')
 })

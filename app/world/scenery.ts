@@ -176,13 +176,13 @@ export type Letter = {
 export const newLetter = (): Letter => ({ written: [0, 0, 0, 0], wrong: [false, false, false, false], focus: -1, strokes: 0, refusals: 0, state: 'writing' })
 
 /** A pencil whose tip is at its origin. */
-function pencil(tone: Tone) {
+export function pencil(tone: Tone) {
   const tip = cone(.1, .26, ink.paper, [0, .13, 0]), lead = cone(.045, .12, ink.dark, [0, .055, 0])
   tip.rotation.x = lead.rotation.x = Math.PI
   return group(tip, lead, tube(.1, 1.15, ink.request, [0, .83, 0], .1, 6), tube(.105, .1, ink.stone, [0, 1.44, 0]), tube(.095, .16, tone.light, [0, 1.56, 0]))
 }
 /** The post box the letter lands in. The lid opens for it and the flag goes up afterwards. */
-function inbox(tone: Tone) {
+export function inbox(tone: Tone) {
   const lid = at(group(box(1.7, .2, 1.6, tone.light, [0, .1, .8], .09)), 0, 2.72, -.8)
   const flag = at(group(box(.1, 1.25, .08, ink.paper, [0, .62, 0], .03), box(.62, .42, .09, ink.request, [.3, 1.04, 0], .03)), .9, 2, .3)
   return {

@@ -4,7 +4,7 @@ import { tools } from '#shared/sims'
 import type { ProjectModel } from '#shared/projectMeta'
 import type { Walkthrough } from '#shared/architecture'
 import { modelTones } from '../utils/skies'
-import { modules } from './scenery'
+import { inbox, modules, pencil } from './scenery'
 import { at, ball, box, boxShape, group, ink, logo, paint, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel, type Model } from './models'
 
@@ -18,8 +18,8 @@ export type Station = {
   labels: Label[]
   /** Where the visitor's capsule goes while it is here. Still pictures show this object instead. */
   token?: Object3D
-  /** Returns true while it still needs frames. */
-  update: (dt: number, time: number, pointer: Object3D | null) => boolean
+  /** Returns true while it still needs frames. `here` goes to 1 as the visitor arrives, and is missing for still pictures. */
+  update: (dt: number, time: number, pointer: Object3D | null, here?: number) => boolean
 }
 export type Content = {
   bulk: BulkSearch; pool: WorkerPool; crowd: Crowd; lookup: Lookup
@@ -369,19 +369,48 @@ function background({ roles }: Content): Station {
   return { object, tone, view: { turn: -.38, lift: .42, size: 8, height: 1.35 }, labels, update: () => false }
 }
 
+/** The visitor's capsule drops into the inbox and the flag goes up. Then the pencil starts a letter, as an invitation. */
 function connect({ idle }: Content): Station {
-  const tone = tones.connect!
-  const mail = envelope(tone)
-  const object = group(plinth(tone), at(act(mail.object, 'reply'), 0, .06, 0))
-  let open = .75
+  const tone = tones.connect!, mail = envelope(tone), crate = inbox(tone), pen = pencil(tone), SIZE = .98
+  const from = v(1.5, .4, 2.5), slot = v(2.4, 2.1, -.5), desk = v(-1.5, .06, .1)
+  const letter = act(at(mail.object, desk.x, desk.y, desk.z), 'reply'), post = act(at(crate.object, slot.x, .05, slot.z, -.3), 'reply')
+  const token = pill(.24, .42, ink.request, undefined, .75)
+  letter.scale.setScalar(SIZE)
+  let age = 0, open = .85, lift = .3, away = 1
   return {
-    object, tone, view: { turn: -.4, lift: .46, size: 8.4, height: 1.2 }, labels: [],
-    update(dt, time, pointer) {
-      const next = ease(open, pointer ? 1 : .75, dt, 7)
-      const moving = next !== open
-      open = next
-      mail.pose(open, (open - .75) * 2.4 + (idle ? Math.sin(time * 1.4) * .04 : 0))
-      return moving || idle
+    object: group(plinth(tone), letter, post, act(pen, 'reply'), token), token,
+    tone, view: { turn: -.22, lift: .34, size: 8.6, height: 1.4 }, labels: [{ text: () => 'My inbox', at: v(slot.x - .05, .62, slot.z + .8) }],
+    update(dt, time, pointer, here) {
+      // Still pictures show the end of the story.
+      if (here === undefined) age = 6
+      else if (here < .05) age = 0
+      else if (here > .9) age += dt
+      const hop = Math.min(1, Math.max(0, (age - .35) / 1.1)), landed = age - 1.45
+      token.position.lerpVectors(from, slot, hop * hop * (3 - 2 * hop))
+      token.position.y += Math.sin(hop * Math.PI) * 2.7
+      token.scale.setScalar(here === undefined || hop < 1 ? 1 - Math.max(0, hop - .8) * 2 : .001)
+      token.visible &&= hop < 1
+      const jolt = landed > 0 && landed < .5 ? Math.sin(landed * Math.PI * 4) * .08 * (1 - landed * 2) : 0
+      post.scale.set(1 + jolt, 1 - jolt, 1 + jolt)
+      crate.pose(Math.min(1, Math.max(0, hop < .9 ? hop * 4 - .4 : (1 - hop) * 10)), Math.min(1, Math.max(0, landed * 2.4)))
+
+      // Three lines, a pause, and a clean sheet again while gentle motion is allowed.
+      const writing = Math.max(0, landed - .5), beat = idle && here !== undefined ? writing % 9 : Math.min(writing, 5)
+      const wipe = Math.min(1, Math.max(0, 9 - beat) * 2)
+      const line = Math.min(2, Math.floor(beat / 1.2)), busy = writing > 0 && beat < 3.6
+      const before = open + lift + away
+      open = ease(open, pointer ? .98 : .85, dt, 7)
+      lift = ease(lift, (pointer ? .48 : .34) + (idle ? Math.sin(time * 1.4) * .03 : 0), dt, 7)
+      mail.pose(open, lift)
+      const ends = [0, 1, 2].map(i => mail.write(i, Math.min(1, Math.max(0, beat / 1.2 - i) * 1.25) * wipe))
+      away = ease(away, busy && here !== undefined ? 0 : 1, dt, 7)
+      const w = 1 - away, sheet = mail.letter.position.y
+      pen.position.set(
+        w * (desk.x + ends[line]! * SIZE) + away * -.9,
+        w * (desk.y + (sheet + .45 - line * .3) * SIZE + Math.sin(time * 27) * .04) + away * .18 + Math.sin(away * Math.PI) * .6,
+        w * (desk.z + .24) + away * 2.5)
+      pen.rotation.set(.62 * w, 0, -.55 * w - 1.5 * away + Math.sin(time * 23) * .06 * w)
+      return idle || age < 7 || before !== open + lift + away
     },
   }
 }

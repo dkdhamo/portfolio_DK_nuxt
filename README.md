@@ -131,6 +131,10 @@ npm run db:studio    # Open Drizzle Studio (DB GUI)
 
 ---
 
+### Project scenes on the homepage
+
+Every published project has a 3D scene, built from its model and its three walkthrough parts (both edited in Projects). Site editor > Project scenes on the homepage chooses which ones visitors see and in which order. `shared/scenes.ts` holds the rules. After changing a built-in scene, run `node scripts/posters.mjs http://localhost:3000 project-` to redraw its still picture.
+
 ## Colours
 
 Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/scenes` are neutral, and the browser tints them. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
