@@ -1,223 +1,143 @@
 <template>
-  <div>
-    <!-- Page Title -->
-    <section class="title-section text-left text-sm-center reveal">
-      <h1>About <span>me</span></h1>
-    </section>
-
-    <!-- Main Content -->
-    <section class="main-content reveal">
-      <div class="container">
-
-        <SiteBlocks group="about">
-          <template #profile>
-            <!-- Positioning + impact highlights -->
-            <div class="row">
-              <SiteBlocks group="profile">
-                <template #bio>
-                  <div class="col-12 col-lg-7">
-                    <template v-if="!personalData.data.value">
-                      <AppSkeleton :lines="6" />
-                    </template>
-                    <template v-else>
-                      <div class="d-block d-sm-none mb-4">
-                        <picture>
-                          <!-- Match the Bootstrap visibility breakpoint without a desktop download. -->
-                          <source media="(min-width: 576px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
-                          <NuxtImg :src="photo" class="img-fluid main-img-mobile"
-                            alt="Dhamodhara Kannan (DK), full stack engineer"
-                            width="210" height="210" format="webp" quality="76" loading="eager" fetchpriority="high" />
-                        </picture>
-                      </div>
-
-                      <p class="signature">{{ info?.firstName || 'Dhamodhara' }} {{ info?.lastName || 'Kannan' }} <span>DK</span></p>
-                      <p v-if="info?.currentRole" class="about-role open-sans-font">{{ info.currentRole }}</p>
-                      <p class="about-bio open-sans-font">{{ info?.bio }}</p>
-                      <p v-if="info?.focus" class="about-focus open-sans-font">{{ info.focus }}</p>
-
-                      <ul class="about-meta list-unstyled open-sans-font">
-                        <li v-if="info?.city">
-                          <AppGlyph name="map-marker" /> {{ info.city }}
-                        </li>
-                        <li v-if="info?.email">
-                          <AppGlyph name="envelope-open" />
-                          <a :href="'mailto:' + info.email">{{ info.email }}</a>
-                        </li>
-                        <li v-if="info?.linkedinUrl">
-                          <AppGlyph name="linkedin" />
-                          <a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a>
-                        </li>
-                        <li v-if="info?.githubUrl">
-                          <AppGlyph name="github" />
-                          <a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a>
-                        </li>
-                      </ul>
-
-                      <div class="about-actions">
-                        <a :href="resumeUrl(info?.cvUrl)" target="_blank" rel="noopener" class="btn btn-download">Download resume</a>
-                        <NuxtLink to="/contact" class="about-secondary-link" data-track="cta_get_in_touch">Get in touch</NuxtLink>
-                      </div>
-                    </template>
-                  </div>
-                </template>
-                <template #highlights>
-                  <!-- Impact highlights -->
-                  <div v-if="highlightList.length" class="col-12 col-lg-5 mt-5 mt-lg-0">
-                    <h2 class="text-uppercase custom-title mb-0 ft-wt-600 pb-4">{{ copy.highlights }}</h2>
-                    <ul class="highlight-list list-unstyled">
-                      <li v-for="h in highlightList" :key="h.id" class="highlight">
-                        <span class="highlight__value poppins-font">{{ h.value }}</span>
-                        <span class="highlight__label open-sans-font">{{ h.label }}</span>
-                      </li>
+  <div class="about-page">
+    <SiteBlocks group="about">
+      <template #profile>
+        <section class="who">
+          <div class="inner">
+            <SiteBlocks group="profile">
+              <template #bio>
+                <div class="intro">
+                  <div class="words">
+                    <p v-if="info?.currentRole" class="role">{{ info.currentRole }}</p>
+                    <h1>{{ fullName }} <span>(DK)</span></h1>
+                    <p class="bio">{{ info?.bio }}</p>
+                    <p v-if="info?.focus && !info.bio?.includes(info.focus)">{{ info.focus }}</p>
+                    <div class="moves">
+                      <a class="main" :href="resumeUrl(info?.cvUrl)" target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a>
+                      <NuxtLink to="/contact" data-track="cta_get_in_touch">{{ copy.contact }}</NuxtLink>
+                    </div>
+                    <ul class="links">
+                      <li v-if="info?.city">{{ info.city }}</li>
+                      <li v-if="info?.contactEmail || info?.email"><a :href="'mailto:' + (info.contactEmail || info.email)">{{ info.contactEmail || info.email }}</a></li>
+                      <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
+                      <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
+                      <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
                     </ul>
                   </div>
-                </template>
-              </SiteBlocks>
-
-            </div>
-          </template>
-          <template #skills>
-            <!-- Skills, grouped -->
-            <div class="row">
-              <div class="col-12">
-                <h2 class="text-uppercase pb-4 pb-sm-5 mb-3 mb-sm-0 text-left text-sm-center custom-title ft-wt-600">{{ copy.skills }}</h2>
-              </div>
-              <template v-if="!skillsFetch.data.value">
-                <div class="col-12"><AppSkeleton :lines="3" /></div>
-              </template>
-              <template v-else>
-                <div v-for="group in skillGroups" :key="group.category" class="col-12 col-md-6 mb-4">
-                  <h3 class="skill-group-title text-uppercase open-sans-font">{{ group.category }}</h3>
-                  <ul class="skill-tags list-unstyled">
-                    <li v-for="skill in group.items" :key="skill.id" class="skill-tag open-sans-font">
-                      {{ skill.name }}
-                    </li>
-                  </ul>
+                  <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', full-stack engineer'" :width="440" :height="440" loading="eager" fetchpriority="high" :quality="78" />
                 </div>
               </template>
+              <template #highlights>
+                <div v-if="highlightList.length" class="impact">
+                  <h2>{{ copy.highlights }}</h2>
+                  <dl><div v-for="item in highlightList" :key="item.id"><dt>{{ item.value }}</dt><dd>{{ item.label }}</dd></div></dl>
+                </div>
+              </template>
+            </SiteBlocks>
+          </div>
+        </section>
+      </template>
+
+      <template #skills>
+        <section v-if="skillGroups.length" class="skills" aria-labelledby="skills-title">
+          <div class="inner">
+            <SceneView ref="scene" poster="scene-pile" :make="scenes => scenes.pileScenery(layers, 'tests', pile)" tip="One tile per skill. Pick a layer, or drag to turn" @pick="choose" />
+            <div>
+              <h2 id="skills-title">{{ copy.skills }}</h2>
+              <ul class="groups">
+                <li v-for="(group, i) in skillGroups" :key="group.category" :class="{ on: active === i }">
+                  <h3><button type="button" :aria-pressed="active === i" @click="choose(i)">{{ group.category }}</button></h3>
+                  <p>{{ group.items.map(skill => skill.name).join(', ') }}</p>
+                </li>
+              </ul>
             </div>
-          </template>
-          <template #timeline>
-            <!-- Experience & Education -->
-            <div class="row">
-              <div class="col-12">
-                <h2 class="text-uppercase pb-5 mb-0 text-left text-sm-center custom-title ft-wt-600">
-                  Experience <span>&</span> Education
-                </h2>
-              </div>
+          </div>
+        </section>
+      </template>
 
-              <SiteBlocks group="timeline">
-                <template #work>
-                  <div class="col-12 col-lg-6">
-                    <h3 class="resume-col-title text-uppercase open-sans-font mb-4">
-                      <AppGlyph name="briefcase" class="mr-2" /> Work Experience
-                    </h3>
-                    <div class="resume-box">
-                      <ul>
-                        <li v-for="exp in workList" :key="exp.id">
-                          <div class="icon"><AppGlyph name="briefcase" /></div>
-                          <span class="time open-sans-font text-uppercase">{{ exp.year }}</span>
-                          <h4 class="poppins-font text-uppercase">{{ exp.title }}</h4>
-                          <p class="open-sans-font mb-1">{{ exp.company }}</p>
-                          <p v-if="exp.description" class="open-sans-font resume-desc">{{ exp.description }}</p>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </template>
-                <template #education>
-                  <div class="col-12 col-lg-6 mt-5 mt-lg-0">
-                    <h3 class="resume-col-title text-uppercase open-sans-font mb-4">
-                      <AppGlyph name="graduation-cap" class="mr-2" /> Education{{ eduList.some(isCertificate) ? ' & certifications' : '' }}
-                    </h3>
-                    <div class="resume-box">
-                      <ul>
-                        <li v-for="exp in eduList" :key="exp.id">
-                          <div class="icon"><AppGlyph name="graduation-cap" /></div>
-                          <span class="time open-sans-font text-uppercase">{{ exp.year }}</span>
-                          <h4 class="poppins-font text-uppercase">{{ exp.title }}</h4>
-                          <p class="open-sans-font mb-1">{{ exp.company }}</p>
-                          <p v-if="exp.description" class="open-sans-font resume-desc">{{ exp.description }}</p>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </template>
-              </SiteBlocks>
-
-            </div>
-          </template>
-        </SiteBlocks>
-
-      </div>
-    </section>
+      <template #timeline>
+        <div class="path">
+          <SiteBlocks group="timeline">
+            <template #work>
+              <section v-if="workList.length">
+                <h2>{{ copy.experience }}</h2>
+                <ol>
+                  <li v-for="entry in workList" :key="entry.id">
+                    <time>{{ entry.year }}</time>
+                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
+                  </li>
+                </ol>
+              </section>
+            </template>
+            <template #education>
+              <section v-if="eduList.length">
+                <h2>Education{{ eduList.some(entry => entry.type === 'certification') ? ' and certifications' : '' }}</h2>
+                <ol>
+                  <li v-for="entry in eduList" :key="entry.id">
+                    <time>{{ entry.year }}</time>
+                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
+                  </li>
+                </ol>
+              </section>
+            </template>
+          </SiteBlocks>
+        </div>
+      </template>
+    </SiteBlocks>
   </div>
 </template>
 
 <script setup lang="ts">
-const {copy} = useSiteLayout()
 import { resumeUrl } from '#shared/resume'
+import { defaultHome, type Homepage } from '#shared/home'
 
+const { copy, links, seo } = useSiteLayout()
 const BASE = SITE_URL
-
+const published = useNuxtData<Homepage>('published-home')
+provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const [personalData, skillsFetch, experienceFetch] = await Promise.all([
-  useFetch('/api/content/personal'),
-  useFetch('/api/content/skills'),
-  useFetch('/api/content/experience'),
+  useFetch('/api/content/personal', { key: 'personal' }),
+  useFetch('/api/content/skills', { key: 'skills' }),
+  useFetch('/api/content/experience', { key: 'experience' }),
 ])
 
-const info = computed(() => (personalData.data.value as any)?.info)
+const info = computed(() => personalData.data.value?.info)
+const fullName = computed(() => [info.value?.firstName, info.value?.lastName].filter(Boolean).join(' ') || 'Dhamodhara Kannan')
 const photo = computed(() => info.value?.profileImageUrl || '/img/blog/edited_pp.jpg')
-const image = useImage()
-useHead(() => ({
-  link: [{
-    rel: 'preload', as: 'image', media: '(max-width: 575.98px)', fetchpriority: 'high',
-    imagesrcset: image.getSizes(photo.value, {
-      modifiers: { width: 210, height: 210, format: 'webp', quality: 76 },
-    }).srcset,
-  }],
-}))
-const highlightList = computed(() => (personalData.data.value as any)?.highlights || [])
-const skillsList = computed(() => (skillsFetch.data.value as any[]) || [])
-const experienceList = computed(() => (experienceFetch.data.value as any[]) || [])
+const highlightList = computed(() => personalData.data.value?.highlights ?? [])
+const skillsList = computed(() => skillsFetch.data.value ?? [])
+const experienceList = computed(() => experienceFetch.data.value ?? [])
+const workList = computed(() => experienceList.value.filter(entry => entry.type === 'work'))
+const eduList = computed(() => experienceList.value.filter(entry => ['education', 'certification'].includes(entry.type)))
 
-const workList = computed(() => experienceList.value.filter((e: any) => e.type === 'work'))
-const isCertificate = (entry: { type: string }) => entry.type === 'certification'
-const eduList = computed(() => experienceList.value.filter((e: any) => ['education','certification'].includes(e.type)))
-
-// Preserve the admin's sortOrder for both the groups and the tags inside them.
+// The order chosen in the admin applies to the groups and to the skills inside them.
 const skillGroups = computed(() => {
-  const groups: { category: string; items: any[] }[] = []
+  const groups: { category: string; items: { name: string }[] }[] = []
   for (const skill of skillsList.value) {
-    const category = skill.category || 'Other'
-    let group = groups.find((g) => g.category === category)
-    if (!group) {
-      group = { category, items: [] }
-      groups.push(group)
-    }
-    group.items.push(skill)
+    const category = skill.category || 'Other', group = groups.find(item => item.category === category)
+    if (group) group.items.push(skill)
+    else groups.push({ category, items: [skill] })
   }
   return groups
 })
+const layers = computed(() => skillGroups.value.map(group => ({ label: group.category, count: group.items.length })))
+const active = ref(0)
+const pile = { active: 0 }
+const scene = ref<{ wake: () => void }>()
+function choose(index: number) {
+  pile.active = active.value = index
+  scene.value?.wake()
+}
 
-const ogImage = computed(() => {
-  const img = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
-  return img.startsWith('http') ? img : `${BASE}${img}`
-})
-
-const seoTitle = 'About Dhamodhara Kannan (DK) — Full Stack Engineer in Chennai'
-const seoDescription = computed(() =>
-  metaDescription(
-    info.value?.bio ||
-      'Who is Dhamodhara Kannan (DK)? A full-stack software engineer in Chennai working across .NET, Node.js, Java, React and TypeScript. Skills, experience and education.',
-  ),
-)
+const ogImage = computed(() => absoluteUrl(photo.value))
+const { seoTitle, seoDescription } = seo('about', 'About Dhamodhara Kannan (DK) — Full Stack Engineer in Chennai', () => info.value?.bio ||
+  'Who is Dhamodhara Kannan (DK)? A full-stack software engineer in Chennai working across .NET, Node.js, Java, React and TypeScript. Skills, experience and education.')
 
 useSeoMeta({
   title: seoTitle,
   description: seoDescription,
   ...socialMeta({
-    title: seoTitle,
+    title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/about`,
     image: ogImage.value,
@@ -240,7 +160,7 @@ useHead({
           '@type': 'ProfilePage',
           '@id': `${BASE}/about#profilepage`,
           url: `${BASE}/about`,
-          name: seoTitle,
+          name: seoTitle.value,
           description: seoDescription.value,
           inLanguage: 'en',
           isPartOf: { '@id': `${SITE_URL}/#website` },
@@ -267,12 +187,68 @@ useHead({
 </script>
 
 <style scoped>
-.signature { display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:clamp(1.32rem,2.3vw,1.8rem); font-weight:600; letter-spacing:-.035em; }
-.signature span { color:var(--brand); border-left:1px solid #647570; padding-left:12px; font:600 .82em/1.1 monospace; }
-@media(prefers-reduced-motion:no-preference) {
-  .signature span { animation: sign-in .48s var(--motion); }
-  @keyframes sign-in { from { opacity:.5; translate:-6px 0; } }
+.about-page, .about-page :deep(*) { box-sizing: border-box; }
+.about-page { margin-top: -75px; overflow-wrap: anywhere; }
+.inner { max-width: 1440px; margin: auto; padding-inline: var(--gutter); }
+.who { background: var(--sky-background); padding: calc(75px + 48px) 0 clamp(40px, 5vw, 68px); }
+.intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 84px); align-items: center; }
+.portrait { width: min(100%, 400px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; justify-self: end; display: block; }
+h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
+h1 span { color: color-mix(in srgb, var(--sky-background), #fff 72%); }
+h2 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+h3 { font-size: 1.25rem; font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
+p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; max-width: 66ch; }
+.role { margin: 0 0 12px; font-weight: 600; color: var(--paper); }
+.bio { font-size: 1.1875rem; line-height: 1.55; margin-top: 22px; }
+.moves { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.moves a { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 7px; border: 1.5px solid #ffffff73; color: var(--paper); font-weight: 650; text-decoration: none; }
+.moves a:hover { border-color: var(--paper); background: #ffffff14; }
+.moves .main { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
+.moves .main:hover { background: var(--brand-light); border-color: var(--brand-light); }
+.links { list-style: none; display: flex; flex-wrap: wrap; gap: 0 22px; margin: 18px 0 0; padding: 0; }
+.links li { display: flex; align-items: center; min-height: 44px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.links a:hover { color: var(--brand-soft); }
+.impact { margin-top: clamp(36px, 5vw, 64px); }
+.impact h2 { font-size: 1.375rem; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px clamp(20px, 3vw, 44px); margin: 20px 0 0; }
+dt { font-size: clamp(1.5rem, 2.3vw, 2.05rem); font-weight: 690; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.1; }
+dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
+
+.skills { background: var(--sky-tests); padding-block: clamp(44px, 5vw, 76px); }
+.skills .inner { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 64px); align-items: center; }
+.scene-view { aspect-ratio: 8 / 7; }
+.groups { list-style: none; padding: 0; margin: 18px 0 0; }
+.groups li { padding: 4px 16px 14px; border-radius: 12px; }
+.groups .on { background: #ffffff1a; }
+.groups button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--paper); font: inherit; font-stretch: inherit; text-align: left; cursor: pointer; }
+.groups button:hover { color: var(--brand-soft); }
+.groups p { margin: 0; line-height: 1.5; }
+
+.path { max-width: 1440px; margin: auto; padding: clamp(44px, 6vw, 84px) var(--gutter); }
+.path section + section { margin-top: clamp(44px, 5vw, 72px); }
+.path ol { list-style: none; padding: 0; margin: 12px 0 0; }
+.path li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 3.2fr); gap: 6px clamp(20px, 4vw, 60px); padding-block: 26px; border-bottom: 1px solid var(--rule); }
+.path time { font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.path .place { margin-top: 4px; font-weight: 600; color: var(--paper); }
+.path li p:last-child:not(.place) { margin-top: 10px; }
+@media (scripting: none) { .groups .on { background: none; } }
+@media (max-width: 899px) {
+  .about-page { margin-top: -67px; }
+  .who { padding-top: calc(67px + 26px); }
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .portrait { order: -1; justify-self: start; width: 132px; border-radius: 18px; }
+  .skills .inner { grid-template-columns: minmax(0, 1fr); }
+  .scene-view { margin-inline: calc(-.5 * var(--gutter)); }
+  .path li { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
 }
-.main-content .container > .row + .row { border-top:1px solid #394442; margin-top:44px; padding-top:44px; }
-.main-content .container > .row > div:only-child { flex:0 0 100%; max-width:100%; }
+/* Tablets held upright, and phones held sideways. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .intro { grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
+  .portrait { order: 0; width: 210px; justify-self: end; }
+  dl { grid-template-columns: 1fr 1fr; }
+  .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
+  .path li { grid-template-columns: 160px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { .groups li { transition: background-color .2s; } .moves a { transition: background-color .15s, border-color .15s; } }
 </style>

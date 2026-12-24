@@ -43,16 +43,17 @@ const group = ref<Group>('homepage')
 const current = computed(() => props.layout.blocks[group.value])
 const notice = ref('')
 const names:Record<string,string> = {
-  intro:'Introduction', ai:'Applied AI', connect:'More links', hero:'Hero', retrieval:'3D search',
-  stories:'AI stories and MCP demo', bio:'Biography', timeline:'Work and education', filters:'Category filters',
+  scenes:'Project scenes', intro:'Introduction', search:'Large search', workers:'Event workers', tests:'Online exam', ai:'AI tools', connect:'Contact', hero:'Hero',
+  bio:'Biography', timeline:'Work and education', filters:'Category filters',
   path:'Architecture stages', technology:'Technology stack', artwork:'Image or model', next:'Next project',
   diagram:'3D walkthrough', story:'Engineering story', example:'Interactive example', channels:'Contact details',
-  form:'Message form', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', projects:'Projects',
+  form:'Message form', portfolio:'Projects', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', projects:'Projects',
 }
 const fieldNames:Record<string,string> = {
   name:'Name field',email:'Email field',subject:'Optional subject field',message:'Message field',
-  projects:'Hero work button',contact:'Hero contact button',tour:'3D tour button', search:'Search link',
-  aiIntro:'AI introduction', about:'About link', portfolioIntro:'Projects introduction', talk:'Contact heading',
+  ask:'Label above the request box', launch:'Request button', projects:'Projects button', contact:'Contact button',
+  work:'Projects heading', reply:'Contact stop heading', replyNote:'Contact stop text', expertise:'Skills heading', experience:'Experience heading',
+  about:'About link', portfolioIntro:'Projects introduction', talk:'Contact heading',
   note:'Contact introduction',send:'Send button',identity:'Footer name',alias:'Footer alias',copyright:'Copyright after year',
 }
 const title = (key:string) => names[key] || key.charAt(0).toUpperCase()+key.slice(1)
@@ -64,9 +65,9 @@ const page = computed(() => {
 })
 const hint = computed(() => {
   if(group.value==='fields') return 'Name, email and message are required. The subject line can be hidden.'
-  if(group.value==='hero') return 'Choose which block comes first on mobile. On desktop the portrait and introduction swap sides.'
+  if(group.value==='hero') return 'Choose whether your photo appears above or below the introduction.'
   if(group.value==='navigation') return 'The same order applies to the desktop links and mobile navigation bar.'
-  if(group.value==='homepage') return 'Use the area selector to arrange the content inside each section.'
+  if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene. Choose the projects inside “Project scenes” below.'
   if(['card','details','study','story'].includes(group.value)) return 'This sets the common layout. Edit individual content and display order in Projects.'
   return 'At least one item stays visible. An item without content may be omitted. Hidden content remains public data.'
 })

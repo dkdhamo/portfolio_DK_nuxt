@@ -1,18 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defaults, validHome } from '../shared/home'
+import { defaultHome, upgradeHome, validHome } from '../shared/home'
+const defaults = defaultHome()
 import { allowedAdmin, validWrite } from '../server/database/admin-policy'
 
-test('home sections can be reordered or hidden, and retain all required fields', () => {
+test('invalid homepage content is rejected', () => {
   assert.ok(validHome(defaults))
-  assert.ok(validHome({ ...defaults, sections: [...defaults.sections].reverse(), hidden: ['Impact'] }))
-  for (const change of [{ sections: ['Impact','Impact','Background'] }, { hidden: ['X'] },
-    { technologies: [''] }, { passages: [] }, { impact: null }, { extra: true }]) {
+  for (const change of [{ technologies: [''] }, { passages: [] }, { stops: null }, { world: { enabled: true } }, { layout: undefined }, { extra: true }]) {
     assert.equal(validHome({ ...defaults, ...change }), false)
   }
   const data = structuredClone(defaults)
   data.stories[0]!.to = '//example.invalid'
   assert.equal(validHome(data), false)
+})
+
+test('revisions from the previous homepage upgrade without losing edits', () => {
+  const old = { ...structuredClone(defaults), sections: ['Background', 'Impact', 'Applied AI'], hidden: ['Impact'], impact: [], technologies: ['Edited'], layout: undefined, stops: undefined, world: undefined }
+  const home = upgradeHome(old)
+  assert.ok(validHome(home))
+  assert.deepEqual(home.technologies, ['Edited'])
+  assert.equal(home.layout.blocks.homepage.order[1], 'projects')
+  assert.ok(home.layout.blocks.homepage.hidden.includes('search'))
+  assert.equal('impact' in home, false)
+  assert.ok(validHome(upgradeHome(undefined)))
+})
+
+test('revisions from before the current stops keep other edits but take the new stop texts', () => {
+  const old = structuredClone(defaults) as any
+  old.world = { enabled: false, idleMotion: true, searchBefore: 850, searchAfter: 200, coverageBefore: 40, coverageAfter: 85 }
+  old.stories = [{ to: '/portfolio/a', link: 'Explore the Azure DevOps integration' }, { to: '/portfolio/b', link: 'Explore the knowledge assistant' }]
+  old.stops.search.title = 'An older claim'; old.technologies = ['Kept']; delete old.findings
+  const home = upgradeHome(old)
+  assert.ok(validHome(home)); assert.deepEqual(home.technologies, ['Kept']); assert.equal(home.world.enabled, false)
+  assert.equal(home.stops.search.title, defaults.stops.search.title); assert.deepEqual(home.stories, defaults.stories)
+  const edited = structuredClone(defaults); edited.stops.search.title = 'My own heading'
+  assert.equal(upgradeHome(edited).stops.search.title, 'My own heading')
 })
 
 test('owner is checked on each request and local access requires explicit context', () => {

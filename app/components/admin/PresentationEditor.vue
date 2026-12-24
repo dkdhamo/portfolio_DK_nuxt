@@ -1,10 +1,25 @@
 <template>
+  <details class="editor" open>
+    <summary>Category and 3D model</summary>
+    <p>The model and its colours appear on the homepage, the Projects page and the case study.</p>
+    <div class="look">
+      <div>
+        <label>3D model<select v-model="value.model" class="admin-input">
+          <option :value="undefined">Default ({{ modelNames[defaults.model] }})</option>
+          <option v-for="(name, key) in modelNames" :key="key" :value="key">{{ name }}</option>
+        </select></label>
+        <label>Category for the filter<input v-model="value.category" maxlength="24" class="admin-input" :placeholder="defaults.category" /></label>
+        <label>Type of work<input v-model="value.context" maxlength="32" class="admin-input" :placeholder="defaults.context" /></label>
+      </div>
+      <StillPicture role="img" aria-label="Model preview" class="shape" :name="'model-' + shown" :width="320" :height="260" :style="{ background: modelSky(shown) }" />
+    </div>
+  </details>
   <details class="editor">
     <summary>Search and sharing</summary>
-    <p>Leave fields empty to use the case study defaults. <NuxtLink to="/admin/media" target="_blank">Open media library ↗</NuxtLink></p>
+    <p>Leave fields empty to use the case study defaults.</p>
     <label>Search title<input v-model="value.title" maxlength="90" class="admin-input" /></label>
     <label>Search description<textarea v-model="value.description" maxlength="200" class="admin-input" /></label>
-    <label>Share image URL<input v-model="value.image" maxlength="500" class="admin-input" /></label>
+    <AdminImageField v-model="value.image" label="Share image" hint="shown when someone shares the link" @caption="text => value.alt ||= text" />
     <label>Image description<input v-model="value.alt" maxlength="160" class="admin-input" :required="!!value.image" /></label>
   </details>
   <details class="editor">
@@ -19,7 +34,7 @@
         <legend>Stage {{ i + 1 }}</legend>
         <label>Label<input class="admin-input" v-model="stage.label" maxlength="32" /></label>
         <label>3D object<select v-model="stage.model" class="admin-input">
-          <option v-for="model in models" :key="model">{{ model }}</option>
+          <option v-for="(name, key) in models" :key="key" :value="key">{{ name }}</option>
         </select></label>
         <label>Explanation<textarea class="admin-input" v-model="stage.detail" maxlength="500" /></label>
       </fieldset>
@@ -43,15 +58,21 @@
 </template>
 <script setup lang="ts">
 import { validFlow, type Presentation } from '#shared/publishing'
-import { walkthrough } from '#shared/architecture'
-const props = defineProps<{value:Presentation}>()
+import { moduleNames, walkthrough } from '#shared/architecture'
+import { modelNames, projectMeta } from '#shared/projectMeta'
+const props = defineProps<{ value: Presentation; slug: string; projectType: string }>()
+const defaults = computed(() => projectMeta(props.slug, props.projectType))
+const shown = computed(() => props.value.model || defaults.value.model)
 const flow = computed(() => props.value.flow)
-const models = ['terminal','server','store','pages','index','basket']
+const models = moduleNames
 function enable() {
   props.value.flow = structuredClone(walkthrough('azure-devops-mcp-server')!)
 }
 </script>
 <style scoped>
+.look { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 20px; align-items: center; }
+.look .shape { width: 100%; aspect-ratio: 16 / 13; border-radius: 12px; }
+@media (max-width: 720px) { .look { grid-template-columns: minmax(0, 1fr); } }
 .editor { padding-block: 14px; border-top: 1px solid #becaca; margin-block: 12px; overflow-wrap: anywhere; }
 summary { font-weight: 700; cursor: pointer; padding: 14px; background: #eef5f3; border-radius: 8px; color: #173f37; }
 summary:focus-visible { outline: 3px solid #107265; }

@@ -1,4 +1,4 @@
-import { blob, integer, real, text, sqliteTable, index } from 'drizzle-orm/sqlite-core'
+import { blob, integer, primaryKey, real, text, sqliteTable, index } from 'drizzle-orm/sqlite-core'
 
 export const personalInfo = sqliteTable('personal_info', {
   id: integer('id').primaryKey(),
@@ -21,7 +21,7 @@ export const personalInfo = sqliteTable('personal_info', {
 })
 
 // Impact metrics shown on /about. Free-form label/value so they can say
-// "40% → 85%" rather than only counting whole numbers.
+// "30+ components" rather than only counting whole numbers.
 export const highlights = sqliteTable('highlights', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   value: text('value').notNull(),
@@ -176,5 +176,17 @@ export const activity = sqliteTable('studio_activity', {
   actor: text('actor').notNull(),
   action: text('action').notNull(),
   target: text('target').notNull(),
+  created: integer('created').notNull(),
+})
+/** Skills, experience entries and highlights that are kept but not shown. */
+export const hidden = sqliteTable('studio_hidden', {
+  kind: text('kind').notNull(),
+  entry: integer('entry').notNull(),
+}, table => [primaryKey({ columns: [table.kind, table.entry] })])
+export const files = sqliteTable('studio_files', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  bytes: blob('bytes', { mode: 'buffer' }).notNull(),
+  size: integer('size').notNull(),
   created: integer('created').notNull(),
 })

@@ -24,6 +24,8 @@ export default defineNuxtConfig({
   // Cache component styles as compressed assets across page visits.
   features: { inlineStyles: false },
 
+  vite: { optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] } },
+
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {
     // Must match the host that actually serves: the apex 308-redirects to www.
@@ -33,7 +35,6 @@ export default defineNuxtConfig({
 
   modules: [
     'nuxt-auth-utils',
-    '@nuxt/fonts',
     '@nuxt/image',
     ...(process.env.VERCEL ? ['@vercel/speed-insights'] : []),
     '@nuxtjs/sitemap',
@@ -55,14 +56,6 @@ export default defineNuxtConfig({
     '~/assets/css/style.css',
   ],
 
-  // @nuxt/fonts: auto-detects Poppins + Open Sans from style.css, serves them locally
-  fonts: {
-    defaults: { preload: false },
-    families: [
-      { name: 'Poppins', weights: [400, 600, 800], styles: ['normal'] },
-    ],
-  },
-
   // @nuxt/image: quality + formats; Vercel provider auto-selected via nitro preset
   image: {
     quality: 80,
@@ -78,7 +71,7 @@ export default defineNuxtConfig({
         // transparent placeholder, which Google can't parse — that's why the
         // search result showed a generic globe instead of an icon.
         { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
-        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { key: 'tab-icon', rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
         { rel: 'manifest', href: '/site.webmanifest' },
       ],
@@ -108,10 +101,18 @@ export default defineNuxtConfig({
     // Gzip + Brotli compress all public assets
     compressPublicAssets: { brotli: true, gzip: true },
     routeRules: {
+      '/**': { headers: {
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'SAMEORIGIN',
+        'referrer-policy': 'strict-origin-when-cross-origin',
+        'cross-origin-opener-policy': 'same-origin',
+        'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      } },
       // Long-lived cache for all static assets (hashed filenames mean safe to cache forever)
       '/css/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/img/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+      '/img/scenes/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/js/**':    { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // API routes: short cache, revalidate in background
       '/api/**':   { headers: { 'cache-control': 'public, s-maxage=60, stale-while-revalidate=600' } },

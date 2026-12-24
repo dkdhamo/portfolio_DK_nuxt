@@ -1,73 +1,40 @@
-import { validLayout, type Layout } from './layout'
+import { initialLayout, normalizeLayout, validLayout, type Layout } from './layout'
+import { defaultStops, defaultWorld, mostPeople, stopKeys, validStops, validWorld } from './journey'
+import { validScenes, type SceneChoice } from './scenes'
+import { defaultTheme, emptyPages, themeProblems, validLinks, validPages, type SiteLink } from './site'
 export const defaults = {
-  "sections": [
-    "Impact",
-    "Applied AI",
-    "Background"
-  ],
-  "hidden": [] as string[],
   "technologies": [
     "ASP.NET Core",
+    "Kafka",
     "Elasticsearch",
     "React"
   ],
-  "impact": [
-    {
-      "area": "Event processing",
-      "title": "Improved recovery for event workers",
-      "detail": "When processing stops, a worker needs a clear way to resume. I led a migration that gave the team more control over pausing, resuming and recovering event workers."
-    },
-    {
-      "area": "Diagnostics",
-      "title": "Connected logs and tests in one AI tool",
-      "detail": "A slower test tells you something changed. To help developers investigate why, I built a read-only assistant that brings test results, logs and metrics into one conversation."
-    },
-    {
-      "area": "Search",
-      "title": "Enabled larger Elasticsearch queries",
-      "detail": "A query limit blocked searches across large sets of values. I fixed the Elasticsearch query so users could submit the entire set in one production request."
-    }
-  ],
   "stories": [
     {
-      "context": "Professional work",
-      "title": "Azure DevOps assistant",
-      "description": "I built a Model Context Protocol (MCP) server in TypeScript so developers can ask an assistant about a build without leaving their workflow.",
       "to": "/portfolio/azure-devops-mcp-server",
-      "link": "Explore the Azure DevOps integration"
+      "link": "Azure DevOps integration"
     },
     {
-      "context": "Academic project",
-      "title": "Document search with RAG",
-      "description": "I used retrieval-augmented generation (RAG) to answer questions from technical documents. Pinecone finds relevant passages and a React interface streams the answer.",
       "to": "/portfolio/rag-knowledge-assistant",
-      "link": "Explore the knowledge assistant"
+      "link": "Knowledge assistant"
     }
   ],
   "expertise": [
     {
       "name": "Backend & search",
-      "stack": "C#, ASP.NET Core, Elasticsearch, Redis",
-      "link": "Search in production",
-      "to": "role:Software Engineer"
+      "stack": "C#, ASP.NET Core, Elasticsearch, MongoDB, Redis"
+    },
+    {
+      "name": "Event processing",
+      "stack": "Kafka, Akka.NET Streams"
     },
     {
       "name": "Applied AI",
-      "stack": "Node.js, TypeScript, Model Context Protocol",
-      "link": "Azure DevOps MCP server",
-      "to": "/portfolio/azure-devops-mcp-server"
+      "stack": "Claude Code, Model Context Protocol, Node.js"
     },
     {
-      "name": "Full-stack development",
-      "stack": "React, Material UI, .NET, SQL Server",
-      "link": "Shared UI components",
-      "to": "role:Full Stack Engineer"
-    },
-    {
-      "name": "Retrieval & semantic search",
-      "stack": "Embeddings, Pinecone, React, TypeScript",
-      "link": "Academic RAG assistant",
-      "to": "/portfolio/rag-knowledge-assistant"
+      "name": "Front end",
+      "stack": "React, TypeScript, Material UI"
     }
   ],
   "passages": [
@@ -100,10 +67,69 @@ export const defaults = {
       "state": "Completed · Succeeded",
       "answer": "Build 42 passed. This confirms the build succeeded, but doesn’t confirm deployment."
     }
-  ]
+  ],
+  "findings": [
+    {
+      "source": "Test results",
+      "text": "Searches took three times as long as last night, starting at 02:10."
+    },
+    {
+      "source": "Metrics",
+      "text": "One worker reached its memory limit at 02:09."
+    },
+    {
+      "source": "Logs",
+      "text": "That worker restarted twice between 02:09 and 02:14."
+    },
+    {
+      "source": "Likely cause",
+      "text": "The worker ran out of memory, and searches waited while it restarted."
+    }
+  ],
+  "stops": defaultStops,
+  "world": defaultWorld,
+  "theme": defaultTheme,
+  "pages": emptyPages(),
+  "links": [] as SiteLink[],
+  "scenes": [] as SceneChoice[],
 }
 
-export type Homepage = typeof defaults & { layout?: Layout; seo?: { title: string; description: string; image: string } }
+export type Seo = { title: string; description: string; image: string }
+export type Homepage = typeof defaults & { layout: Layout; seo?: Seo }
+export const defaultHome = (): Homepage => structuredClone({ ...defaults, layout: initialLayout() })
+
+/** Defaults from before the stops were rebuilt. A saved copy that was never edited takes the new default. */
+const former = {
+  technologies: 'ASP.NET Core|Elasticsearch|React',
+  stories: 'Explore the Azure DevOps integration|Explore the knowledge assistant',
+  expertise: 'C#, ASP.NET Core, Elasticsearch, Redis|Node.js, TypeScript, Model Context Protocol|React, Material UI, .NET, SQL Server|Embeddings, Pinecone, React, TypeScript',
+}
+/** Reads any earlier revision and returns the current structure. Unknown fields are dropped. */
+export function upgradeHome(saved: unknown): Homepage {
+  const home = defaultHome()
+  if (!saved || typeof saved !== 'object') return home
+  const old = structuredClone(saved) as Record<string, any>
+  if (Array.isArray(old.technologies)) home.technologies = old.technologies
+  for (const key of collections) {
+    if (!Array.isArray(old[key])) continue
+    const fields = Object.keys(defaults[key][0]!)
+    ;(home as any)[key] = old[key].map((row: Record<string, string>) => Object.fromEntries(fields.map(field => [field, row?.[field] ?? ''])))
+  }
+  if (home.technologies.join('|') === former.technologies) home.technologies = defaultHome().technologies
+  if (home.stories.map(item => item.link).join('|') === former.stories) home.stories = defaultHome().stories
+  if (home.expertise.map(item => item.stack).join('|') === former.expertise) home.expertise = defaultHome().expertise
+  if (old.seo) home.seo = old.seo
+  home.layout = old.layout ? normalizeLayout(old.layout) : initialLayout(old)
+  // The stops were rebuilt around new demonstrations, so older text would describe something else.
+  const current = old.world && 'limit' in old.world
+  if (current) for (const key of stopKeys) home.stops[key] = { ...home.stops[key], ...old.stops?.[key] }
+  for (const key of Object.keys(home.world) as (keyof typeof home.world)[]) if (old.world && key in old.world) (home.world as any)[key] = old.world[key]
+  if (old.theme && !themeProblems(old.theme).length) home.theme = old.theme
+  if (validPages(old.pages)) home.pages = old.pages
+  if (validLinks(old.links, true)) home.links = old.links
+  if (validScenes(old.scenes)) home.scenes = old.scenes
+  return home
+}
 
 function validSeo(seo: Homepage['seo']) {
   if (seo === undefined) return true
@@ -113,20 +139,38 @@ function validSeo(seo: Homepage['seo']) {
     typeof seo.image === 'string' && seo.image.length <= 256 &&
     (!seo.image || /^\/[\w/-]+\.(?:png|jpg|jpeg|webp)$/i.test(seo.image))
 }
-export const collections = ['impact', 'stories', 'expertise', 'passages', 'builds'] as const
+export const collections = ['stories', 'expertise', 'passages', 'builds', 'findings'] as const
 
+const areas = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents', builds: 'Sample build records', findings: 'Sample load test findings' }
+/** Names the parts that stop a publish, in words the owner can act on. */
+export function homeProblems(data: Homepage): string[] {
+  const problems: string[] = []
+  const blank = (v: unknown) => typeof v !== 'string' || !v.trim()
+  if (data.technologies.some(blank)) problems.push('Introduction: a technology is empty.')
+  if (Object.values(data.layout.copy).some(blank)) problems.push('Headings, buttons and site text: a field is empty.')
+  if (!validSeo(data.seo)) problems.push('Homepage sharing: use an image path from this site ending in png, jpg or webp.')
+  for (const key of stopKeys) {
+    const { label, title, detail } = data.stops[key]
+    if ([label, title, detail].some(blank)) problems.push(`Stop ${label.trim() || key}: name, heading and text are required.`)
+  }
+  if (!validWorld(data.world)) problems.push(`Demo numbers: the largest search must be above the limit (at least 1,000), and the load test must be above the live exam (100 to ${mostPeople}).`)
+  problems.push(...themeProblems(data.theme).map(text => 'Colours: ' + text))
+  if (!validLinks(data.links)) problems.push('Extra links: each one needs a name and a full https address.')
+  for (const key of collections) for (const [i, row] of (data[key] as Record<string, string>[]).entries()) {
+    if (Object.values(row).some(blank)) problems.push(`${areas[key]}, entry ${i + 1}: every field is required.`)
+    else if (row.to && !/^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to)) problems.push(`${areas[key]}, entry ${i + 1}: use /about, /portfolio or /portfolio/project-slug.`)
+  }
+  return problems.length || validHome(data) ? problems : ['Some content has the wrong shape. Reload the page and try again.']
+}
 export function validHome(value: unknown, incomplete = false): value is Homepage {
   if (!value || typeof value !== 'object') return false
   const data = value as Homepage
   const validText = (v: unknown, limit: number) =>
     typeof v === 'string' && (incomplete || v.trim().length > 0) && v.length <= limit
-  const sections = (items: unknown): items is string[] =>
-    Array.isArray(items) && new Set(items).size === items.length &&
-    items.every(item => defaults.sections.includes(item))
-  if (!sections(data.sections) || data.sections.length !== defaults.sections.length ||
-      !sections(data.hidden) || !Array.isArray(data.technologies) ||
+  if (!Array.isArray(data.technologies) ||
       data.technologies.length < 1 || data.technologies.length > 6 || !data.technologies.every(v => validText(v, 28))) return false
-  if (data.layout !== undefined && !validLayout(data.layout, incomplete)) return false
+  if (!validLayout(data.layout, incomplete) || !validStops(data.stops, incomplete) || !validWorld(data.world)) return false
+  if (themeProblems(data.theme).length || !validPages(data.pages) || !validLinks(data.links, incomplete) || !validScenes(data.scenes)) return false
   if (!validSeo(data.seo) || Object.keys(data).some(key => key !== 'seo' && key !== 'layout' && !Object.hasOwn(defaults, key))) return false
   return collections.every(key => {
     const rows: Record<string, string>[] = data[key]
@@ -134,8 +178,7 @@ export function validHome(value: unknown, incomplete = false): value is Homepage
     return Array.isArray(rows) && (key === 'passages' ? rows.length === 3 : rows.length >= 1 && rows.length <= 9) && rows.every(row =>
       row && typeof row === 'object' && Object.keys(row).length === fields.length &&
       fields.every(field => validText(row[field], ['detail','description','answer','text'].includes(field) ? 450 : 120)) &&
-      (!row.to || /^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to) ||
-        (key === 'expertise' && /^role:[^<>]+$/.test(row.to)))
+      (!row.to || /^\/(?:about|portfolio(?:\/[a-z0-9-]+)?)$/.test(row.to))
     )
   })
 }

@@ -1,24 +1,34 @@
 <template>
-  <article class="site-width study">
-    <NuxtLink class="cs-back" :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
+  <article class="study" :style="{ '--sky': modelSky(study.model) }">
     <header>
-      <strong>{{ study.context }}</strong>
-      <h1>{{ project.title }}</h1>
-      <p>{{ project.summary }}</p>
-      <nav class="study-jumps" aria-label="In this case study">
-        <a v-if="flow && blocks('study').includes('diagram')" href="#diagram">3D walkthrough</a>
-        <a v-if="project.problem && hasStory('challenge')" href="#challenge">Challenge</a>
-        <a v-if="project.approach && hasStory('approach')" href="#approach">Approach</a>
-        <a v-if="project.outcome && hasStory('outcome')" href="#outcome">{{ study.context === 'Learning exercise' ? 'Lessons' : 'Outcome' }}</a>
-      </nav>
+      <div class="intro">
+        <NuxtLink class="cs-back" :to="workLink"><span aria-hidden="true">←</span> {{ filter ? filter + ' projects' : copy.work }}</NuxtLink>
+        <h1>{{ project.title }}</h1>
+        <p class="lead">{{ project.summary }}</p>
+        <dl>
+          <div><dt>Type</dt><dd>{{ study.context }}</dd></div>
+          <div v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></div>
+          <div v-if="project.tools"><dt>Built with</dt><dd>{{ project.tools }}</dd></div>
+        </dl>
+        <div class="links">
+          <a v-if="isLiveLink && project.previewUrl" class="main" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live <span aria-hidden="true">↗</span></a>
+          <a v-if="project.repoUrl && /^https?:\/\//.test(project.repoUrl)" class="main" :href="project.repoUrl" target="_blank" rel="noopener" :data-track="'repo:' + slug">Source code <span aria-hidden="true">↗</span></a>
+          <nav class="study-jumps" aria-label="In this case study">
+            <a v-if="flow && blocks('study').includes('diagram')" href="#diagram">How it works</a>
+            <a v-if="project.problem && hasStory('challenge')" href="#challenge">Challenge</a>
+            <a v-if="project.approach && hasStory('approach')" href="#approach">Approach</a>
+            <a v-if="project.outcome && hasStory('outcome')" href="#outcome">{{ study.context === 'Learning exercise' ? 'Lessons' : 'Outcome' }}</a>
+          </nav>
+        </div>
+      </div>
+      <ModelView class="hero-model" :model="study.model" eager />
     </header>
     <SiteBlocks group="study">
       <template #diagram>
-        <ArchitectureView id="diagram" tabindex="-1" v-if="flow" :flow="flow" />
+        <ArchitectureView id="diagram" tabindex="-1" v-if="flow" :flow="flow" :model="study.model" />
       </template>
       <template #story>
-        <div class="columns">
-          <div>
+        <div class="story">
             <SiteBlocks group="story">
               <template #challenge>
                 <section id="challenge" tabindex="-1" v-if="project.problem">
@@ -39,32 +49,23 @@
                 </section>
               </template>
               <template #example>
-                <section v-if="slug === 'azure-devops-mcp-server'">
+                <section v-if="project.slug === 'azure-devops-mcp-server'">
                   <h2>Example build lookup</h2>
-                  <p>“Did the build pass?” The assistant requests the build status through my MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
+                  <p>“Did the build pass?” The assistant requests the build status through the MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
                   <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
                     <summary>{{ sample.state }}</summary>
                     <p>{{ sample.answer }}</p>
                   </details>
                   <small>Illustrative responses using fictional builds.</small>
                 </section>
-                <section v-else-if="slug === 'rag-knowledge-assistant' && blocks('homepage').includes('ai') && blocks('ai').includes('retrieval')">
+                <section v-else-if="project.slug === 'rag-knowledge-assistant'">
                   <h2>How a passage becomes an answer</h2>
-                  <p>In the <NuxtLink to="/#retrieval">interactive retrieval example</NuxtLink>, compare the selected passage with the answer it supports. Try an unrelated question next. With no matching words, the demo withholds an answer. My academic project used embeddings to retrieve related text.</p>
+                  <p>Search the sample guide. With no matching words it withholds an answer. My project used embeddings to retrieve related text, so the wording did not have to match.</p>
+                  <RetrievalLab :passages="passages" />
                 </section>
               </template>
             </SiteBlocks>
 
-          </div>
-          <aside aria-label="Project details">
-            <StudyFlow v-if="study.steps && !flow" :steps="study.steps" />
-            <dl>
-              <template v-if="project.tools"><dt>Tools</dt><dd>{{ project.tools }}</dd></template>
-              <template v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></template>
-            </dl>
-            <a v-if="isLiveLink && project.previewUrl" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live ↗</a>
-            <a v-if="project.repoUrl && /^https?:\/\//.test(project.repoUrl)" :href="project.repoUrl" target="_blank" rel="noopener" :data-track="'repo:' + slug">Source code ↗</a>
-          </aside>
         </div>
       </template>
       <template #gallery>
@@ -74,9 +75,11 @@
         </div>
       </template>
       <template #next>
-        <footer v-if="nextProject">
-          <NuxtLink :to="workLink">← {{ filter || 'All' }} work</NuxtLink>
-          <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">Next · {{ nextProject.title }}&nbsp;→</NuxtLink>
+        <footer v-if="nextProject" :style="{ '--sky': modelSky(nextProject.model) }">
+          <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">
+            <ModelView :model="nextProject.model" />
+            <span>Next project <i aria-hidden="true">→</i><b>{{ nextProject.title }}</b></span>
+          </NuxtLink>
         </footer>
       </template>
     </SiteBlocks>
@@ -87,10 +90,10 @@
 <script setup lang="ts">
 const {copy,blocks} = useSiteLayout()
 const hasStory = (key:string) => blocks('study').includes('story') && blocks('story').includes(key)
-import { defaults } from '#shared/home'
+import { defaultHome } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
-import { studyInfo } from '~/utils/studyInfo'
+import { projectMeta } from '#shared/projectMeta'
 
 const BASE = SITE_URL
 definePageMeta({ key: route => route.path })
@@ -98,10 +101,12 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
 const [{ data, error }, content] = await Promise.all([
-  useFetch(() => `/api/projects/${slug.value}`),
+  useFetch(() => `/api/projects/${slug.value}`, { key: 'project-' + slug.value }),
   useNuxtData<import('#shared/home').Homepage>('published-home'),
 ])
-const buildExamples = computed(() => content?.data.value?.builds ?? defaults.builds)
+const buildExamples = computed(() => content?.data.value?.builds ?? defaultHome().builds)
+const passages = computed(() => content?.data.value?.passages ?? defaultHome().passages)
+provide(switch3DKey, use3D(() => content?.data.value?.world.enabled ?? true))
 
 if (error.value || !data.value) {
   const status = error.value?.statusCode ?? error.value?.status
@@ -114,8 +119,8 @@ if (error.value || !data.value) {
 }
 
 const project = computed(() => data.value!)
-const flow = computed(() => walkthrough(slug.value, project.value?.presentation))
-const study = computed(() => studyInfo(project.value.slug, project.value.projectType))
+const flow = computed(() => walkthrough(project.value.slug, project.value.presentation))
+const study = computed(() => projectMeta(project.value.slug, project.value.projectType, project.value.presentation))
 const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
 
@@ -140,7 +145,7 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = project.value?.presentation?.image || (!study.value.steps && project.value?.thumbnailUrl) || '/img/dk-share.png'
+  const img = project.value?.presentation?.image || project.value?.thumbnailUrl || '/img/share/home.jpg'
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
@@ -167,6 +172,7 @@ useSeoMeta({
     description: seoDescription.value,
     url: `${BASE}/portfolio/${slug.value}`,
     image: ogImage.value,
+    alt: `3D model for the ${project.value.title} case study`,
     type: 'article',
   }),
   ...(project.value.presentation?.image ? { ogImageAlt: project.value.presentation.alt, twitterImageAlt: project.value.presentation.alt } : {}),
@@ -219,44 +225,72 @@ useHead({
 </script>
 
 <style scoped>
+.study, .study :deep(*) { box-sizing: border-box; }
+.study { overflow-wrap: anywhere; margin-top: -75px; }
+header { background: var(--sky); padding: calc(75px + 36px) var(--gutter) 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; }
+.hero-model { width: 100%; aspect-ratio: 8 / 6.6; }
+.cs-back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; font-size: 1rem; text-decoration: none; text-transform: none; letter-spacing: 0; }
+.cs-back:hover { color: var(--brand-soft); }
+h1 { font-size: clamp(2rem, 4.2vw, 3.7rem); font-weight: 680; font-stretch: 120%; letter-spacing: -.022em; line-height: 1.02; margin: 12px 0 0; text-wrap: balance; }
+p, dd { font-size: 1.0625rem; line-height: 1.65; color: #e6e5dd; }
+.lead { font-size: 1.1875rem; line-height: 1.55; max-width: 52ch; margin: 20px 0 0; }
+dl { margin: 24px 0 0; display: grid; gap: 8px; }
+dl div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; }
+dt { font-weight: 600; font-size: 1rem; line-height: 1.65; }
+dd { margin: 0; font-size: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin-top: 24px; }
+.main { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 7px; background: var(--brand); color: #1a0f07; font-weight: 650; text-decoration: none; }
+.main:hover { background: var(--brand-light); }
+.study-jumps { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.study-jumps a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.study-jumps a:hover { color: var(--brand-soft); }
+.story { max-width: 1440px; margin: auto; padding: clamp(44px, 6vw, 84px) var(--gutter); }
+.story section + section { margin-top: 46px; }
+h2 { font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.15; margin: 0; }
+.story section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 0 clamp(24px, 4vw, 60px); align-items: start; }
+.story section > * { grid-column: 2; min-width: 0; }
+.story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
+.story section > h2 + p { margin-top: 0; }
+.story p { margin: 14px 0 0; max-width: 68ch; }
+.story .outcome { background: var(--sky); border-radius: 14px; padding: clamp(22px, 3.4vw, 40px); }
+.outcome p { font-size: 1.1875rem; line-height: 1.58; color: var(--paper); }
 .lookup { border-bottom: 1px solid var(--rule); }
-.lookup summary { cursor: pointer; color: var(--brand); padding-block: 12px; }
-.lookup p { padding-bottom: 12px; }
-.lookup + small { display: block; margin-top: 12px; }
-.study { padding-block: 32px 60px; overflow-wrap: anywhere; }
-.cs-back, aside a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); font-size: .98rem; text-transform: none; letter-spacing: 0; }
-header { padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
-strong, dt { color: var(--brand); font-weight: 600; }
-h1 { font-size: clamp(1.9rem, 3.8vw, 2.65rem); font-weight: 600; letter-spacing: -.045em; margin: 10px 0 16px; }
-p, dd { font: 1rem/1.7 'Open Sans', sans-serif; color: #dfdedc; max-width: 68ch; }
-header p { font-size: 1.18rem; }
-.columns { display: grid; grid-template-columns: 1.6fr minmax(340px, 1fr); gap: 6%; padding-block: 40px; align-items: start; }
-section + section { margin-top: 32px; }
-h2 { font-size: 1.45rem; font-weight: 600; letter-spacing: -.025em; }
-.outcome { border-left: 3px solid var(--brand); padding-left: 20px; }
-aside { background: #15201f; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
-dl { padding: 24px; margin: 0; }
-dd { margin: 6px 0 16px; }
-dd:last-child { margin: 6px 0 0; }
-aside a { margin: 0 24px 16px; }
-.gallery, footer { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
-.gallery img { width: calc(50% - 10px); height: auto; object-fit: contain; }
-footer { border-top: 1px solid var(--rule); padding-top: 30px; align-items: center; justify-content: space-between; }
-section a, footer a { color: var(--brand); }
-section p a { text-decoration: underline; text-underline-offset: .2em; }
-@media(max-width: 850px) {
-  .columns { grid-template-columns: 100%; gap: 24px; }
-  .gallery img { width: 100%; }
+.lookup summary { cursor: pointer; font-weight: 600; padding-block: 14px; }
+.lookup summary:hover { color: var(--brand-soft); }
+.lookup p { margin: 0; padding-bottom: 14px; }
+.lookup + small { display: block; margin-top: 12px; color: #c9ccc6; font-size: .875rem; }
+.story section[id] { scroll-margin-top: 28px; }
+.story section[id]:focus-visible { outline: 2px solid var(--brand); outline-offset: 8px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; padding: 0 var(--gutter) clamp(44px, 6vw, 84px); max-width: 1440px; margin: auto; }
+.gallery img { width: 100%; height: auto; border-radius: 10px; display: block; }
+footer { background: var(--sky); }
+.cs-next__link { display: grid; grid-template-columns: minmax(0, 380px) 1fr; align-items: center; gap: 30px; max-width: 1280px; margin: auto; padding: 26px var(--gutter); color: var(--paper); text-decoration: none; }
+.cs-next__link .model-view { aspect-ratio: 8 / 6; }
+.cs-next__link > span { font-size: 1.0625rem; }
+.cs-next__link i { font-style: normal; }
+.cs-next__link b { display: block; font-size: clamp(1.4rem, 3vw, 2.5rem); font-weight: 680; font-stretch: 118%; line-height: 1.1; letter-spacing: -.02em; margin-top: 6px; }
+.cs-next__link:is(:hover, :focus-visible) b { color: var(--brand-soft); }
+@media (max-width: 899px) {
+  .study { margin-top: -67px; }
+  header { grid-template-columns: minmax(0, 1fr); padding-top: calc(67px + 14px); }
+  .hero-model { order: -1; aspect-ratio: 8 / 6; }
+  .story section { grid-template-columns: minmax(0, 1fr); }
+  .story section > *, .story section > h2 { grid-area: auto; }
+  .story section > h2 + p { margin-top: 14px; }
 }
-.study-jumps { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:14px; }
-.study-jumps a { display:inline-flex; align-items:center; min-height:44px; font-size:.94rem; color:#a6e2d2; border-bottom:1px solid #45655d; }
-.study-jumps a:is(:hover,:focus-visible) { color:var(--brand); border-color:currentColor; }
-.study section[id] { scroll-margin-top:24px; }
-.study section[id]:focus-visible { outline:2px solid #8edfcc; outline-offset:5px; }
-@media(prefers-reduced-motion:no-preference){
-  .study-jumps a { transition:border-color .2s, color .2s, translate .24s var(--motion); }
-  .study-jumps a:hover { translate:0 -2px; }
-  .study section:target h2 { animation: target-title 1.4s ease; }
-  @keyframes target-title { 40% { color:var(--brand); } }
+/* Tablets held upright, and phones held sideways. */
+@media (min-width: 600px) and (max-width: 899px) {
+  header { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .hero-model { order: 0; aspect-ratio: 1; }
+  h1 { font-size: 2.3rem; }
+  .story section { grid-template-columns: 180px minmax(0, 1fr); }
+  .story section > * { grid-column: 2; }
+  .story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
+  .story section > h2 + p { margin-top: 0; }
+}
+@media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-next__link i { display: inline-block; transition: translate .25s var(--motion); }
+  .cs-next__link:is(:hover, :focus-visible) i { translate: 8px; }
 }
 </style>

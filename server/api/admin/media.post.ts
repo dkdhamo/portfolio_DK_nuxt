@@ -5,8 +5,8 @@ import { bounded } from '../../../shared/publishing'
 
 export default defineEventHandler(async event => {
   await requireAdmin(event)
-  const input = await readBody(event)
-  if (!bounded(input?.caption,160,true) || !bounded(input?.data,2800000,true)) throw createError({statusCode:400})
+  const input = await readJson(event, 3_000_000) as { caption?: unknown; data?: unknown } | null
+  if (!input || !bounded(input.caption,160,true) || !bounded(input.data,2800000,true)) throw createError({statusCode:400})
   const file = Buffer.from(input.data,'base64')
   if (file.length > 2097152) throw createError({statusCode:413})
   const normalized = await normalizeImage(file).catch(() => {

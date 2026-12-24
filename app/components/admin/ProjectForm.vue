@@ -6,7 +6,7 @@
         <input :id="prefix + '-1'" :value="modelValue.title" @input="set('title', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Project title" />
       </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-6">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-2'">Type</label>
         <select :id="prefix + '-2'" :value="modelValue.projectType" @change="set('projectType', ($event.target as HTMLSelectElement).value)" class="admin-input">
@@ -20,16 +20,10 @@
         </select>
       </div>
     </div>
-    <div class="col-md-3">
-      <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-3'">Order</label>
-        <input :id="prefix + '-3'" type="number" :value="modelValue.sortOrder" @input="set('sortOrder', parseInt(($event.target as HTMLInputElement).value) || 0)" class="admin-input" />
-      </div>
-    </div>
 
     <div class="col-md-6">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-4'">Slug <span class="admin-hint">URL: /portfolio/&lt;slug&gt; — leave blank to derive from the title</span></label>
+        <label class="admin-label" :for="prefix + '-4'">Web address name <span class="admin-hint">/portfolio/this-part. Leave empty to use the title</span></label>
         <input :id="prefix + '-4'" :value="modelValue.slug" @input="set('slug', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="azure-devops-mcp-server" />
       </div>
     </div>
@@ -92,11 +86,8 @@
       </div>
     </div>
 
-    <div class="col-md-9">
-      <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-14'">Thumbnail Image URL</label>
-        <input :id="prefix + '-14'" :value="modelValue.thumbnailUrl" @input="set('thumbnailUrl', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="/img/... or https://..." />
-      </div>
+    <div class="col-12">
+      <AdminImageField label="Cover image" hint="used in search results and shared links" :model-value="modelValue.thumbnailUrl ?? ''" @update:model-value="set('thumbnailUrl', $event)" />
     </div>
     <div class="col-md-3">
       <div class="admin-form-group">
@@ -109,13 +100,10 @@
     </div>
 
     <div class="col-12">
-      <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-16'">Gallery Images <span class="admin-hint">one URL per line, shown on the case study page</span></label>
-        <textarea :id="prefix + '-16'" :value="modelValue.imagesRaw" @input="set('imagesRaw', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="3" placeholder="/img/projects/one.png&#10;/img/projects/two.png"></textarea>
-      </div>
+      <AdminImageList :model-value="modelValue.imagesRaw ?? ''" @update:model-value="set('imagesRaw', $event)" />
     </div>
     <div class="col-12">
-      <AdminPresentationEditor v-if="modelValue.presentation" :value="modelValue.presentation" />
+      <AdminPresentationEditor v-if="modelValue.presentation" :value="modelValue.presentation" :slug="String(modelValue.slug ?? '')" :project-type="String(modelValue.projectType ?? '')" />
     </div>
   </div>
 </template>

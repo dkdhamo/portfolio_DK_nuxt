@@ -1,10 +1,12 @@
 import type { H3Event } from 'h3'
 import { createError, getRequestHeader, readRawBody } from 'h3'
 import type { ContactMessage } from '../../shared/contact'
+import { createLimiter } from './limits'
 
-const maxBytes = 32 * 1024
+export const readContactBody = (event: H3Event) => readJson(event, 32 * 1024)
 
-export async function readContactBody(event: H3Event): Promise<unknown> {
+/** Reads JSON while counting bytes, so a missing or false Content-Length cannot exceed the limit. */
+export async function readJson(event: H3Event, maxBytes: number): Promise<unknown> {
   const type = getRequestHeader(event, 'content-type')?.split(';')[0]?.trim().toLowerCase()
   if (type !== 'application/json') throw createError({ statusCode: 415, statusMessage: 'Expected JSON' })
   const tooLarge = () => createError({ statusCode: 413, statusMessage: 'Message too large' })
@@ -35,25 +37,7 @@ export async function readContactBody(event: H3Event): Promise<unknown> {
   }
 }
 
-// A bounded, per-process guard. Use a shared edge rule for a cross-instance quota.
-export function createContactLimiter() {
-  const buckets = new Map<string, { count: number; until: number }>()
-  return (key: string, now = Date.now()) => {
-    for (const [address, bucket] of buckets) {
-      if (bucket.until > now) break
-      buckets.delete(address)
-    }
-    const current = buckets.get(key)
-    if (!current) {
-      if (buckets.size >= 4096) return 60
-      buckets.set(key, { count: 1, until: now + 600_000 })
-      return 0
-    }
-    if (current.count >= 5) return Math.ceil((current.until - now) / 1000)
-    current.count++
-    return 0
-  }
-}
+export const createContactLimiter = () => createLimiter(5, 600_000)
 
 export function contactNotification(input: ContactMessage, recipient: string) {
   return {

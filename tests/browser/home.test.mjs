@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { checkWidth, visit } from './helpers.mjs'
+
+const no3D = { disableGL: true }
+const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
+
+test('name, role, work and contact are readable without scripts', async t => {
+  const page = await visit(t, '/', 320, { javaScriptEnabled: false })
+  assert.equal(await page.locator('h1').count(), 1)
+  assert.match(await page.locator('link[rel=canonical]').getAttribute('href'), /^https:\/\//)
+  for (const block of await page.locator('script[type="application/ld+json"]').allTextContents()) JSON.parse(block)
+  for (const id of ['search', 'workers', 'tests', 'ai', 'projects', 'background', 'connect']) assert.ok(await page.locator('#' + id + ' h2').first().isVisible(), id)
+  assert.equal(await page.locator('.picks a:visible').count(), 6)
+  assert.ok(await page.locator('.actions a, .moves a[href="/contact"]').first().isVisible())
+  // Controls that need scripts are not offered.
+  assert.equal(await page.locator('.stop button:visible:not(.picks button)').count(), 0)
+  await checkWidth(page)
+})
+
+test('a typed question travels to the assistant and gets a sourced answer', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  const sent = []
+  page.on('request', request => sent.push(request.url() + (request.postData() ?? '')))
+  await page.locator('#request').fill('Where can I check a build canary?')
+  await page.locator('#request').press('Enter')
+  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await show(page, 'ai')
+  const answer = page.locator('.answer')
+  await answer.getByText('Source:').waitFor()
+  assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), 'Where can I check a build canary?')
+  assert.ok(!sent.some(text => text.includes('canary')), 'the question stays in the browser')
+  await page.getByRole('button', { name: 'How do I undo a release?' }).press('Enter')
+  await answer.getByText('redeploy the last stable version').waitFor()
+  await checkWidth(page)
+})
+
+test('a failed load test is explained with its evidence', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  await show(page, 'ai')
+  await page.getByRole('button', { name: 'Why did the load test fail?' }).click()
+  const answer = page.locator('.answer [role=status]')
+  for (const source of ['Test results', 'Metrics', 'Logs', 'Likely cause']) await answer.getByText(source).waitFor()
+  await checkWidth(page)
+})
+
+test('a question without an answer goes to the contact form and the receipt remembers the visit', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  const urls = []
+  page.on('request', request => urls.push(request.url() + (request.postData() ?? '')))
+  await page.locator('#request').fill('Are you free in zebra month?')
+  await page.locator('#request').press('Enter')
+  await show(page, 'search')
+  await page.getByRole('button', { name: 'Send the search' }).click()
+  await page.waitForTimeout(700)
+  await show(page, 'ai')
+  const hand = page.getByRole('button', { name: 'Send this question to me instead' })
+  await hand.waitFor()
+  await page.waitForTimeout(700)
+  await show(page, 'connect')
+  const receipt = page.locator('.receipt')
+  await receipt.getByText('Asked “Are you free in zebra month?”').waitFor()
+  await receipt.getByText('Searched 2,000,000 values').waitFor()
+  await checkWidth(page)
+  await show(page, 'ai')
+  await hand.click()
+  await page.waitForURL('**/contact')
+  await page.waitForFunction(() => document.querySelector('#contact-message')?.value === 'Are you free in zebra month?')
+  assert.ok(!urls.some(text => /zebra/.test(decodeURIComponent(text))), 'the words stay in the browser until the form is sent')
+})
+
+test('build answers separate a finished run from a passed one', async t => {
+  const page = await visit(t, '/', 820, { ...no3D, reducedMotion: 'reduce' })
+  await show(page, 'ai')
+  await page.getByRole('button', { name: 'Did build 42 pass?' }).click()
+  const record = page.getByLabel('Sample build record')
+  await record.selectOption({ index: 1 })
+  assert.match(await page.locator('.answer [role=status]').innerText(), /failed/)
+  await record.selectOption({ index: 2 })
+  assert.match(await page.locator('.answer [role=status]').innerText(), /deployment/)
+})
+
+test('the search, the workers and the exam hall respond without WebGL', async t => {
+  const page = await visit(t, '/', 360, no3D)
+  await show(page, 'search')
+  await page.getByRole('button', { name: 'Send the search' }).click()
+  await page.getByText('With 2,000,000 values the old search was refused').waitFor({ state: 'attached' })
+  await page.locator('.fates').getByText('Split and answered').waitFor()
+  await page.locator('#values').fill('0')
+  await page.getByRole('button', { name: 'Send the search' }).click()
+  await page.getByText('1,000 values are under the limit of 4,096').waitFor({ state: 'attached' })
+  await show(page, 'workers')
+  const workers = page.locator('.crew button')
+  for (let i = 0; i < 3; i++) await workers.nth(i).click()
+  assert.match(await page.locator('#workers [role=status]').innerText(), /Everything is stopped/)
+  await workers.first().click()
+  assert.equal(await workers.first().getAttribute('aria-pressed'), 'false')
+  await page.getByRole('button', { name: 'Send a bad event' }).click()
+  await page.locator('.crew').getByText('Try 2 of 3').waitFor()
+  await page.locator('#workers [role=status]').getByText(/The bad event fails/).waitFor()
+  await show(page, 'tests')
+  await page.getByRole('button', { name: 'Load test: 4,000' }).click()
+  await page.locator('output[for=people]').getByText('4,000').waitFor()
+  await page.locator('#people').fill('0')
+  await page.locator('#tests [role=status]').getByText('The hall is empty').waitFor()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await checkWidth(page)
+})
+
+test('each demonstration leads to its own case study', async t => {
+  const page = await visit(t, '/', 1366, { ...no3D, reducedMotion: 'reduce' })
+  for (const [stop, slug] of [['search', 'document-search-and-event-workers'], ['workers', 'document-search-and-event-workers'], ['tests', 'online-exam-platform'], ['ai', 'load-test-analysis-agent']]) {
+    const link = page.locator('#' + stop).getByRole('link', { name: 'Read the case study' })
+    assert.equal(await link.getAttribute('href'), '/portfolio/' + slug)
+    assert.equal((await page.request.get(new URL('/portfolio/' + slug, page.url()).href)).status(), 200)
+  }
+  assert.match(await page.locator('#projects .more').innerText(), /See all \d+ projects/)
+})
+
+test('each project scene follows a request to its result and can be skipped', async t => {
+  const page = await visit(t, '/', 1366, { ...no3D, reducedMotion: 'reduce' })
+  const scenes = page.locator('.stop[id^=project-]')
+  assert.ok(await scenes.count() >= 3)
+  // A project that another stop already shows is not repeated.
+  assert.equal(await page.locator('#project-online-exam-platform').count(), 0)
+  const scene = page.locator('#project-azure-devops-mcp-server'), main = scene.locator('.main')
+  await show(page, 'project-azure-devops-mcp-server')
+  await scene.getByText('Step 1 of 5').waitFor()
+  for (let i = 0; i < 4; i++) await main.click()
+  await scene.getByText('Build 42 failed. The status alone does not explain why.').waitFor()
+  assert.equal(await main.innerText(), 'Start again')
+  assert.equal(await scene.getByRole('link', { name: 'Read the case study' }).getAttribute('href'), '/portfolio/azure-devops-mcp-server')
+  assert.equal((await page.request.get(new URL(await scene.locator('.still img').getAttribute('src'), page.url()).href)).status(), 200)
+  await scene.getByRole('link', { name: 'Skip the projects' }).click()
+  await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#background')
+  await page.locator('#connect').getByText('Followed a request through 1 project').waitFor()
+})
+
+test('projects open one at a time and lead to their case study', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, hasTouch: true })
+  await show(page, 'projects')
+  const picks = page.locator('.picks button')
+  assert.equal(await picks.count(), 6)
+  await picks.nth(2).tap()
+  assert.equal(await picks.nth(2).getAttribute('aria-expanded'), 'true')
+  assert.equal(await page.locator('.picks a:visible').count(), 1)
+  const study = await page.locator('.picks a:visible').getAttribute('href')
+  assert.match(study, /^\/portfolio\/[a-z-]+$/)
+  await page.locator('.picks a:visible').tap()
+  await page.waitForURL('**' + study)
+})
+
+test('the 3D world starts on demand, takes clicks and turns off for good', async t => {
+  const page = await visit(t, '/', 1000, { reducedMotion: 'reduce' })
+  // The test browser draws on the processor, which starts with still pictures.
+  await page.mouse.move(700, 300)
+  await page.waitForTimeout(1500)
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await page.getByRole('button', { name: '3D off' }).click()
+  await page.locator('.journey.live').waitFor({ timeout: 20000 })
+  await show(page, 'workers')
+  const label = page.locator('.tags span', { hasText: /^Worker 3$/ })
+  await page.waitForFunction(() => [...document.querySelectorAll('.tags span')].some(tag => tag.textContent === 'Worker 3' && tag.style.opacity === '1'))
+  const box = await label.boundingBox()
+  await page.mouse.click(box.x + box.width / 2, box.y + 45)
+  await page.locator('.crew li').nth(2).getByText('Stopped').waitFor()
+  await page.getByRole('button', { name: '3D on' }).click()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+  await page.reload()
+  await page.mouse.move(600, 200)
+  await page.getByRole('button', { name: '3D off' }).waitFor()
+  assert.equal(await page.locator('.journey.live').count(), 0)
+})
+
+test('the trace bar links to every stop and reduced motion jumps without animation', async t => {
+  const page = await visit(t, '/', 1280, { ...no3D, reducedMotion: 'reduce' })
+  const links = page.locator('.trace a')
+  assert.equal(await links.count(), await page.locator('.stop').count())
+  await links.nth(5).click()
+  await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#projects')
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
+  await page.waitForFunction(() => !document.getAnimations().some(item => item.playState === 'running'))
+  await checkWidth(page)
+})
+
+test('the first screen fits a small laptop window and names the current employer', async t => {
+  const page = await visit(t, '/', 1366, { viewport: { width: 1366, height: 625 } })
+  const bar = await page.locator('.trace').boundingBox()
+  for (const control of ['.request button', '.stop.first .moves a:last-child']) {
+    const box = await page.locator(control).boundingBox()
+    assert.ok(box.y + box.height <= bar.y, control + ' is hidden behind the bottom bar')
+  }
+  const { info } = await page.evaluate(async () => (await fetch('/api/content/personal')).json())
+  const place = info.currentRole?.split(/ at (.+)/)[1]
+  if (place) assert.ok((await page.locator('.stop.first .role').innerText()).includes('Now at ' + place))
+})

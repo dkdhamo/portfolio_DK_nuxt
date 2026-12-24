@@ -1,4 +1,4 @@
-import { validProfile } from '../../../shared/publishing'
+import { profileProblems } from '../../../shared/publishing'
 import { validIntroPatch } from '../../../shared/intro'
 import { resumeUrl } from '../../../shared/resume'
 import { useDb } from '../../database/client'
@@ -9,9 +9,9 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const body = await readBody(event)
 
-  if (!validProfile(body) || !validIntroPatch(body)) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid homepage introduction' })
-  }
+  const problems = profileProblems(body)
+  if (!problems.length && !validIntroPatch(body)) problems.push('Role: enter 1 to 100 characters. Focus: use up to 280 characters.')
+  if (problems.length) throw createError({ statusCode: 400, statusMessage: 'Check the profile', data: { problems } })
   const db = useDb()
 
   const patch = {

@@ -1,120 +1,155 @@
 <template>
-  <div class="landing site-width">
-    <SiteBlocks group="homepage">
-      <template #intro>
-        <section class="intro" :class="{ flipped: blocks('hero')[0] === 'introduction' }" aria-labelledby="intro-name">
-          <SiteBlocks group="hero">
-            <template #portrait>
-              <div class="showcase">
-                <HomePortrait :src="info?.profileImageUrl" :name="fullName" />
-                <button class="tour" type="button" aria-haspopup="dialog" @click="openTour">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5v5" />
-                  </svg>
-                  {{ copy.tour }} <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </template>
-            <template #introduction>
-              <div class="copy">
-                <p class="role">{{ role }}</p>
-                <h1 id="intro-name">{{ firstName }} <br />{{ lastName }} <span>(DK)</span></h1>
-                <p class="tagline">{{ tagline }}</p>
-                <ul class="tools" aria-label="Selected technologies">
-                  <li v-for="(tool, i) in home.technologies" :key="i">{{ tool }}</li>
-                  <li v-if="blocks('homepage').includes('ai') && blocks('ai').includes('retrieval')"><a href="#retrieval">{{ copy.search }} ↓</a></li>
-                </ul>
-                <div class="actions">
-                  <SiteBlocks group="actions">
-                    <template #projects>
-                      <NuxtLink prefetch-on="interaction" class="primary" to="/portfolio" data-track="cta_explore_work">
-                        {{ copy.projects }}
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <path d="M2 12h19m-8-8 8 8-8 8" />
-                        </svg>
-                      </NuxtLink>
-                    </template>
-                    <template #contact>
-                      <NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">{{ copy.contact }}</NuxtLink>
-                    </template>
-                  </SiteBlocks>
-
-                </div>
-              </div>
-            </template>
-          </SiteBlocks>
-
-        </section>
-
-        <dialog ref="tour" aria-labelledby="tour-name" @close="showTour = false">
-          <header>
-            <h2 id="tour-name">Inside my projects</h2>
-            <button class="dismiss" type="button" aria-label="Close project tour" autofocus @click="tour?.close()">×</button>
-          </header>
-          <LazyProjectTheater v-if="showTour" />
-        </dialog>
-      </template>
-      <template #impact>
-        <HomeImpact :outcomes="home.impact" />
-      </template>
-      <template #ai>
-        <HomeAppliedAI :home="home" />
-      </template>
-      <template #background>
-        <HomeBackground :expertise="home.expertise" :entries="experienceFetch.data.value ?? []" />
-      </template>
-      <template #connect>
-        <section class="connect" aria-label="More about DK">
-          <SiteBlocks group="connect">
-            <template #about>
-              <NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">{{ copy.about }} <span aria-hidden="true">→</span></NuxtLink>
-            </template>
-            <template #linkedin>
-              <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn</a>
-            </template>
-            <template #github>
-              <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub</a>
-            </template>
-            <template #contact>
-              <NuxtLink prefetch-on="interaction" to="/contact">Contact</NuxtLink>
-            </template>
-          </SiteBlocks>
-
-        </section>
-      </template>
-    </SiteBlocks>
-
+  <div class="journey" :class="{ live: journey.live.value }">
+    <JourneyStage :stops="names" :content="content" :wanted="wanted" :force="force" @act="act" @failed="fail" />
+    <JourneyTrace :stops="stops" :times="times" :on="wanted" :available="home.world.enabled && !failed" @toggle="toggle" />
+    <template v-for="name in names" :key="name">
+      <JourneyStop v-if="name === 'intro'" name="intro" first hint="Drag to turn. Click to send your request.">
+        <SiteBlocks group="hero">
+          <template #portrait><img v-if="photo" class="face" :src="photo" alt="" width="72" height="72" /></template>
+          <template #introduction>
+            <p class="role">{{ role }}<span v-if="employer">{{ employer }}</span></p>
+            <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
+            <p class="lead">{{ tagline }}</p>
+            <form class="request" @submit.prevent="launch">
+              <label for="request">{{ copy.ask }}</label>
+              <div><input id="request" v-model="question" type="text" maxlength="120" autocomplete="off" :placeholder="home.passages[0]?.question" />
+                <button type="submit">{{ copy.launch }}</button></div>
+            </form>
+            <div class="moves">
+              <SiteBlocks group="actions">
+                <template #projects><NuxtLink prefetch-on="interaction" to="/portfolio" data-track="cta_explore_work">{{ copy.projects }}</NuxtLink></template>
+                <template #contact><NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">{{ copy.contact }}</NuxtLink></template>
+              </SiteBlocks>
+              <a :href="resume" target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a>
+            </div>
+            <ul class="tools" aria-label="Main technologies"><li v-for="tool in home.technologies" :key="tool">{{ tool }}</li></ul>
+          </template>
+        </SiteBlocks>
+      </JourneyStop>
+      <JourneySearch v-else-if="name === 'search'" :stop="home.stops.search" />
+      <JourneyWorkers v-else-if="name === 'workers'" :stop="home.stops.workers" />
+      <JourneyTests v-else-if="name === 'tests'" :stop="home.stops.tests" />
+      <JourneyAsk v-else-if="name === 'ai'" ref="asker" :stop="home.stops.ai" :home="home" :sent="sent" />
+      <JourneyProjects v-else-if="name === 'projects'" :projects="projects" :total="projectsFetch.data.value?.length ?? 0" />
+      <JourneyProject v-else-if="scenes[name]" :name="name" :project="scenes[name]!" :place="Object.keys(scenes).indexOf(name) + 1" :of="Object.keys(scenes).length" :after="afterScenes" />
+      <JourneyBackground v-else-if="name === 'background'" :entries="entries" :expertise="home.expertise" :resume="resume" />
+      <JourneyReply v-else-if="name === 'connect'" :stops="stops" :times="times" :email="info?.contactEmail" :linkedin="info?.linkedinUrl" :github="info?.githubUrl" />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-const { blocks, copy } = useSiteLayout()
+import '~/assets/css/journey.css'
 import { homepageIntro } from '#shared/intro'
+import { resumeUrl } from '#shared/resume'
+import { projectMeta } from '#shared/projectMeta'
+import { projectScenes, stepAt } from '#shared/scenes'
+import { walkthrough } from '#shared/architecture'
+import { defaultHome, type Homepage } from '#shared/home'
+import type { Act } from '~/world/stations'
+import { createJourney, journeyKey, publishedKey, stopsKey, type ProjectStop } from '~/composables/useJourney'
 
-import { defaults, type Homepage } from '#shared/home'
-const tour = ref<HTMLDialogElement>()
-const showTour = ref(false)
-function openTour() {
-  showTour.value = true
-  tour.value?.showModal()
-}
-onBeforeRouteLeave(() => { tour.value?.close() })
-
+const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
-const [{ data }, skillsFetch, experienceFetch, homeFetch] = await Promise.all([
-  useFetch('/api/content/personal'),
-  useFetch('/api/content/skills'),
-  useFetch('/api/content/experience'),
+const [{ data }, skillsFetch, experienceFetch, projectsFetch, homeFetch] = await Promise.all([
+  useFetch('/api/content/personal', { key: 'personal' }),
+  useFetch('/api/content/skills', { key: 'skills' }),
+  useFetch('/api/content/experience', { key: 'experience' }),
+  useFetch('/api/projects', { key: 'projects' }),
   useNuxtData<Homepage>('published-home'),
 ])
-const home = computed<Homepage>(() => homeFetch.data.value ?? defaults)
+const home = computed<Homepage>(() => homeFetch.data.value ?? defaultHome())
 const info = computed(() => data.value?.info)
 const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')
 const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
 const fullName = computed(() => [firstName.value, lastName.value].join(' '))
 const intro = computed(() => homepageIntro(info.value))
 const role = computed(() => intro.value.role)
+/** "Engineer at Company, City" becomes "Now at Company, City", because the role is already there. */
+const employer = computed(() => {
+  const now = info.value?.currentRole?.trim() ?? ''
+  const place = now.split(/ at (.+)/)[1]
+  return place ? 'Now at ' + place : now === role.value ? '' : now
+})
 const tagline = computed(() => intro.value.tagline)
+const resume = computed(() => resumeUrl(info.value?.cvUrl))
+const entries = computed(() => experienceFetch.data.value ?? [])
+/** The wheel stays readable with six models. The projects page shows them all. */
+const allProjects = computed<ProjectStop[]>(() => (projectsFetch.data.value ?? []).map(project => ({
+  slug: project.slug, title: project.title, summary: project.summary,
+  meta: projectMeta(project.slug, project.projectType, project.presentation), flow: walkthrough(project.slug, project.presentation),
+})))
+const projects = computed(() => allProjects.value.slice(0, 6))
+/** Projects with their own stop, chosen and ordered in the Site editor. */
+const scenes = computed(() => Object.fromEntries(
+  projectScenes(home.value.scenes, allProjects.value.map(project => project.slug), home.value.stops, blocks('homepage'))
+    .filter(item => item.shown).map(item => ['project-' + item.project, allProjects.value.find(project => project.slug === item.project)!])))
+const image = useImage()
+const photo = computed(() => {
+  const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
+  return src.startsWith('/img/') ? image(src, { width: 144, height: 144, format: 'webp', quality: 76 }) : src
+})
+
+// ── The journey ──
+const journey = createJourney(home.value.world)
+provide(journeyKey, journey)
+provide(publishedKey, computed(() => new Set((projectsFetch.data.value ?? []).map(project => project.slug))))
+// The admin preview changes these while the page is open.
+watch(() => home.value.world, settings => { journey.configure(settings); if (!settings.enabled) wanted.value = false }, { deep: true })
+const labels = computed<Record<string, string>>(() => ({
+  intro: 'Start', projects: copy.value.work, background: 'Background', connect: 'Contact',
+  ...Object.fromEntries(Object.entries(home.value.stops).map(([key, stop]) => [key, stop.label])),
+}))
+const names = computed(() => blocks('homepage').flatMap(name => name === 'scenes' ? Object.keys(scenes.value) : [name]))
+const stops = computed(() => names.value.map(name => scenes.value[name] ? { name, label: scenes.value[name]!.title, part: true } : { name, label: labels.value[name]! }))
+const afterScenes = computed(() => { const list = blocks('homepage'); return list[list.indexOf('scenes') + 1] })
+provide(stopsKey, stops)
+const content = computed(() => ({
+  projects: projects.value.map(project => ({ title: project.title, model: project.meta.model })),
+  roles: entries.value.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0]!.trim() || entry.title),
+  scenes: Object.fromEntries(Object.entries(scenes.value).map(([name, { slug, meta, flow }]) => [name, { slug, model: meta.model, flow }])),
+  idle: home.value.world.idleMotion,
+}))
+
+const question = ref('')
+const sent = ref('')
+function launch() {
+  sent.value = question.value.trim() || home.value.passages[0]?.question || ''
+  journey.words.value = sent.value
+  go(names.value[1])
+}
+function go(name?: string) {
+  if (name) document.getElementById(name)?.scrollIntoView({ behavior: journey.reduced.value ? 'auto' : 'smooth' })
+}
+const asker = ref<{ useTool: (index: number) => void }[] | { useTool: (index: number) => void }>()
+function act({ name, value = 0 }: Act) {
+  if (name === 'launch') launch()
+  if (name === 'bulk') journey.sendSearch()
+  if (name === 'worker') journey.toggleWorker(value)
+  if (name === 'crowd') journey.setCrowd(journey.crowd.goal === journey.crowd.people ? journey.crowd.tested : journey.crowd.people)
+  if (name === 'ask') (Array.isArray(asker.value) ? asker.value[0] : asker.value)?.useTool(value)
+  if (name === 'turn') { const count = projects.value.length; if (count) journey.choose((journey.chosen.value + value + count) % count) }
+  const scene = scenes.value[journey.current.value]
+  if (name === 'step' && scene?.flow) journey.step(scene.slug, scene.flow.trace.length)
+  if (name === 'stage' && scene?.flow) journey.step(scene.slug, scene.flow.trace.length, stepAt(scene.flow.trace, journey.steps[scene.slug] ?? 0, value))
+  if (name === 'reply') navigateTo('/contact')
+  if (name === 'project') {
+    if (journey.chosen.value === value) navigateTo('/portfolio/' + projects.value[value]?.slug)
+    else journey.choose(value)
+  }
+}
+
+// ── When to load 3D ──
+const { wanted, force, failed, toggle, fail } = use3D(() => home.value.world.enabled, { quiet: true })
+const times = reactive<Record<string, number>>({})
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  timer = setInterval(() => {
+    if (!document.hidden) times[journey.current.value] = (times[journey.current.value] ?? 0) + 500
+  }, 500)
+})
+onBeforeUnmount(() => { clearInterval(timer) })
+
 const ogImage = computed(() => absoluteUrl(info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'))
 const seoTitle = computed(() => home.value.seo?.title.trim() || `${fullName.value} (DK) — ${role.value}`)
 const seoDescription = computed(() => home.value.seo?.description.trim() || metaDescription(`${fullName.value} (DK) — ${role.value}. ${tagline.value}`))
@@ -126,7 +161,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/`,
-    image: absoluteUrl(home.value.seo?.image || '/img/dk-share.png'),
+    image: absoluteUrl(home.value.seo?.image || '/img/share/home.jpg'),
     type: 'profile',
   }),
 })
@@ -158,163 +193,3 @@ useHead({
 })
 
 </script>
-
-<style>
-body.home { margin: 0; }
-html:has(.landing dialog[open]) { overflow: hidden; }
-.home *, .home *::after, .home *::before { box-sizing: border-box; }
-.home a { text-decoration: none; }
-.home button, .home input { font-family: inherit; margin:0; line-height:inherit; }
-.home button:not(:disabled) { cursor:pointer; }
-.home fieldset { margin:0; }
-.home legend { margin-bottom:.5rem; }
-.home h2, .home h3 { line-height:1.2; }
-.home svg { vertical-align:middle; overflow:hidden; }
-.home summary { cursor:pointer; }
-.home .landing label { display:inline-block; }
-.connect { gap: 8px 20px; justify-content:flex-start; }
-.connect > a:first-child { margin-right:auto; }
-.intro .copy:only-child { grid-column:1/-1; }
-@media(min-width:761px) {
-  .intro.flipped { grid-template-columns:40% minmax(0,1fr); }
-  .intro.flipped .copy:not(:only-child) { grid-area:1/2; }
-}
-</style>
-<style scoped>
-.showcase { position:relative; min-width:0; }
-.tour {
-  position:absolute; right:3%; bottom:6%; display:flex; align-items:center; gap:10px; min-height:46px;
-  padding:8px 15px; border:1px solid #74887e; color:var(--paper); background:#132221;
-  border-radius:30px; font-size:.9rem; font-weight:600; box-shadow:0 8px 24px #050b0ba8;
-}
-.tour svg,.tour span { color:var(--brand); }
-.tour:hover { border-color:var(--brand); }
-dialog { width:min(1080px,94vw); max-height:92dvh; padding:clamp(16px,3vw,32px); background:#101918; color:var(--paper); border:1px solid #526862; border-radius:20px; overscroll-behavior:contain; }
-dialog::backdrop { background:#030807da; }
-dialog header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; }
-dialog h2 { font-size:clamp(1.35rem,3vw,1.9rem); font-weight:600; margin:0; letter-spacing:-.04em; }
-.dismiss { flex:none; border:1px solid #60776e; color:white; background:#1c302b; border-radius:50%; width:44px; height:44px; font-size:24px; }
-@media(scripting:none) { .tour { display:none; } }
-@media(max-width:760px) {
-  .showcase { display:flex; align-items:center; gap:10px; justify-content:center; }
-  .showcase :deep(.portrait) { margin-inline:0; }
-  .tour { position:static; max-width:126px; padding:8px 10px; font-size:.83rem; gap:6px; text-align:left; }
-  .tour svg { flex-shrink:0; }
-  .tour span { display:none; }
-}
-@media(prefers-reduced-motion:no-preference) {
-  .tour svg { transition:rotate .44s var(--motion); }
-  .tour:is(:hover,:focus-visible) svg { rotate:60deg; }
-  .tour { transition:border-color .24s,translate .24s; }
-  .tour:hover { translate:0 -3px; }
-  dialog[open] { animation:open-view .32s var(--motion); }
-  @keyframes open-view { from { opacity:.45; transform:translateY(10px) scale(.987); } }
-}
-.intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40%;
-  align-items: center;
-  gap: 4%;
-  padding-block: clamp(14px, 2.5vw, 48px) clamp(18px, 2vw, 32px);
-}
-.copy { grid-area: 1 / 1; }
-.role {
-  color: var(--brand);
-  font-weight: 600;
-  letter-spacing: -.038em;
-  font-size: 1rem;
-  margin: 0 0 .48em;
-}
-h1 {
-  color: var(--paper);
-  font-size: clamp(2.3rem, 5vw, 3.5rem);
-  font-weight: 600;
-  letter-spacing: -.037em;
-  line-height: 1.1;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-h1 span, .connect span { color: var(--brand); }
-.tagline {
-  font-size: 1.0625rem;
-  line-height: 1.44;
-  color: #e3e1de;
-  margin: 1em 0;
-  font-weight: 400;
-  letter-spacing: -.017em;
-  max-width: 49ch;
-  text-wrap: pretty;
-}
-.tools { overflow-wrap: anywhere;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  font: .84rem/1.6 ui-monospace, Consolas, monospace;
-  color: #c1cfca;
-  list-style: none;
-  padding: 0;
-  margin: 0 0 24px;
-}
-.tools a { text-decoration: underline; text-underline-offset: 4px; color: var(--brand); padding-block: 6px; }
-.tools a:hover { text-decoration: underline; }
-.actions, .connect, .connect div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: clamp(12px, 1.5vw, 24px);
-}
-.actions a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-  font-weight: 600;
-  font-size: .9375rem;
-  min-height: 46px;
-  gap: .6em;
-  line-height: 1.3;
-  padding: .65em 1em;
-  border: 1.5px solid #a6a5a3;
-  border-radius: 4px;
-  transition: background .18s ease, border-color .18s ease;
-  text-decoration: none;
-}
-.actions .primary {
-  color: #101010;
-  border-color: var(--brand);
-  background: var(--brand);
-}
-.actions a:hover { border-color: var(--brand); }
-.actions .primary:hover { background: #ff9d59; border-color: #ff9d59; }
-.actions svg { transition: transform .18s ease; }
-@media (prefers-reduced-motion: no-preference) {
-  .actions .primary:is(:hover,:focus-visible) svg { transform: translateX(3px); }
-}
-.connect { justify-content: flex-start; gap:8px 20px; padding-block: clamp(32px, 4vw, 60px); }
-.connect a { color: var(--paper); padding-block: 10px; font-size: 1rem; }
-.connect > a[data-track="cta_more_about_me"] { font-size: clamp(1.3rem, 2.3vw, 2rem); font-weight: 600; letter-spacing: -.04em; }
-.connect a:hover { color: var(--brand); }
-@media (min-width: 761px) and (max-width: 940px) {
-  .intro { grid-template-columns: minmax(0,1fr) 37%; padding-block: 40px; }
-  .actions a { padding-inline: .8em; }
-}
-@media (max-width: 760px) {
-  .intro { grid-template-columns: 1fr; gap: 24px; padding-block: 10px 40px; }
-  .copy { grid-area: auto; }
-  h1 { font-size: clamp(2rem, 9.6vw, 2.65rem); }
-  .role { font-size: .9375rem; }
-  .tagline { font-size: 1rem; margin-bottom: 1.25em; }
-  .connect { gap: 0 20px; }
-  .connect { flex-wrap:wrap; }
-}
-@media (max-width: 470px) {
-  .tools { display: grid; grid-template-columns: auto 1fr; gap: 5px 24px; margin-bottom: 18px; }
-  .intro { gap: 14px; padding-bottom: 28px; }
-  .actions { gap: 9px; }
-  .actions a { font-size: .9rem; padding-inline: .8em; }
-}
-@media (max-width: 360px) {
-  .actions .primary svg { display: none; }
-  .actions a { padding-inline: .64em; }
-}
-</style>

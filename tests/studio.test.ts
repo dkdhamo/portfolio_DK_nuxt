@@ -5,7 +5,7 @@ import { readFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { defaults, validHome } from '../shared/home'
+import { defaultHome, validHome } from '../shared/home'
 import { walkthrough, walkthroughs } from '../shared/architecture'
 import { emptyPresentation, validPresentation, validProfile, validProject, validEntry } from '../shared/publishing'
 
@@ -32,7 +32,7 @@ test('project image descriptions and valid URLs are required', () => {
   assert.ok(!validEntry('skills',{name:''}))
 })
 test('draft rows may be incomplete while the public homepage stays valid', () => {
-  const content = structuredClone(defaults)
+  const content = defaultHome()
   content.technologies.push('')
   assert.ok(validHome(content,true))
   assert.ok(!validHome(content))
