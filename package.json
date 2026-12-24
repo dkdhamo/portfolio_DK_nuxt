@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
     "test:engines": "node --test tests/browser/engines.test.mjs",
-    "test:browser": "node --test tests/browser/portfolio.test.mjs tests/browser/home.test.mjs",
+    "test:browser": "node --test tests/browser/portfolio.test.mjs tests/browser/home.test.mjs tests/browser/touch.test.mjs",
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",

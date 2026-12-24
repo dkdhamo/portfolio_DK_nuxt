@@ -1,5 +1,5 @@
 <template>
-  <JourneyStop name="projects" hint="Click a model to choose it. Click again to open it.">
+  <JourneyStop name="projects" hint="Drag to browse. Click the front model to open it.">
     <h2 id="projects-title">{{ copy.work }}</h2>
     <ul class="picks">
       <li v-for="(project, i) in projects" :key="project.slug" :class="{ open: i === journey.chosen.value }">

@@ -25,6 +25,7 @@
 | `overnight-v10` | Projects page easy to scan, 3D pictures for shared links, first tests in Firefox and the Safari engine |
 | `overnight-v11` | Final regression check, and the back-to-top button no longer covers text on laptops |
 | `overnight-v12` | The theme reaches everything: page colours, still pictures, 3D, hover colours and the browser tab icon |
+| `overnight-v13` | Phones and tablets: fixed top bar that the logo never crosses, a list of stops, swiping, a sideways layout and a tablet layout |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -63,7 +64,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v12`
+- Look at one version: `git checkout overnight-v13`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -368,6 +369,19 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Not included** The pictures shown when someone shares a link keep their colours until you run `node scripts/share.mjs http://localhost:3000`. They should match the theme of the live site, so run it after you choose one.
 
 **Verified** Unit 53/53 (4 new), Chrome 26/26, type check clean. Lighthouse on phone: home 97, projects 98, about 100, contact 100. Photographed in orange, mint and pink.
+
+### overnight-v13: made for touch
+**Why** On phones the top bar scrolled away while the 3D stayed, so on the way back the large 3D logo cut through the bar. Held sideways, the phone page was broken: the bar cut the scene and the menu covered the text. Tablets left a third of the screen empty.
+
+- **Top bar** on phones and tablets stays in place, and the scene starts below it.
+- **List of stops** behind the button in the middle of the bar, for example "3/8 Workers". Every stop ends with a link to the next one.
+- **Swipe** the projects to bring the next one to the front. This works with the mouse too.
+- **Sideways phones** show text on the left and the scene on the right, with the menu at the top.
+- **Tablets held upright** get a larger scene and larger text. About and the case studies use two columns.
+- **Projects on phones** have shorter cards.
+- Hints say "tap" and "swipe" on touch screens, and buttons react when pressed.
+
+**Verified** Unit 53/53, Chrome 31/31 (5 new touch tests, one of them checks that the scene never crosses the bar), type check clean. 13 pages at 4 sizes without overflow, plus photographs at 320, 375, 390, 820, 844 and 1024 wide. Lighthouse for home: 97 on phone, 100 on desktop, accessibility 100.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

@@ -20,7 +20,7 @@ onMounted(() => { if (picture.value?.complete) loaded.value = true })
 <style scoped>
 .still { position: relative; isolation: isolate; }
 img { display: block; width: 100%; height: 100%; object-fit: var(--fit, contain); }
-i { display: none; position: absolute; inset: 0; background: var(--brand, #ff914e); mix-blend-mode: multiply; mask: var(--mask) center / var(--fit, contain) no-repeat; }
+i { display: none; position: absolute; inset: 0; background: linear-gradient(var(--brand, #ff914e) 0 100%); mix-blend-mode: multiply; mask: var(--mask) center / var(--fit, contain) no-repeat; }
 .tinted i { display: block; }
 @media (scripting: none) { i { display: block; } }
 </style>

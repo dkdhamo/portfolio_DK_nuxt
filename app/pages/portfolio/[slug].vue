@@ -278,6 +278,16 @@ footer { background: var(--sky); }
   .story section > *, .story section > h2 { grid-area: auto; }
   .story section > h2 + p { margin-top: 14px; }
 }
+/* Tablets held upright, and phones held sideways. */
+@media (min-width: 600px) and (max-width: 899px) {
+  header { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .hero-model { order: 0; aspect-ratio: 1; }
+  h1 { font-size: 2.3rem; }
+  .story section { grid-template-columns: 180px minmax(0, 1fr); }
+  .story section > * { grid-column: 2; }
+  .story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
+  .story section > h2 + p { margin-top: 0; }
+}
 @media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .cs-next__link i { display: inline-block; transition: translate .25s var(--motion); }

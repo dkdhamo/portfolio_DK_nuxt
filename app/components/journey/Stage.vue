@@ -32,7 +32,7 @@ function measure() {
 /** Position 2.4 means 40% of the way from the third stop to the fourth. */
 function follow(event?: Event) {
   // On phones the scene is a band at the top, and the text scrolls below it.
-  const height = surface.value?.clientHeight ?? innerHeight, band = height < innerHeight * .6 ? height : 0
+  const area = surface.value?.getBoundingClientRect(), band = area && area.height < innerHeight * .6 ? area.bottom : 0
   // There, a stop keeps its scene until the next one fills a good part of the screen, so its controls stay useful.
   const reach = (innerHeight - band) * (band ? .6 : 1)
   let place = 0
@@ -58,10 +58,10 @@ async function keepPlace(change: () => void) {
   if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' })
 }
 
-let held: { x: number; y: number; last: number; moved: boolean } | undefined
+let held: { x: number; y: number; last: number; turned: number; moved: boolean } | undefined
 function down(e: PointerEvent) {
   if (!e.isPrimary || e.button) return
-  held = { x: e.clientX, y: e.clientY, last: e.clientX, moved: false }
+  held = { x: e.clientX, y: e.clientY, last: e.clientX, turned: e.clientX, moved: false }
 }
 function up(e: PointerEvent) {
   if (held && !held.moved) world?.click(e.clientX, e.clientY)
@@ -73,6 +73,8 @@ function move(e: PointerEvent) {
   if (held) {
     if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 6) held.moved = true
     if (held.moved) { world.drag((e.clientX - held.last) * .008); held.last = e.clientX }
+    // The projects stand on a wheel, so a swipe brings the next one to the front.
+    if (journey.current.value === 'projects' && Math.abs(e.clientX - held.turned) > 56) { emit('act', { name: 'turn', value: e.clientX < held.turned ? 1 : -1 }); held.turned = e.clientX }
   }
   if (e.pointerType === 'mouse') world.point(e.clientX, e.clientY)
   journey.wake()

@@ -242,5 +242,13 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
   .scene-view { margin-inline: calc(-.5 * var(--gutter)); }
   .path li { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
 }
+/* Tablets held upright, and phones held sideways. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .intro { grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
+  .portrait { order: 0; width: 210px; justify-self: end; }
+  dl { grid-template-columns: 1fr 1fr; }
+  .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
+  .path li { grid-template-columns: 160px minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: no-preference) { .groups li { transition: background-color .2s; } .moves a { transition: background-color .15s, border-color .15s; } }
 </style>

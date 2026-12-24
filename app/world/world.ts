@@ -79,7 +79,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   const trail = Array.from({ length: low ? 0 : 7 }, (_, i) => ball(.17 - i * .019, ink.request, undefined, .7))
   scene.add(holder, ...trail)
 
-  let position = 0, target = 0, width = 1, height = 1, narrow = false, band = false
+  let position = 0, target = 0, width = 1, height = 1, narrow = false, band = false, flat = false
   let mouse: Vector2 | null = null, hovered: Object3D | null = null, lookX = 0, lookY = 0
   const spin = stops.map(() => ({ goal: 0, value: 0 }))
   let time = 0, first = true, slow = 0
@@ -122,14 +122,16 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   function resize() {
     width = canvas.clientWidth || 1
     height = canvas.clientHeight || 1
-    narrow = width < 900
+    // A phone held sideways has room for text beside the scene.
+    flat = innerHeight <= 520
+    narrow = !flat && (width < 900 || width <= 1100 && width / innerHeight <= .8)
     // On phones held upright the canvas is only the band above the text.
     band = narrow && height < innerHeight * .6
     renderer.setPixelRatio(density)
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     // Text sits on the left (or below on phones), so the subject moves to the free area.
-    camera.setViewOffset(width, height, narrow ? 0 : -width * .225, band ? height * .035 : narrow ? height * .235 : height * .045, width, height)
+    camera.setViewOffset(width, height, narrow ? 0 : -width * .225, band ? height * .035 : narrow ? height * .235 : flat ? height * -.03 : height * .045, width, height)
     camera.updateProjectionMatrix()
     first = true
   }
@@ -137,11 +139,10 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     const { view, object } = station(index)
     const half = Math.tan(camera.fov * Math.PI / 360)
     const across = view.size * 1.16 / (2 * half * camera.aspect * (narrow ? .98 : .54))
-    const down = view.size * .8 / (2 * half * (band ? .86 : narrow ? .44 : .8))
-    // The first scene leaves room for the site header.
-    const distance = Math.max(across, down) * (band && !index ? 1.22 : 1)
+    const down = view.size * .8 / (2 * half * (band ? .8 : narrow ? .44 : flat ? .62 : .8))
+    const distance = Math.max(across, down)
     const turn = view.turn + lookX * .1, lift = view.lift + lookY * .06
-    look.set(object.position.x, view.height + (band && !index ? .35 : 0), 0)
+    look.set(object.position.x, view.height, 0)
     out.set(Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift)).multiplyScalar(distance).add(look)
   }
 

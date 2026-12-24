@@ -159,6 +159,14 @@ p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
   .lead .copy { padding-block: 8px 28px; }
   nav a { padding-inline: 13px; }
 }
+/* Phones: shorter cards, so more projects are in reach. The case study has the rest. */
+@media (max-width: 599px) {
+  .collection { margin-top: 24px; }
+  .art { aspect-ratio: 8 / 4.7; }
+  .copy { padding-bottom: 20px; }
+  .copy .pathway, .copy .stack-list { display: none; }
+  .read { padding-top: 14px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .read span { display: inline-block; transition: translate .25s var(--motion); }
   .pf-card:is(:hover, :focus-visible) .read span { translate: 6px; }

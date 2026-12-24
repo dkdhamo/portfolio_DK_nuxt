@@ -94,8 +94,8 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
 .wordmark path:last-child, .resume-link svg { transition: transform .25s ease; }
 .wordmark:hover path:last-child { transform: translate(2px,-1px); }
 .resume-link:hover svg { transform: translateY(3px); }
-@media (max-width: 960px) {
-  .masthead { min-height: 66px; }
+@media (max-width: 899px) { .masthead { min-height: 66px; } }
+@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   .quick-resume { display: flex; margin-left: auto; align-items: center; min-height: 44px; color: var(--brand); font-size: .9rem; }
   nav {
     position: fixed; width: min(420px, calc(100% - 24px)); left: 50%; transform: translateX(-50%);
@@ -114,7 +114,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   .nav-item-link:active .glyph { transform: scale(.88); }
   :global(body:has(.contactform :is(input,textarea):focus) .masthead nav) { visibility: hidden; }
 }
-@media (max-width:960px) and (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) and (max-width: 899px) and (min-height: 521px), (prefers-reduced-motion: no-preference) and (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   @media (scripting: enabled) { nav { animation: dock-in .38s var(--motion); } }
   ul::before { transition: transform .38s cubic-bezier(.22,.82,.29,1.09); }
   .nav-item-link.current .glyph { animation: icon-land .42s ease-out; }

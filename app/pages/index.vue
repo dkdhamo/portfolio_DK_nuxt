@@ -44,7 +44,7 @@ import { resumeUrl } from '#shared/resume'
 import { projectMeta } from '#shared/projectMeta'
 import { defaultHome, type Homepage } from '#shared/home'
 import type { Act } from '~/world/stations'
-import { createJourney, journeyKey, publishedKey } from '~/composables/useJourney'
+import { createJourney, journeyKey, publishedKey, stopsKey } from '~/composables/useJourney'
 
 const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
@@ -93,6 +93,7 @@ const labels = computed<Record<string, string>>(() => ({
 }))
 const names = computed(() => blocks('homepage'))
 const stops = computed(() => names.value.map(name => ({ name, label: labels.value[name]! })))
+provide(stopsKey, stops)
 const content = computed(() => ({
   projects: projects.value.map(project => ({ title: project.title, model: project.meta.model })),
   roles: entries.value.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0]!.trim() || entry.title),
@@ -116,6 +117,7 @@ function act({ name, value = 0 }: Act) {
   if (name === 'worker') journey.toggleWorker(value)
   if (name === 'crowd') journey.setCrowd(journey.crowd.goal === journey.crowd.people ? journey.crowd.tested : journey.crowd.people)
   if (name === 'ask') (Array.isArray(asker.value) ? asker.value[0] : asker.value)?.useTool(value)
+  if (name === 'turn') { const count = projects.value.length; if (count) journey.choose((journey.chosen.value + value + count) % count) }
   if (name === 'reply') navigateTo('/contact')
   if (name === 'project') {
     if (journey.chosen.value === value) navigateTo('/portfolio/' + projects.value[value]?.slug)

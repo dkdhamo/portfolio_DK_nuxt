@@ -67,4 +67,6 @@ export type Journey = ReturnType<typeof createJourney>
 export const journeyKey: InjectionKey<Journey> = Symbol('journey')
 /** Slugs of the projects visitors can open. */
 export const publishedKey: InjectionKey<Ref<Set<string>>> = Symbol('published')
+/** The stops in page order, with their names. */
+export const stopsKey: InjectionKey<Ref<{ name: string; label: string }[]>> = Symbol('stops')
 export const useJourney = () => inject(journeyKey)!

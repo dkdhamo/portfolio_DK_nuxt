@@ -7,15 +7,21 @@ body.home { margin: 0; background: var(--sky-intro); }
 .home .scroll-top-btn { display: none; }
 .home .site-footer { position: relative; z-index: 1; background: var(--page); }
 .home .masthead { z-index: 6; }
-@media (min-width: 900px) { .home .site-footer { padding-bottom: 76px; } }
+@media (min-width: 1101px) and (min-height: 521px), (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 4/5) { .home .site-footer { padding-bottom: 76px; } }
 
 .home .public-site .masthead { width: auto; max-width: none; margin-inline: var(--gutter); }
 .journey { position: relative; margin-top: -75px; }
 .journey :is(button, input, select) { font-family: inherit; letter-spacing: inherit; }
-@media (max-width: 899px) {
+@media (max-width: 899px) { .journey { margin-top: -67px; } }
+@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   .home .public-site { padding-bottom: 0; }
   .home .site-footer { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-  .journey { margin-top: -67px; }
+}
+@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
+  /* The bar stays, and the scene starts below it, so the two never cross. */
+  .home .public-site { --head: 56px; }
+  .home .public-site .masthead.site-width { position: fixed; inset: 0 0 auto; width: auto; max-width: none; margin: 0; padding-inline: var(--gutter); min-height: var(--head); background: var(--shade); border-bottom: 0; }
+  .journey { margin-top: 0; padding-top: var(--head); }
 }
 
 /* Nested, so these short names cannot affect other pages. */
@@ -152,15 +158,27 @@ body.home { margin: 0; background: var(--sky-intro); }
   .spent i { min-width: 3px; flex-basis: 0; background: var(--brand-deep); border-radius: 2px; }
   .receipt small { display: block; color: #4c5753; font-size: .8125rem; line-height: 1.4; }
 
-  @media (max-width: 899px) {
-    .trace ol { position: fixed; inset: 0 0 auto; z-index: 7; display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
-    .trace li { flex: 1; height: 4px; background: #ffffff33; }
-    .trace .seen { background: var(--brand-deep); }
-    .trace .here { background: var(--brand); }
-    .trace a { visibility: hidden; position: absolute; }
-    .trace button { position: absolute; z-index: 3; top: 76px; right: 14px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: #d6ddd8; font-size: .8125rem; font-weight: 600; }
+  .where, .ticks, .next { display: none; }
+  @media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5), (max-height: 520px) {
+    .where { display: inline-flex; align-items: center; gap: 7px; position: fixed; z-index: 22; top: 4px; left: 50%; translate: -50%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: none; color: var(--paper); font-size: .9375rem; font-weight: 650; white-space: nowrap; }
+    .where small { font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #cdd5d0; }
+    .where svg { transition: rotate .2s; }
+    .where[aria-expanded=true] svg { rotate: 180deg; }
+    .ticks { position: fixed; inset: calc(var(--head) - 4px) 0 auto; z-index: 21; display: flex; gap: 3px; pointer-events: none; }
+    .ticks i { flex: 1; height: 4px; background: #ffffff33; }
+    .ticks .seen { background: var(--brand-deep); }
+    .ticks .here { background: var(--brand); }
+    .trace ol { display: none; position: fixed; z-index: 23; top: calc(var(--head) + 6px); left: 50%; translate: -50%; width: min(420px, 100% - 24px); grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; padding: 10px; list-style: none; background: var(--raised); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 14px 40px #0009; }
+    .trace ol.open { display: grid; }
+    .trace li a { display: flex; justify-content: space-between; align-items: center; min-height: 50px; padding: 0 14px; border-radius: 10px; background: #ffffff12; color: var(--paper); font-weight: 600; }
+    .trace li a:active { background: #ffffff2b; }
+    .trace .here a { background: var(--brand); color: #1a0f07; }
+    .trace li small { color: #cdd5d0; font-size: .8125rem; font-weight: 500; }
+    .trace .here small { color: inherit; }
+    .depth { position: absolute; z-index: 3; top: calc(var(--head) + 8px); right: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--shade), transparent 25%); color: var(--paper); font-size: .8125rem; font-weight: 600; }
+    .stop .next { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; margin-top: 22px; color: var(--paper); font-weight: 650; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
   }
-  @media (min-width: 900px) {
+  @media (min-width: 1101px) and (min-height: 521px), (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 4/5) {
     .trace { position: fixed; inset: auto 0 0; z-index: 5; display: flex; gap: 14px; align-items: stretch; background: var(--shade); padding: 0 var(--gutter); }
     .trace ol { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; list-style: none; margin: 0; padding: 0; }
     .trace a { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 54px; padding: 0 10px 0 0; margin-right: 6px; border-top: 4px solid #ffffff2e; color: #cdd5d0; text-decoration: none; font-size: .875rem; font-weight: 550; }
@@ -170,12 +188,14 @@ body.home { margin: 0; background: var(--sky-intro); }
     .trace a:hover { color: #fff; border-color: var(--brand-light); }
     .trace button { border: 0; background: none; color: #cdd5d0; font-size: .875rem; font-weight: 550; padding: 0 0 0 12px; min-width: 60px; cursor: pointer; }
     .trace button:hover { color: #fff; }
+  }
+  @media (min-width: 1101px), (min-width: 900px) and (min-aspect-ratio: 4/5), (max-height: 520px) {
     .face { float: left; width: 60px; height: 60px; margin: 0 16px 16px 0; }
     .face + .role { min-height: 60px; margin-bottom: 16px; padding-top: 5px; line-height: 1.55; }
     .stop h1 { clear: both; }
   }
   /* Short windows, such as a 1366 x 768 laptop with the browser's own bars. */
-  @media (min-width: 900px) and (max-height: 780px) {
+  @media (min-width: 900px) and (max-height: 780px), (max-height: 520px) {
     .stop { padding: 40px var(--gutter) 78px; }
     .stop.first { padding-top: 88px; }
     .stop h1 { font-size: clamp(2.1rem, min(4.9vw, 8.6vh), 4.5rem); }
@@ -200,13 +220,13 @@ body.home { margin: 0; background: var(--sky-intro); }
     .trace a { height: 44px; }
     &.live .hint { bottom: 62px; }
   }
-  @media (min-width: 900px) and (max-height: 700px) {
+  @media (min-width: 900px) and (max-height: 700px), (max-height: 520px) {
     .stop .tools { display: none; }
     .stop.first .lead { font-size: .9375rem; }
   }
-  @media (min-width: 900px) and (max-width: 1180px) { .trace small { display: none; } }
+  @media (min-width: 900px) and (max-width: 1180px) { .trace li small { display: none; } }
 
-  @media (max-width: 899px) {
+  @media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
     .stop { display: block; padding: 0; }
     .view { position: relative; width: 100%; height: 46svh; padding-top: 50px; }
     /* Keeps the request box above the bottom navigation on the first screen. */
@@ -225,26 +245,57 @@ body.home { margin: 0; background: var(--sky-intro); }
     .skills div { grid-template-columns: 1fr; gap: 0; }
     .picks small { max-width: 38%; }
   }
-  /* Phones held upright: the scene stays at the top and the text scrolls below it, so every control shows its effect. */
-  @media (max-width: 899px) and (min-height: 521px) {
-    --band: 35svh;
-    .view, .stop.first .view { position: sticky; top: 0; z-index: 2; height: var(--band); padding-top: 12px; background: var(--sky); overflow: visible; }
-    .stop.first .view { padding-top: 56px; }
-    .stop:not(.first) .view { padding: 0; }
+  /* Phones and tablets held upright: the scene stays at the top and the text scrolls below it, so every control shows its effect. */
+  @media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
+    --band: 31svh;
+    .view, .stop.first .view { position: sticky; top: var(--head); z-index: 2; height: var(--band); padding: 0; background: var(--sky); overflow: visible; }
     .stop:not(.first) .view .still { --fit: cover; }
-    .panel, .stop.first .panel { padding: 38px var(--gutter) 104px; min-height: calc(100svh - var(--band)); }
-    &.live .stage { inset: 0 0 auto; height: var(--band); z-index: 2; }
+    .panel, .stop.first .panel { padding: 38px var(--gutter) 104px; min-height: calc(100svh - var(--head) - var(--band)); }
+    .stop { scroll-margin-top: var(--head); }
+    &.live .stage { inset: var(--head) 0 auto; height: var(--band); z-index: 2; }
     &.live .view { background: none; }
-    &.live .stop:not(.first) .view { position: relative; height: 0; padding: 0; }
-    &.live .stop:not(.first) { scroll-margin-top: var(--band); min-height: 0; }
+    /* The hint scrolls away with the text. Only the scene stays. */
+    &.live .stop.first .view { position: relative; top: 0; z-index: 0; }
+    &.live .stop:not(.first) .view { position: relative; top: 0; z-index: 0; height: 0; }
+    &.live .stop:not(.first) { scroll-margin-top: calc(var(--head) + var(--band)); min-height: 0; }
     .tags span { padding: 2px 6px; font-size: .6875rem; }
     .tags .strong { font-size: .8125rem; }
     &.live .view .still { display: none; }
     &.live .hint { inset: 100% auto auto 50%; margin-top: 7px; padding: 0; background: none; color: #dbe3dd; }
-    .panel :is(a, button, input, select) { scroll-margin: calc(var(--band) + 16px) 0 110px; }
+    .panel :is(a, button, input, select) { scroll-margin: calc(var(--head) + var(--band) + 16px) 0 110px; }
+  }
+  /* Tablets held upright have room for a larger scene and larger text. */
+  @media (min-width: 600px) and (max-width: 1100px) and (min-height: 900px) and (max-aspect-ratio: 4/5) {
+    --band: 44svh;
+    .panel, .stop.first .panel { padding-top: 46px; }
+    .tags span { padding: 4px 10px; font-size: .875rem; }
+    .tags .strong { font-size: 1rem; }
+    .stop h1 { font-size: 4rem; }
+    .stop h2 { font-size: 2.5rem; }
+    .stop p { font-size: 1.125rem; max-width: 60ch; }
+    .stop .note { font-size: .9375rem; }
+    .face { width: 72px; height: 72px; border-radius: 16px; }
+    .skills div { grid-template-columns: 190px 1fr; gap: 14px; }
+  }
+  /* A phone held sideways: text on the left, the scene on the right, and thin bars. */
+  @media (max-height: 520px) {
+    --head: 4px;
+    .panel { width: 45%; }
+    .stop { padding: 26px var(--gutter) 30px; align-items: flex-start; }
+    .stop.first { padding-top: 78px; }
+    .view { position: sticky; top: 0; order: 2; width: 52%; height: 100svh; margin-left: auto; }
+    .where { top: auto; bottom: 8px; left: auto; right: 12px; translate: none; background: color-mix(in srgb, var(--shade), transparent 12%); }
+    .where svg { scale: 1 -1; }
+    .trace ol { top: auto; bottom: 58px; left: auto; right: 12px; translate: none; width: min(420px, 60%); }
+    .trace li a { min-height: 44px; }
+    .depth { position: fixed; top: auto; bottom: 8px; right: auto; left: 52%; }
+    &.live .hint { display: none; }
+    .tags span { padding: 2px 6px; font-size: .75rem; }
+    .stop h1 { font-size: 2rem; }
+    .stop h2 { font-size: 1.5rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .stop :is(.moves > *, .request button, .crew button, .questions button) { transition: background-color .15s, border-color .15s; }
   }
-  @media (scripting: none) { .request, .crew, .stop .moves button, .switch, .questions, .answer, .stop .result, .receipt, .trace button { display: none !important; } .picks li > div { display: block !important; } }
+  @media (scripting: none) { .where, .request, .crew, .stop .moves button, .switch, .questions, .answer, .stop .result, .receipt, .trace button { display: none !important; } .picks li > div { display: block !important; } }
 }

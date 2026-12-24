@@ -6,7 +6,7 @@
         <canvas ref="surface" :class="{ ready }" v-on="events" @click.capture="click" />
         <div v-show="ready" ref="tags" class="tags" />
         <div v-if="!ready" class="stills"><img v-for="(stage, i) in flow.stages" :key="i" :class="{ on: active === i }" :src="'/img/scenes/part-' + stage.model + '.webp'" alt="" width="320" height="300" loading="lazy" decoding="async" /></div>
-        <p v-if="ready" class="tip">Pick a part to jump to it, or drag to turn</p>
+        <p v-if="ready" class="tip"><TouchText text="Pick a part to jump to it, or drag to turn" /></p>
       </div>
       <div class="explain">
         <div class="trace">

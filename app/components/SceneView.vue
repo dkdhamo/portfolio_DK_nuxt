@@ -3,7 +3,7 @@
     <StillPicture :name="poster" :width="640" :height="540" />
     <canvas ref="surface" v-on="events" @click.capture="click" @dragstart.prevent />
     <div ref="tags" class="tags" />
-    <p v-if="ready && tip" class="tip">{{ tip }}</p>
+    <p v-if="ready && tip" class="tip"><TouchText :text="tip" /></p>
   </div>
 </template>
 

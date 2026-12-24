@@ -73,7 +73,13 @@ useHead({
 .public-site main:focus { outline: none; }
 .public-site :is(input, textarea, summary, button, [id]):focus-visible { scroll-margin-block: 24px 112px; }
 .public-site { --motion: cubic-bezier(.2,.72,.24,1); }
-@media (max-width: 960px) {
+.by-touch { display: none; }
+@media (pointer: coarse) {
+  .by-mouse { display: none; } .by-touch { display: inline; }
+  /* A finger hides what it presses, so the control itself answers. */
+  .public-site :is(button, .main, .moves a, .pf-card, .cs-next__link):not(:disabled):active { scale: .97; transition: scale .08s; }
+}
+@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   html:has(.public-site) { scroll-padding-bottom: 108px; }
   /* Room for the fixed bottom navigation. */
   .public-site { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
