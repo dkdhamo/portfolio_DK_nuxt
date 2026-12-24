@@ -114,6 +114,8 @@ function stop() {
   world = undefined
 }
 watch(() => props.wanted, wanted => { if (wanted) start(); else stop() })
+const { theme } = useSiteLayout()
+watch(() => JSON.stringify(theme.value), () => { if (world) { stop(); start() } }, { flush: 'post' })
 onMounted(() => {
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   journey.reduced.value = motion.matches

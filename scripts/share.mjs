@@ -1,13 +1,14 @@
 // Makes the pictures shown when a link is shared: one for the site and one for each project.
 // Run it after adding a project or changing a model, against the development server:
 //   npm run dev:local      then      node scripts/share.mjs http://localhost:3000
+// The pictures use the colours of the theme that is saved there.
 // Then choose the picture as the project's cover in Admin > Projects.
 import { chromium } from 'playwright-core'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
 const base = process.argv[2] ?? 'http://localhost:3000'
-const out = 'public/img/share/'
+const out = process.argv[3] ?? 'public/img/share/'
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
@@ -17,23 +18,22 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await page.goto(base + '/contact', { waitUntil: 'load' })
 await page.evaluate(() => document.fonts.ready)
 const projects = await (await page.request.get(base + '/api/projects')).json()
-const intro = 'data:image/webp;base64,' + (await readFile('public/img/world/intro.webp')).toString('base64')
 
 async function card({ title, line, small, slug, type, presentation, picture, sky }) {
   await page.evaluate(async card => {
-    const [{ createView }, { modelScenery }, { projectMeta }, { modelTones, skies }] = await Promise.all(
+    const [{ createView }, { modelScenery }, { projectMeta }, { modelTones, skyOf }] = await Promise.all(
       ['/_nuxt/world/viewer.ts', '/_nuxt/world/scenery.ts', '/_nuxt/@fs/' + card.root + '/shared/projectMeta.ts', '/_nuxt/utils/skies.ts'].map(path => import(path)))
     const model = card.slug && projectMeta(card.slug, card.type, card.presentation).model
     const page = document.createElement('div')
     page.id = 'share'
     page.className = 'public-site'
-    page.style.cssText = `position:fixed;inset:0;z-index:999;overflow:hidden;color:#fbf9f5;background:${card.sky ?? skies[modelTones[model]]}`
+    page.style.cssText = `position:fixed;inset:0;z-index:999;overflow:hidden;color:#fbf9f5;background:${skyOf(card.sky ?? modelTones[model])}`
     page.innerHTML = `<div style="position:absolute;z-index:1;left:68px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center">
       <p class="small" style="margin:0;font-size:27px;font-weight:550;color:#e2e2da"></p>
       <h1 style="margin:16px 0 0;font-weight:680;font-stretch:122%;letter-spacing:-.022em;line-height:1.02;text-wrap:balance"></h1>
       <p class="line" style="margin:26px 0 0;font-size:29px;line-height:1.4;color:#eceae1"></p></div>
       <div class="art" style="position:absolute;right:0;top:35px;width:560px;height:560px"></div>
-      <i style="position:absolute;left:68px;top:0;width:120px;height:10px;background:#ff914e"></i>`
+      <i style="position:absolute;left:68px;top:0;width:120px;height:10px;background:var(--brand)"></i>`
     page.querySelector('.small').textContent = card.small
     page.querySelector('h1').textContent = card.title
     page.querySelector('.line').textContent = card.line
@@ -45,7 +45,7 @@ async function card({ title, line, small, slug, type, presentation, picture, sky
     const heading = page.querySelector('h1')
     for (let size = 84; size > 44; size -= 2) { heading.style.fontSize = size + 'px'; if (heading.scrollWidth <= 600 && heading.offsetHeight < 270) break }
     const art = page.querySelector('.art')
-    if (card.picture) { art.innerHTML = `<img src="${card.picture}" style="width:640px;margin:10px 0 0 -40px">`; await art.firstChild.decode(); return }
+    if (card.picture) { art.innerHTML = `<div style="position:relative;isolation:isolate;width:590px;margin:24px 0 0 6px"><img src="${card.picture}.webp" style="width:100%;display:block"><i style="position:absolute;inset:0;background:var(--brand);mix-blend-mode:multiply;mask:url(${card.picture}-tint.webp) center/contain no-repeat"></i></div>`; await art.querySelector('img').decode(); await new Promise(done => setTimeout(done, 300)); return }
     const canvas = document.createElement('canvas')
     canvas.style.cssText = 'width:560px;height:560px'
     art.append(canvas)
@@ -57,7 +57,7 @@ async function card({ title, line, small, slug, type, presentation, picture, sky
 }
 const save = async (shot, file) => { await sharp(shot).jpeg({ quality: 84, mozjpeg: true }).toFile(file); console.log(file) }
 
-await save(await card({ title: 'Dhamodhara Kannan', small: 'dkthecoder.online', line: 'Full-stack software engineer. Search, event processing and AI tools.', picture: intro, sky: '#12302a' }), out + 'home.jpg')
+await save(await card({ title: 'Dhamodhara Kannan', small: 'dkthecoder.online', line: 'Full-stack software engineer. Search, event processing and AI tools.', picture: '/img/scenes/intro', sky: 'intro' }), out + 'home.jpg')
 for (const project of projects) {
   await save(await card({ title: project.title, small: 'Case study', line: 'Dhamodhara Kannan, full-stack engineer', slug: project.slug, type: project.projectType, presentation: project.presentation }), `${out}${project.slug}.jpg`)
 }

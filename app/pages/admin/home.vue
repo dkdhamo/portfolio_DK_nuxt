@@ -32,7 +32,7 @@
       </details>
       <section class="admin-card">
         <h2>Colours</h2>
-        <p>The accent marks the visitor's request and everything they can press, also in 3D. Still pictures shown before 3D loads keep the original orange.</p>
+        <p>The accent marks the visitor's request and everything they can press, also in 3D and in still pictures. The page background also colours every section, so choose a dark one you like. Pictures for shared links keep their colours until you run <code>scripts/share.mjs</code>.</p>
         <div class="presets">
           <button v-for="(preset, name) in themePresets" :key="name" type="button" :aria-pressed="same(preset)" @click="draft.theme = { ...preset }">
             <i :style="{ background: `linear-gradient(90deg, ${preset.accent} 50%, ${preset.background} 50%)` }" />{{ name }}</button>

@@ -5,7 +5,7 @@
       <div class="model" aria-hidden="true">
         <canvas ref="surface" :class="{ ready }" v-on="events" @click.capture="click" />
         <div v-show="ready" ref="tags" class="tags" />
-        <div v-if="!ready" class="stills"><img v-for="(stage, i) in flow.stages" :key="i" :class="{ on: active === i }" :src="'/img/world/part-' + stage.model + '.webp'" alt="" width="320" height="300" loading="lazy" decoding="async" /></div>
+        <div v-if="!ready" class="stills"><img v-for="(stage, i) in flow.stages" :key="i" :class="{ on: active === i }" :src="'/img/scenes/part-' + stage.model + '.webp'" alt="" width="320" height="300" loading="lazy" decoding="async" /></div>
         <p v-if="ready" class="tip">Pick a part to jump to it, or drag to turn</p>
       </div>
       <div class="explain">
@@ -69,11 +69,11 @@ h2 { grid-column: 1 / -1; font-size: clamp(1.6rem, 2.7vw, 2.4rem); font-weight: 
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; visibility: hidden; }
 canvas.ready { visibility: visible; }
 .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.tags :deep(span) { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 5px; background: #0c1614d9; color: var(--paper); font-size: .8125rem; font-weight: 550; }
+.tags :deep(span) { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 5px; background: color-mix(in srgb, var(--shade), transparent 15%); color: var(--paper); font-size: .8125rem; font-weight: 550; }
 .stills { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; }
 .stills img { width: 100%; height: auto; opacity: .62; }
 .stills .on { opacity: 1; }
-.tip { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 96%; margin: 0; padding: 5px 12px; border-radius: 5px; background: #0c1614d9; color: var(--paper); font-size: .875rem; line-height: 1.4; text-align: center; pointer-events: none; }
+.tip { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 96%; margin: 0; padding: 5px 12px; border-radius: 5px; background: color-mix(in srgb, var(--shade), transparent 15%); color: var(--paper); font-size: .875rem; line-height: 1.4; text-align: center; pointer-events: none; }
 .trace { padding: 20px; border-radius: 12px; background: var(--paper); color: #14201e; }
 .readout { min-height: 5.4em; }
 .readout small { font-size: .875rem; color: #4c5753; }

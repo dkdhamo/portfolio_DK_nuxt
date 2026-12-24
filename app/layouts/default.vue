@@ -1,5 +1,5 @@
 <template>
-  <div class="public-site" :style="{ '--brand': site.theme.accent, '--page': site.theme.background }">
+  <div class="public-site" :style="colours">
     <a class="skip-link" href="#main">Skip to content</a>
     <AppHeader />
     <main id="main" tabindex="-1">
@@ -17,7 +17,14 @@ import { siteContentKey } from '~/composables/useSiteLayout'
 const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
 const site = computed(() => published.value ?? defaultHome())
 provide(siteContentKey, site)
-useHead({ meta: [{ name: 'theme-color', content: () => site.value.theme.background }] })
+const colours = computed(() => themeVars(site.value.theme))
+/** The browser tab icon in the accent colour. */
+const icon = computed(() => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect width="56" height="56" rx="13" fill="${site.value.theme.background}"/><g transform="translate(4.5 12)"><path fill="#fffaf2" fill-rule="evenodd" d="M1 3h12a13 13 0 0 1 0 26H1V12h6v11h6a7 7 0 0 0 0-14H1zM24 3h6v10l16 16h-9L24 16Z"/><path fill="${site.value.theme.accent}" d="M24 16 37 3h9L30 19v10h-6z"/></g></svg>`))
+useHead({
+  htmlAttrs: { style: () => Object.entries(colours.value).map(([name, value]) => name + ':' + value).join(';') },
+  meta: [{ name: 'theme-color', content: () => site.value.theme.background }],
+  link: [{ key: 'tab-icon', rel: 'icon', type: 'image/svg+xml', href: icon }],
+})
 </script>
 
 <style>
@@ -40,7 +47,12 @@ useHead({ meta: [{ name: 'theme-color', content: () => site.value.theme.backgrou
   --brand-light: color-mix(in srgb, var(--brand), #fff 22%);
   --brand-deep: color-mix(in srgb, var(--brand), #000 22%);
   --paper: #fbf9f5;
-  --rule: #394442;
+  --rule: color-mix(in srgb, var(--page), #fff 21%);
+  /* Behind labels, bars and the bottom navigation. */
+  --shade: color-mix(in srgb, var(--page), #000 22%);
+  --raised: color-mix(in srgb, var(--page), #fff 5%);
+  /* Text links under the pointer. */
+  --brand-soft: color-mix(in srgb, var(--brand), #fff 52%);
   --measure: 1104px;
   --gutter: clamp(20px, 4.5vw, 80px);
   min-height: 100svh;

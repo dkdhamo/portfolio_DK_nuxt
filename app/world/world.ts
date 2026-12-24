@@ -2,7 +2,7 @@ import {
   CatmullRomCurve3, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, Object3D, PCFShadowMap,
   PerspectiveCamera, Raycaster, Scene, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import { applyAccent, ball, disposeKit, group, ink, pill, tones } from './kit'
+import { applyTheme, ball, disposeKit, group, ink, pill, tones } from './kit'
 import { drawsOnProcessor } from './support'
 import { stations, type Act, type Content, type Station } from './stations'
 
@@ -25,7 +25,7 @@ export type WorldOptions = {
 }
 
 export function createWorld({ canvas, labels: labelBox, stops, content, reduced, low, force, onAct, words }: WorldOptions) {
-  applyAccent()
+  applyTheme()
   const renderer = new WebGLRenderer({ canvas, antialias: !low, failIfMajorPerformanceCaveat: !force, powerPreference: 'high-performance' })
   if (!force && drawsOnProcessor(renderer)) {
     renderer.dispose()
@@ -61,7 +61,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     return item
   }
 
-  // One line joins every stop. The orange capsule on it is the visitor's request.
+  // One line joins every stop. The accent capsule on it is the visitor's request.
   const points = stops.flatMap((_, i) => {
     const here = new Vector3(i * gap + (i ? 0 : 1.2), .12, i ? 4.15 : 2.6)
     return i ? [new Vector3((i - .5) * gap, 1.8 * (i % 2 ? 1 : -1), 1.5), here] : [here]

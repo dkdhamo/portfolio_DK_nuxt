@@ -1,14 +1,13 @@
 import { Mesh, MeshBasicMaterial, Vector3, type Group, type Object3D } from 'three'
 import type { Module } from '#shared/architecture'
 import type { ProjectModel } from '#shared/projectMeta'
-import { applyAccent, at, ball, box, boxShape, group, ink, pill, plinth, ring, tones, tube, type Tone } from './kit'
+import { applyTheme, at, ball, box, boxShape, group, ink, pill, plinth, ring, tones, tube, type Tone } from './kit'
 import { envelope, projectModel } from './models'
 import type { Scenery } from './viewer'
-import { modelTones } from '../utils/skies'
 
 /** One project's model on its plinth. */
 export function modelScenery(name: ProjectModel, toneName: string): Scenery {
-  applyAccent()
+  applyTheme()
   const tone = tones[toneName]!, model = projectModel(name, tone)
   model.object.position.y = .06
   return {
@@ -21,7 +20,7 @@ export function modelScenery(name: ProjectModel, toneName: string): Scenery {
 const reach = new MeshBasicMaterial({ visible: false })
 const slab = (tone: Tone) => box(1.9, .16, 1.5, tone.deep, [0, .1, 0], .06)
 /** The parts of a walkthrough. Each stands on its own slab, about 1.8 units wide. */
-const modules: Record<Module, (tone: Tone) => Group> = {
+export const modules: Record<Module, (tone: Tone) => Group> = {
   terminal: tone => group(slab(tone),
     box(1.7, 1.25, .16, ink.paper, [0, 1.25, 0], .12), box(1.45, .98, .05, ink.dark, [0, 1.26, .08], .06),
     box(.75, .1, .05, tone.light, [-.25, 1.5, .11], .03), box(1, .1, .05, tone.light, [-.12, 1.27, .11], .03), box(.5, .1, .05, tone.body, [-.37, 1.04, .11], .03),
@@ -74,9 +73,9 @@ const modules: Record<Module, (tone: Tone) => Group> = {
 }
 
 export type Walk = { active: number; from: number; progress: number }
-/** Three parts joined by a track. The orange ball is the example request. */
+/** Three parts joined by a track. The accent ball is the example request. */
 export function walkScenery(stages: { label: string; model: Module }[], toneName: string, walk: Walk): Scenery {
-  applyAccent()
+  applyTheme()
   const tone = tones[toneName]!
   const spots = [new Vector3(-2.75, 0, .35), new Vector3(0, 0, -.75), new Vector3(2.75, 0, .35)]
   const base = plinth(tone, 4.6)
@@ -127,9 +126,9 @@ const settle = (value: number, goal: number, dt: number, speed: number) => {
 }
 
 export type Pile = { active: number }
-/** Skill groups as layers, one tile per skill. The chosen layer slides out and the orange ball rests on it. */
+/** Skill groups as layers, one tile per skill. The chosen layer slides out and the accent ball rests on it. */
 export function pileScenery(layers: { label: string; count: number }[], toneName: string, pile: Pile): Scenery {
-  applyAccent()
+  applyTheme()
   const tone = tones[toneName]!, step = .92, width = 4.7, depth = 2.6
   const bodies = [tone.light, tone.body]
   const height = (i: number) => .42 + (layers.length - 1 - i) * step
@@ -167,7 +166,7 @@ export function pileScenery(layers: { label: string; count: number }[], toneName
 export type Letter = { lines: boolean[]; sent: boolean }
 /** The letter gains a line for every field filled in. Sending closes the flap and seals it. */
 export function mailScenery(letter: Letter): Scenery {
-  applyAccent()
+  applyTheme()
   const tone = tones.connect!, mail = envelope(tone)
   const seal = tube(.26, .1, ink.request, [0, 1.2, 1.09], .26, 36, .4)
   seal.rotation.x = Math.PI / 2
@@ -202,7 +201,7 @@ export function mailScenery(letter: Letter): Scenery {
 
 /** A request whose track stops before the server. Used as a still picture on the error page. */
 export function lostScenery(): Scenery {
-  applyAccent()
+  applyTheme()
   const tone = tones.workers!
   const piece = box(1, .1, .5, tone.light, [.75, -.42, 1.5], .04)
   piece.rotation.set(.3, .5, -.5)
@@ -212,19 +211,4 @@ export function lostScenery(): Scenery {
       box(.1, .2, .95, ink.paper, [-.75, 1.1, .5], .03), at(piece, .4, .2, 1.4), ball(.3, ink.request, [-1.25, .65, .5], .6)),
     view: { turn: -.3, lift: .42, size: 7.4, height: .7 }, update: () => false,
   }
-}
-
-/** Everything scripts/posters.mjs turns into a still picture: [scene, width, height]. */
-export function pictures() {
-  const list: Record<string, [() => Scenery, number, number]> = {}
-  for (const name of Object.keys(modelTones) as ProjectModel[]) list['model-' + name] = [() => modelScenery(name, modelTones[name]), 512, 416]
-  list['scene-pile'] = [() => pileScenery([7, 8, 5, 7, 4].map(count => ({ label: '', count })), 'tests', { active: 0 }), 640, 540]
-  list['scene-mail'] = [() => mailScenery({ lines: [false, false, false], sent: false }), 640, 540]
-  list['scene-lost'] = [lostScenery, 640, 480]
-  for (const name of Object.keys(modules) as Module[]) {
-    list['part-' + name] = [() => ({
-      object: group(modules[name](tones.background!)), view: { turn: -.3, lift: .4, size: 2.7, height: .95 }, update: () => false,
-    }), 256, 240]
-  }
-  return list
 }

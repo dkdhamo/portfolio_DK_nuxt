@@ -3,30 +3,35 @@ import {
   SphereGeometry, TorusGeometry, CapsuleGeometry, ConeGeometry,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { skies } from '../utils/skies'
 
-/** One palette for the whole world. Orange is reserved for the visitor's request. */
+/** One palette for the whole world. `request` is the theme's accent and marks the visitor's request. */
 export const ink = {
   request: '#ff8a45', paper: '#f4efe3', stone: '#c9cfc8', dark: '#16211f', mint: '#8fe0c4', glass: '#bfe6ee', bug: '#ff5f8f',
 }
-/** Gives the request the owner's accent colour. The default accent keeps its slightly deeper 3D orange. */
-export function applyAccent() {
-  const accent = getComputedStyle(document.querySelector('.public-site') ?? document.body).getPropertyValue('--brand').trim()
-  ink.request = /^#[0-9a-f]{6}$/i.test(accent) && accent.toLowerCase() !== '#ff914e' ? accent : '#ff8a45'
+/** Takes the theme's colours from the page. The default accent keeps its slightly deeper 3D orange. */
+export function applyTheme() {
+  const style = getComputedStyle(document.querySelector('.public-site') ?? document.body)
+  const read = (name: string, otherwise: string) => { const value = style.getPropertyValue(name).trim(); return /^#[0-9a-f]{6}$/i.test(value) ? value : otherwise }
+  const accent = read('--brand', '#ff914e')
+  ink.request = accent.toLowerCase() === '#ff914e' ? '#ff8a45' : accent
+  ink.bug = read('--bug', '#ff5f8f')
+  for (const [name, tone] of Object.entries(tones)) tone.sky = read('--sky-' + name, skies[name]!)
 }
 export type Tone = { sky: string; body: string; light: string; deep: string }
 export const tones: Record<string, Tone> = {
-  intro: { sky: '#12302a', body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },
-  search: { sky: '#17265a', body: '#4f6fd6', light: '#a3b8ff', deep: '#2a3f94' },
-  workers: { sky: '#3b1d46', body: '#9a5bb0', light: '#dcb2ea', deep: '#612f74' },
-  tests: { sky: '#0c3d49', body: '#2f93a6', light: '#9bdbe6', deep: '#175a69' },
-  ai: { sky: '#281f57', body: '#7565d8', light: '#c1b8ff', deep: '#43369a' },
-  projects: { sky: '#24391f', body: '#6b9a57', light: '#bfe0aa', deep: '#3f6432' },
-  background: { sky: '#1d2b3a', body: '#5c7f9f', light: '#b7d0e6', deep: '#33506b' },
-  connect: { sky: '#12302a', body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },
-  rose: { sky: '#471d34', body: '#b9557a', light: '#f0b3c9', deep: '#77304f' },
-  olive: { sky: '#32341a', body: '#8f9150', light: '#dadba6', deep: '#5a5c2e' },
-  clay: { sky: '#3a2a20', body: '#a08067', light: '#e2cfbd', deep: '#68503f' },
-  steel: { sky: '#292d35', body: '#76808f', light: '#cfd6e1', deep: '#49515e' },
+  intro: { sky: skies.intro!, body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },
+  search: { sky: skies.search!, body: '#4f6fd6', light: '#a3b8ff', deep: '#2a3f94' },
+  workers: { sky: skies.workers!, body: '#9a5bb0', light: '#dcb2ea', deep: '#612f74' },
+  tests: { sky: skies.tests!, body: '#2f93a6', light: '#9bdbe6', deep: '#175a69' },
+  ai: { sky: skies.ai!, body: '#7565d8', light: '#c1b8ff', deep: '#43369a' },
+  projects: { sky: skies.projects!, body: '#6b9a57', light: '#bfe0aa', deep: '#3f6432' },
+  background: { sky: skies.background!, body: '#5c7f9f', light: '#b7d0e6', deep: '#33506b' },
+  connect: { sky: skies.connect!, body: '#3f8573', light: '#8cc9b6', deep: '#1f5145' },
+  rose: { sky: skies.rose!, body: '#b9557a', light: '#f0b3c9', deep: '#77304f' },
+  olive: { sky: skies.olive!, body: '#8f9150', light: '#dadba6', deep: '#5a5c2e' },
+  clay: { sky: skies.clay!, body: '#a08067', light: '#e2cfbd', deep: '#68503f' },
+  steel: { sky: skies.steel!, body: '#76808f', light: '#cfd6e1', deep: '#49515e' },
 }
 
 const materials = new Map<string, MeshStandardMaterial>()
@@ -45,6 +50,9 @@ function shape<T extends BufferGeometry>(key: string, make: () => T) {
   let geometry = geometries.get(key)
   if (!geometry) { geometry = make(); geometries.set(key, geometry) }
   return geometry as T
+}
+export function eachMaterial(run: (material: MeshStandardMaterial, color: string) => void) {
+  for (const [key, material] of materials) run(material, key.slice(0, 7))
 }
 export function disposeKit() {
   for (const item of [...materials.values(), ...geometries.values()]) item.dispose()
@@ -91,7 +99,7 @@ export function plinth(tone: Tone, radius = 4.5) {
   )
 }
 
-/** The DK mark from the site header, as solid letters. The orange stroke is the launch ramp. */
+/** The DK mark from the site header, as solid letters. The accent stroke is the launch ramp. */
 export function logo(tone: Tone) {
   const flip = (y: number) => 16 - y
   const d = new Shape()

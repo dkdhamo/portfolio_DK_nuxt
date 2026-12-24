@@ -11,7 +11,7 @@
         <label>Category for the filter<input v-model="value.category" maxlength="24" class="admin-input" :placeholder="defaults.category" /></label>
         <label>Type of work<input v-model="value.context" maxlength="32" class="admin-input" :placeholder="defaults.context" /></label>
       </div>
-      <img :src="'/img/world/model-' + shown + '.webp'" alt="Model preview" width="320" height="260" :style="{ background: modelSky(shown) }" />
+      <StillPicture role="img" aria-label="Model preview" class="shape" :name="'model-' + shown" :width="320" :height="260" :style="{ background: modelSky(shown) }" />
     </div>
   </details>
   <details class="editor">
@@ -71,7 +71,7 @@ function enable() {
 </script>
 <style scoped>
 .look { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 20px; align-items: center; }
-.look img { width: 100%; height: auto; border-radius: 12px; }
+.look .shape { width: 100%; aspect-ratio: 16 / 13; border-radius: 12px; }
 @media (max-width: 720px) { .look { grid-template-columns: minmax(0, 1fr); } }
 .editor { padding-block: 14px; border-top: 1px solid #becaca; margin-block: 12px; overflow-wrap: anywhere; }
 summary { font-weight: 700; cursor: pointer; padding: 14px; background: #eef5f3; border-radius: 8px; color: #173f37; }

@@ -100,7 +100,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   nav {
     position: fixed; width: min(420px, calc(100% - 24px)); left: 50%; transform: translateX(-50%);
     bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px;
-    background: #172322f5; border: 1px solid #435452; border-radius: 24px;
+    background: color-mix(in srgb, var(--raised), transparent 4%); border: 1px solid var(--rule); border-radius: 24px;
     box-shadow: 0 8px 32px #0007;
   }
   ul { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }

@@ -150,7 +150,7 @@ p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
 .pathway li + li::before { content: '→'; margin-inline: 9px; font-weight: 400; }
 .read { margin-top: auto; padding-top: 20px; font-weight: 650; }
 .read { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.pf-card:is(:hover, :focus-visible) .read { color: #ffc9a6; }
+.pf-card:is(:hover, :focus-visible) .read { color: var(--brand-soft); }
 @media (max-width: 760px) {
   .work { padding-top: 30px; }
   .collection { grid-template-columns: minmax(0, 1fr); }

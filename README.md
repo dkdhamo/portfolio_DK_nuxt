@@ -133,7 +133,7 @@ npm run db:studio    # Open Drizzle Studio (DB GUI)
 
 ## Colours
 
-Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. Components use `--brand` and `--page` from `app/layouts/default.vue`. The still pictures in `public/img/world` keep the default orange until `scripts/posters.mjs` runs again.
+Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/scenes` are neutral, and the browser tints them. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
 
 ---
 

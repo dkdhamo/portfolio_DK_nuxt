@@ -190,13 +190,13 @@ async function submitForm() {
 
 <style scoped>
 .contact-page, .contact-page :deep(*) { box-sizing: border-box; }
-.contact-page { background: #12302a; margin-top: -75px; padding: calc(75px + 48px) max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)) clamp(48px, 6vw, 84px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px clamp(28px, 5vw, 84px); align-items: start; overflow-wrap: anywhere; }
+.contact-page { background: var(--sky-connect); margin-top: -75px; padding: calc(75px + 48px) max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)) clamp(48px, 6vw, 84px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px clamp(28px, 5vw, 84px); align-items: start; overflow-wrap: anywhere; }
 .contact-page > :only-child { grid-column: 1 / -1; }
 h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
 p { font-size: 1.125rem; line-height: 1.58; color: #e6e5dd; margin: 20px 0 0; max-width: 48ch; }
 ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 24px; margin: 16px 0 0; padding: 0; }
 ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-ul a:hover { color: #8cc9b6; }
+ul a:hover { color: var(--brand-soft); }
 .scene-view { width: min(100%, 460px); aspect-ratio: 8 / 6.6; margin-top: 8px; }
 .contactform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
 .wide, .contactform > :only-child { grid-column: 1 / -1; }

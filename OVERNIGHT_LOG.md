@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** finished. Eleven versions are done and tagged, and the final regression check passed on the last one. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status:** in progress again, working through your feedback of 24 December. Nothing was pushed, deployed or merged, and the live database was not touched.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -24,6 +24,7 @@
 | `overnight-v9` | The visitor's own words travel through every stop, and the page ends with a receipt of what they did |
 | `overnight-v10` | Projects page easy to scan, 3D pictures for shared links, first tests in Firefox and the Safari engine |
 | `overnight-v11` | Final regression check, and the back-to-top button no longer covers text on laptops |
+| `overnight-v12` | The theme reaches everything: page colours, still pictures, 3D, hover colours and the browser tab icon |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -62,7 +63,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v11`
+- Look at one version: `git checkout overnight-v12`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -354,6 +355,19 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 | Admin routes without a session, production build | all 9 tested answer 401 |
 | Admin in the browser (skills, jobs, images, projects, resume, messages, profile) | all pass on the development server, local data restored |
 | Secrets in the branch | none found |
+
+### overnight-v12: one theme everywhere
+**Why** You chose Mint on charcoal and still saw orange. The still pictures had orange baked in, so a scene turned mint when 3D started and orange again when it stopped. The homepage also ignored the page colour.
+
+- `app/utils/skies.ts` works out every colour from your accent and page colour. The pages and the 3D read the same values.
+- Still pictures are neutral, and the browser tints them. The accent can be any colour without making new pictures.
+- With a page colour other than the original, each section keeps a hint of its own colour and takes the rest from the page.
+- With a pink accent, failures are red instead of pink, so they stay different from normal requests.
+- The original orange theme looks the same as before.
+
+**Not included** The pictures shown when someone shares a link keep their colours until you run `node scripts/share.mjs http://localhost:3000`. They should match the theme of the live site, so run it after you choose one.
+
+**Verified** Unit 53/53 (4 new), Chrome 26/26, type check clean. Lighthouse on phone: home 97, projects 98, about 100, contact 100. Photographed in orange, mint and pink.
 
 ## Why I stopped here
 What remains is minor polish, the closed-tab problem described above, and the decisions only you can make.

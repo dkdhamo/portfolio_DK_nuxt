@@ -1,11 +1,11 @@
 /* Shared base. Pages keep their own styles in their components. */
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: hidden; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: 'DK Archivo', Arial, sans-serif; font-size: 1rem; line-height: 1.6; color: #fbf9f5; background: #0d1a17; }
+body { margin: 0; font-family: 'DK Archivo', Arial, sans-serif; font-size: 1rem; line-height: 1.6; color: #fbf9f5; background: var(--page, #0d1a17); }
 button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 img, svg { vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-:focus-visible { outline: 3px solid #ffb400; outline-offset: 3px; border-radius: 3px; }
+:focus-visible { outline: 3px solid var(--brand, #ffb400); outline-offset: 3px; border-radius: 3px; }
 
 .page-fade-enter-active, .page-fade-leave-active { transition: opacity .15s ease; }
 .page-fade-enter-from, .page-fade-leave-to { opacity: 0; }

@@ -24,7 +24,7 @@
       <li v-for="(project, i) in projects" :key="project.id" class="admin-card" :class="{ target: over === project.id }"
         @dragover.prevent="over = project.id" @dragleave="over = 0" @drop.prevent="drop(i)">
         <span class="grip" draggable="true" title="Drag to reorder" aria-hidden="true" @dragstart="lift($event, i)" @dragend="over = 0">⠿</span>
-        <img :src="'/img/world/model-' + meta(project).model + '.webp'" :style="{ background: modelSky(meta(project).model) }" alt="" width="104" height="84" />
+        <StillPicture class="shape" :name="'model-' + meta(project).model" :width="104" :height="84" :style="{ background: modelSky(meta(project).model) }" />
         <div class="text">
           <strong>{{ project.title }}</strong>
           <span>{{ meta(project).category }}, {{ meta(project).context }}</span>
@@ -131,7 +131,7 @@ h2 { font-size: 1.25rem; font-weight: 650; }
 ol { list-style: none; padding: 0; margin: 0; }
 li { display: flex; align-items: center; gap: 16px; }
 li.admin-card { margin-bottom: 10px; }
-li img { border-radius: 10px; object-fit: contain; flex: none; }
+li .shape { width: 104px; height: 84px; border-radius: 10px; flex: none; }
 .grip { cursor: grab; color: #6d817b; font-size: 1.25rem; padding: 8px 2px; }
 .target { box-shadow: inset 0 4px #137e70 !important; }
 .text { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; font-size: .9rem; }

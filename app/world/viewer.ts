@@ -14,7 +14,7 @@ export type Scenery = {
   object: Group
   view: { turn: number; lift: number; size: number; height: number }
   /** With `part` the label follows that object. */
-  labels?: { text: string; at: Vector3; part?: Object3D }[]
+  labels?: { text: string; at: Vector3; part?: Object3D; strong?: boolean }[]
   /** `interest` goes from 0 to 1 while the visitor points at it. Returns true while it needs more frames. */
   update: (dt: number, time: number, interest: number, hovered: number) => boolean
 }
@@ -84,6 +84,7 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
   const nodes = labels.map(label => {
     const node = document.createElement('span')
     node.textContent = label.text
+    if (label.strong) node.className = 'strong'
     tags?.append(node)
     return node
   })

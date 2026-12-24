@@ -59,6 +59,9 @@ export function useView({ canvas, tags, make, pick }: Options) {
   }
 
   watch(control.wanted, wanted => { if (wanted) start(); else stop() })
+  // The admin preview can change the colours while the page is open.
+  const { theme } = useSiteLayout()
+  watch(() => JSON.stringify(theme.value), () => { if (view) { stop(); start() } }, { flush: 'post' })
   onMounted(() => {
     watcher = new IntersectionObserver(entries => { near = entries.at(-1)!.isIntersecting; if (near) start() }, { rootMargin: '200px' })
     watcher.observe(canvas.value!)

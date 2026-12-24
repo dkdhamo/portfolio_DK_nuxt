@@ -14,5 +14,5 @@ export function useSiteLayout() {
       seoDescription: computed(() => site.value.pages[page].description.trim() || metaDescription(description())),
     }
   }
-  return { blocks, copy: computed(() => site.value.layout.copy), links: computed(() => site.value.links), seo }
+  return { blocks, copy: computed(() => site.value.layout.copy), links: computed(() => site.value.links), theme: computed(() => site.value.theme), seo }
 }

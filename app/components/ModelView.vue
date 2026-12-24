@@ -1,6 +1,6 @@
 <template>
   <div class="model-view" :class="{ ready }" aria-hidden="true" v-on="events" @click.capture="click" @dragstart.prevent>
-    <img :src="'/img/world/model-' + model + '.webp'" alt="" width="640" height="520" :loading="eager ? 'eager' : 'lazy'" decoding="async" />
+    <StillPicture :name="'model-' + model" :width="640" :height="520" :eager="eager" />
     <canvas ref="surface" />
   </div>
 </template>
@@ -15,7 +15,6 @@ const { ready, events, click } = useView({ canvas: surface, make: scenes => scen
 <style scoped>
 .model-view { position: relative; touch-action: pan-y; cursor: grab; user-select: none; }
 .model-view:active { cursor: grabbing; }
-img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-img { object-fit: contain; }
-.ready img { visibility: hidden; }
+.model-view .still, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ready .still { visibility: hidden; }
 </style>

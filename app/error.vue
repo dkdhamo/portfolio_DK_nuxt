@@ -11,7 +11,7 @@
         </nav>
         <small>Status {{ error?.statusCode || 500 }}</small>
       </div>
-      <img src="/img/world/scene-lost.webp" alt="" width="640" height="480" />
+      <StillPicture name="scene-lost" :width="640" :height="480" eager />
     </section>
   </NuxtLayout>
 </template>
@@ -26,7 +26,7 @@ useHead({ title: () => missing.value ? 'Page not found | Dhamodhara Kannan (DK)'
 </script>
 
 <style scoped>
-.lost { box-sizing: border-box; background: #3b1d46; margin-top: -75px; min-height: min(100svh, 860px); padding: 110px var(--gutter) 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; overflow-wrap: anywhere; }
+.lost { box-sizing: border-box; background: var(--sky-workers); margin-top: -75px; min-height: min(100svh, 860px); padding: 110px var(--gutter) 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2.1rem, 4.6vw, 4rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1.02; margin: 0; text-wrap: balance; }
 p { font-size: 1.125rem; line-height: 1.58; color: #ece6ee; margin: 20px 0 0; max-width: 46ch; }
 code { font: inherit; font-weight: 650; color: #fff; }
@@ -35,7 +35,7 @@ nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 
 nav a:hover { border-color: var(--paper); background: #ffffff14; }
 nav .main { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
 nav .main:hover { background: var(--brand-light); }
-small { font-size: .9375rem; color: #dcb2ea; }
-img { width: 100%; height: auto; }
-@media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } img { order: -1; max-width: 420px; } }
+small { font-size: .9375rem; color: #ece6ee; }
+.still { width: 100%; aspect-ratio: 4 / 3; }
+@media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } .still { order: -1; max-width: 420px; } }
 </style>
