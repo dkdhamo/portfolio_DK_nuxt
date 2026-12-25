@@ -192,5 +192,5 @@ test('the first screen fits a small laptop window and names the current employer
   }
   const { info } = await page.evaluate(async () => (await fetch('/api/content/personal')).json())
   const place = info.currentRole?.split(/ at (.+)/)[1]
-  if (place) assert.ok((await page.locator('.stop.first .role').innerText()).includes('Now at ' + place))
+  if (place) assert.match(await page.locator('.stop.first .role').innerText(), new RegExp('now at ' + place, 'i'))
 })

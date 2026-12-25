@@ -1,6 +1,6 @@
 <template>
   <JourneyStop :name="name" :sky="modelSky(project.meta.model)" :picture="picture" :hint="flow ? 'Click a part to send your request there.' : 'Drag to turn.'">
-    <p class="kicker">{{ project.meta.context }}<span>Project {{ place }} of {{ of }}</span></p>
+    <p class="kicker">{{ workedOn(project.meta.context, project.employer) }}<span>Project {{ place }} of {{ of }}</span></p>
     <h2 :id="name + '-title'"><template v-for="(word, i) in project.title.split(' ')" :key="i"><span class="word">{{ word }}</span>{{ ' ' }}</template></h2>
     <p>{{ project.summary }}</p>
     <div v-if="flow" class="walk">
@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import type { ProjectStop } from '~/composables/useJourney'
 import { hasPicture } from '#shared/projectMeta'
+import { workedOn } from '#shared/career'
 const props = defineProps<{ name: string; project: ProjectStop; place: number; of: number; /** The first stop after the projects. */ after?: string }>()
 const journey = useJourney()
 const flow = computed(() => props.project.flow)

@@ -6,7 +6,7 @@
         <h1>{{ project.title }}</h1>
         <p class="lead">{{ project.summary }}</p>
         <dl>
-          <div><dt>Type</dt><dd>{{ study.context }}</dd></div>
+          <div><dt>Type</dt><dd>{{ workedOn(study.context, project.employer) }}</dd></div>
           <div v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></div>
           <div v-if="project.tools"><dt>Built with</dt><dd>{{ project.tools }}</dd></div>
         </dl>
@@ -93,6 +93,7 @@ const hasStory = (key:string) => blocks('study').includes('story') && blocks('st
 import { defaultHome } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
+import { workedOn } from '#shared/career'
 import { projectMeta } from '#shared/projectMeta'
 
 const BASE = SITE_URL
@@ -150,18 +151,17 @@ const ogImage = computed(() => {
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
-// Title reads "<Project> — <Type> Case Study by Dhamodhara Kannan (DK)":
-// the project name is what someone searches, the rest carries the name and
-// the category without repeating boilerplate across every case study.
-const seoTitle = computed(
-  () => project.value.presentation?.title.trim() || `${project.value.title} — ${project.value.projectType} Case Study by Dhamodhara Kannan (DK)`,
-)
+// Search results show about 60 characters, and the name should be among them.
+const seoTitle = computed(() => {
+  const { title, presentation } = project.value, full = pageTitle(title + ' case study')
+  return presentation?.title.trim() || (full.length <= 60 ? full : pageTitle(title))
+})
 
 const seoDescription = computed(() =>
   project.value.presentation?.description.trim() || metaDescription(
     project.value.summary ||
       [project.value.title, project.value.outcome].filter(Boolean).join(' — ') ||
-      `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack engineer.`,
+      `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack software engineer.`,
   ),
 )
 
@@ -215,7 +215,7 @@ useHead({
         JSON.stringify(
           breadcrumbSchema([
             { name: 'Home', path: '/' },
-            { name: 'Work', path: '/portfolio' },
+            { name: copy.value.work, path: '/portfolio' },
             { name: project.value.title, path: `/portfolio/${slug.value}` },
           ]),
         ),

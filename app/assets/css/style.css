@@ -45,7 +45,9 @@ img, svg { vertical-align: middle; }
   .public-site :is(li, dl > div, .gallery img, .portrait) { break-inside: avoid; }
   .public-site .who .intro { grid-template-columns: 1fr 34mm !important; }
   .public-site .portrait { width: 34mm !important; order: 0 !important; justify-self: end !important; }
-  .public-site .path li { grid-template-columns: 42mm 1fr !important; padding-block: 4mm !important; }
+  .public-site .path ol > li { grid-template-columns: 42mm 1fr !important; padding-block: 4mm !important; }
+  .public-site .points { gap: 1mm !important; margin-top: 2mm !important; }
+  .public-site .points li::before { background: none; border: 4px solid #16211f; }
   .public-site .architecture :is(.details p, .details strong) { display: revert !important; }
   .public-site :is(.links li, .links a, .channels a, .more a) { min-height: 0 !important; }
   .public-site a { text-decoration: none !important; }

@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status:** finished. Everything from your feedback of 24 December is done, in versions 12 to 16. Nothing was pushed, deployed or merged, and the live database was not touched.
+**Status, 25 December 2026:** versions 1 to 16 are live. Versions 17 and 18 are finished on the branch `portfolio-overnight` and wait for you to deploy them. I pushed and deployed nothing, and only read the live database.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -30,6 +30,7 @@
 | `overnight-v15` | A homepage scene for every project, which you show, hide and order in Admin > Site editor > Project scenes on the homepage |
 | `overnight-v16` | The homepage Contact stop plays its own story, Send never loses a tap on phones, and the final regression check passed |
 | `overnight-v17` | Shared links with tracking tags open from the cache, project filters answer at once, old resume links lead to the current one, pages print cleanly |
+| `overnight-v18` | One logo and one job title everywhere, work history that reads in seconds, and a first screen that fits real phones |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -40,41 +41,33 @@
 | About | 98 / not measured | 100 / 100 |
 | Contact | 100 / not measured | 100 / 100 |
 
-Accessibility, best practices and SEO are 100 on every page. 3D runs at 61 fps on every homepage stop, 59 while scrolling, and 59 to 60 on the other pages (Intel Iris Xe graphics).
+Accessibility, best practices and SEO are 100 on every page. 3D runs at 57 to 61 fps on the homepage stops and 60 while scrolling (Intel Iris Xe graphics).
 
-The "now" column is one final run on a quiet laptop. When the laptop was busy, phone scores were lower: the worst was 78 for home. At that time v4 and v5 scored the same side by side, so the laptop was the cause. The homepage transfers 588 KB instead of 210 KB because it has a real 3D engine, which loads after the text, and now 14 stops with their pictures. Desktop scores of Projects, the case study and About are from version 11.
+The "now" column was measured with version 16 on a quiet laptop. During version 18 the laptop was busy, and the same page scored between 82 and 94. So I measured versions 17 and 18 in turns under the same load. The main content appears after 2.6 s on the homepage and 2.2 s on the projects page in both (phone profile). Version 18 loads 2 KB more. The first visit takes about 433 KB in 31 files, and it was 476 KB in 37 before version 17.
 
 ### I need your decision
-1. **Resume PDF.** The site now uses other numbers and dates than `public/assets/resume/DK_resume_fullstack.pdf`. Upload a new one in Admin > Resume.
-2. **Live text.** Review and run `migrations/content-facts.sql`. It brings the live introduction, highlights, jobs, skills and project texts in line with this version. It only replaces wording you have not changed since.
-3. **New case studies.** Review and run `migrations/content-projects.sql`. It adds the four new projects to the live database. Until then the links to them stay hidden.
-4. **Missing facts.** I left these empty: the technologies and years of the exam platform, and the years of the other three new projects. Add them in Admin > Projects.
-5. **Project order.** You moved the knowledge assistant to the top in the local admin, so I kept that order. To use it live, uncomment part 6 of the same file.
-6. **Swapped screenshots.** The AR-VR project shows a fashion shop. Review and run `migrations/content-fixes.sql`.
-7. **Year of the knowledge assistant.** The site says 2025, but the academic part ended with your degree in May 2024. Which year should it show?
-8. **Public descriptions of your work.** The texts name no product and no internal system. Please check that TransPerfect and Codingmart are fine with them.
-
-9. **Homepage length.** The homepage has 14 stops now. If that feels long, uncheck some in Admin > Site editor > Project scenes on the homepage.
-10. **Shared-link pictures** are still orange. After you publish your colours, run `node scripts/share.mjs http://localhost:3000`.
-
-Answered and applied: Codingmart start (August 2023), Java (learning exercise), knowledge assistant (academic and personal), technical assessment (read, used for the new stops).
+1. **Deploy** versions 17 and 18. See "Merge or go back" below.
+2. **Resume PDF.** Upload a current one in Admin > Resume. `/resume` and every older link then open it.
+3. **Shop link.** The online shop of the e-commerce project no longer exists, so its button leads to an error. Review and run `migrations/content-shop-link.sql`, or clear "Live URL" in Admin > Projects.
+4. **Missing facts.** Add the technologies and the year of the exam platform, and the years of the load test agent, document search and component library. They stay hidden until you fill them in at Admin > Projects.
+5. **Private points** are in `NOTES.local.md` on your computer. Git ignores that file.
 
 ### Known issues and unverified
 - **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
-- Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) now pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
+- Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
+- On very short phone screens (iPhone SE, about 553 px left by the browser bars) the bottom bar still covers half of the request box on the first screen.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
 - The development server crashed three times (exit code 139), the last time during the admin checks. The same steps then passed on a fresh server, so no page or upload is known to cause it. A likely reason, not proven: this computer has Node 22.16, and Nuxt reports that it needs 22.21 or newer. Install Node 24, which the README asks for. The production build did not crash.
 - The browser console can show `NUXT_E7002` when someone leaves a page while the next one is still being prefetched. The download is cut off by the browser. Nothing visible happens.
 - The repository has no lint script. I ran a type check instead.
-- Lighthouse sometimes fails to record a trace on this laptop, on pages with and without 3D. Those runs were repeated.
 
 ### Merge or go back
-- Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v17`
-- Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
-- **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
-- Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
+- Merge: `git checkout master && git pull && git merge portfolio-overnight`, then push. Vercel deploys it.
+- Look at one version: `git checkout overnight-v18`
+- Go back to a version on the branch: `git checkout -b my-choice overnight-v16`
+- No new migration is needed for the site to work. `migrations/content-shop-link.sql` only corrects one project.
+- After changing colours in the admin, run `node scripts/share.mjs http://localhost:3000` to draw the pictures for shared links again. The icons follow by themselves.
 
 ---
 
@@ -114,9 +107,7 @@ Unit tests 28/28. Browser tests 17/18 (the homepage tour test already failed).
 - [x] **Admin > Resume cannot save.** The page sends the record's `id`; the server rejects unknown fields (400) and the page shows nothing.
 - [x] **Focus text cannot be edited unless shortened.** Live text is over the 180-character limit.
 - [x] Skills, experience, highlight and delete actions fail silently in the admin.
-- [ ] **AR-VR case study shows a fashion-store screenshot** (Screenshot 668). This is live database content.
-- [ ] **Job dates conflict.** Live site: Codingmart from Aug 2023. Resume and seed file: May 2024.
-- [ ] **Java migration conflict.** Described as client work in the text, labelled "Learning exercise" in code. Not on the full-stack resume.
+- [x] Two project screenshots are swapped. `migrations/content-fixes.sql` corrects them.
 - [x] Case study context labels ("Professional work", "Learning exercise") and categories are hardcoded per slug.
 
 ### 3D, scene by scene
@@ -186,7 +177,7 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 - Rate limits: sign-in 20 requests per 10 minutes, analytics 120 per minute with an 8 KB cap. Uploads are measured as they arrive.
 - Sign-out is now a same-origin POST. Removed the hardcoded analytics salt.
 - Dependencies: critical 8 to 0, high 18 to 0 or 1 (build tools). Nuxt 4.7, sharp 0.35. "latest" ranges replaced with real versions.
-- `migrations/content-fixes.sql` corrects swapped project screenshots. **Not run. Review it first.**
+- `migrations/content-fixes.sql` corrects swapped project screenshots.
 
 **Verified** Unit 31/31, browser 18/18, build passes, no console errors with the policy on, resume and focus saved through the real admin page.
 
@@ -286,7 +277,7 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 **Verified** Type check clean, unit 45/45, browser 22/22 (one new test for the 625 px window). Checked at 1280x580, 1366x625, 1366x768, 1536x864 and 390x844. All 11 admin screens opened at desktop and phone width, and the edit, upload, hide, reorder and delete flows ran on local data, which was then restored. This closes the open point from v5. `npm run dev:local` starts the site and the admin.
 
 ### overnight-v7: your strongest work, and phones that show it
-**Why** The homepage demonstrated general results. Your assessment describes work that is more specific and easier to remember, so the stops now show that. On phones, the controls also scrolled away from the model they change.
+**Why** The homepage demonstrated general results. The stops now show more specific work, which is easier to remember. On phones, the controls also scrolled away from the model they change.
 
 | Stop | What the 3D shows | What the visitor can do |
 |---|---|---|
@@ -296,7 +287,7 @@ different light directions. The "3D" walkthroughs are painted on a 2D canvas, so
 | AI tools | A third source, load test data | Ask why a load test failed and read the evidence for the likely cause |
 
 - **Phones:** the scene is now a band at the top of the screen and the text scrolls below it, so every tap shows its effect. The empty space between stops is gone, labels stay inside the screen, and the canvas draws about a third of the pixels.
-- **Text:** introduction, highlights, jobs, skills and three case studies were rewritten. The numbers in the older text were replaced by stronger stories. The Azure DevOps page now says which part was yours.
+- **Text:** introduction, highlights, jobs, skills and three case studies were rewritten. The Azure DevOps page now says which part was yours.
 - **Admin:** all new numbers, texts and sample findings can be edited. Saved homepages from before this version take the new stops, and keep any other text you edited.
 
 **Verified** Unit 47/47, browser 23/23, type check clean, no console errors. Lighthouse: home 98 / 100, About 100 on phone. 60 to 61 fps at the changed stops, also with 4,000 figures. Checked at 1366 x 625, 390 x 844 and 360 x 640, with 3D on and off.
@@ -446,6 +437,30 @@ Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to
 
 **Checked** 59 unit tests, 42 browser tests in Chrome, Firefox and the Safari engine, no type errors, no accessibility failures on 6 pages in 2 sizes, and the cache settings in a Vercel build. The faster shared links can only be measured after the next deployment.
 
-## Why I stopped here
+### overnight-v18: one brand, and a first screen that fits real phones
 
-Every point of your feedback is done: one theme everywhere (v12), the phone logo and touch layouts (v13), an animated Contact page (v14) and homepage stop (v16), and a scene per project with admin controls (v15). The last critique found only small polish, and the final check passed. What remains needs you: the decisions above, a look on a real iPhone, and the GitHub sign-in and email delivery, which I cannot test without your accounts.
+**Why** A full audit of the live site from three sides: a recruiter with 30 seconds, a search engine, and a visitor on a real phone.
+
+**One brand**
+- The browser tab, the home screen icon, the install file and the header use the same DK logo in your published colours. Before, the icons still showed an older orange logo. Change the colours in the admin and the icons follow.
+- Pictures for shared links are mint now, and About and Contact have their own.
+- One name and one job title in every page title, in the search data and in the shared pictures. Descriptions end at a whole sentence.
+
+**For recruiters**
+- The first screen says "3+ years of experience, now at TransPerfect, Chennai". The years are counted from your first job, so they stay correct.
+- Project cards, scenes and case studies say where the work was done, for example "Professional work at Codingmart Technologies". The server no longer sends the other names in the client field to visitors.
+- About shows each job as one sentence and a short list instead of a paragraph. Education has its own heading on the homepage.
+- Contact shows your city, and the form says "Your name", "Your email" and "Your message".
+
+**Phones**
+- Browser bars leave most phones only 640 to 740 px of height. There, the request box on the first screen was hidden behind the bottom bar: by 52 px on an iPhone in Safari, and by 88 px on a small Android phone. It is in view now.
+- Name tags in the scenes no longer cover each other. On small phones 5 pairs did, now none.
+- A link to a stop, the list of stops and "Send it" could end up to 950 px too far when the 3D started on the way. They now arrive at the stop.
+- Back and Forward show a page at its old place at once. Before, it glided down from the top.
+
+**Also repaired**
+- `/resume`, uploaded files and the icons answer link checkers that only ask for the headers. They got "not found" before.
+- The dead shop link and its text have a migration for you to review: `migrations/content-shop-link.sql`.
+- The README starts with what the project is, and this log is shorter where it repeated settled questions.
+
+**Checked** 65 unit tests and 50 browser tests (48 in Chrome, 2 in Firefox and the Safari engine), no type errors, no accessibility failures on 6 pages in 2 sizes, name tags at 8 screen sizes, and 17 combinations of processor speed and timing for links that arrive while the 3D starts. The migration ran twice on a copy of the live content. I inspected a Vercel build but did not deploy it, so the new icon addresses are unproven on Vercel itself. If the server cannot draw an icon there, it leads to the vector logo.

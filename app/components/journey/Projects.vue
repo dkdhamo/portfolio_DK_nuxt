@@ -4,7 +4,7 @@
     <ul class="picks">
       <li v-for="(project, i) in projects" :key="project.slug" :class="{ open: i === journey.chosen.value }">
         <button type="button" :aria-expanded="i === journey.chosen.value" @click="journey.choose(i)">
-          {{ project.title }}<small>{{ project.meta.context }}</small>
+          {{ project.title }}<small>{{ project.employer || project.meta.context }}</small>
         </button>
         <div v-show="i === journey.chosen.value">
           <p>{{ project.summary }}</p>
@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import type { ProjectMeta } from '#shared/projectMeta'
-defineProps<{ projects: { slug: string; title: string; summary: string; meta: ProjectMeta }[]; total: number }>()
+defineProps<{ projects: { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta }[]; total: number }>()
 const { copy } = useSiteLayout()
 const journey = useJourney()
 </script>

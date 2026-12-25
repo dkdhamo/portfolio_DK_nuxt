@@ -6,6 +6,7 @@
           <h1>{{ copy.talk }}</h1>
           <p>{{ copy.note }}</p>
           <ul>
+            <li v-if="info?.city" class="city">{{ info.city }}</li>
             <li v-if="info?.contactEmail"><a :href="'mailto:' + info.contactEmail">{{ info.contactEmail }}</a></li>
             <li v-if="info?.phone"><a :href="'tel:' + info.phone.replace(/[^+\d]/g, '')">{{ info.phone }}</a></li>
             <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
@@ -69,6 +70,7 @@
 <script setup lang="ts">
 const { copy, links, seo } = useSiteLayout()
 import { defaultHome, type Homepage } from '#shared/home'
+import { homepageIntro } from '#shared/intro'
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
 import type { Letter } from '~/world/scenery'
 
@@ -79,8 +81,8 @@ const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const info = computed(() => data.value?.info)
 
-const { seoTitle, seoDescription } = seo('contact', 'Contact Dhamodhara Kannan (DK) — Hire a Full Stack Engineer',
-  () => 'Contact Dhamodhara Kannan (DK), a full-stack software engineer in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
+const { seoTitle, seoDescription } = seo('contact', `Contact Dhamodhara Kannan (DK), ${homepageIntro(info.value).role}`,
+  () => 'Contact Dhamodhara Kannan (DK) in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
 
 useSeoMeta({
   title: seoTitle,
@@ -89,7 +91,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/contact`,
-    image: absoluteUrl('/img/blog/edited_pp.jpg'),
+    image: absoluteUrl('/img/share/contact.jpg'),
   }),
 })
 
@@ -254,6 +256,7 @@ ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 16px
 @media (max-width: 1340px) { li:has([href^='mailto:']) { flex-basis: 100%; } }
 ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 ul a:hover { color: var(--brand-soft); }
+.city { display: flex; align-items: center; min-height: 44px; }
 .scene-view { width: 100%; max-width: 640px; aspect-ratio: 8 / 6.2; margin-top: 14px; }
 .contactform { position: relative; overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
 .wide, .receipt { grid-column: 1 / -1; }

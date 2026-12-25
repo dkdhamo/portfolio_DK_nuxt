@@ -9,3 +9,5 @@ dist
 .claude
 .env.local
 .data
+# Private notes
+*.local.md

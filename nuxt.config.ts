@@ -47,7 +47,7 @@ export default defineNuxtConfig({
   site: {
     // Must match the host that actually serves: the apex 308-redirects to www.
     url: 'https://www.dkthecoder.online',
-    name: 'Dhamodhara Kannan Portfolio',
+    name: 'Dhamodhara Kannan (DK)',
   },
 
   modules: [
@@ -86,10 +86,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       link: [
-        // Favicons. Without a real file at /favicon.ico, Nitro serves a 1x1
-        // transparent placeholder, which Google can't parse — that's why the
-        // search result showed a generic globe instead of an icon.
-        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        // server/routes draws these in the colours of the published theme.
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
         { key: 'tab-icon', rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
         { rel: 'manifest', href: '/site.webmanifest' },

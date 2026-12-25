@@ -49,7 +49,7 @@ test('phone held sideways: the menu is at the top and text and scene sit side by
 })
 
 test('touch screens read "tap" and "swipe" instead of "click" and "drag"', async t => {
-  const page = await visit(t, '/', 390, phone(390, 760, { world: 'on', reducedMotion: 'reduce' }))
+  const page = await visit(t, '/', 390, phone(390, 800, { world: 'on', reducedMotion: 'reduce' }))
   await page.locator('.journey.live').waitFor({ timeout: 20000 })
   const hint = await page.locator('#intro .hint').innerText()
   assert.match(hint, /Swipe to turn\. Tap to send/)
@@ -80,8 +80,42 @@ test('phone: the letter leads to the next empty field, and Send never loses a ta
   const scene = await box(page, '.scene-view canvas')
   await page.touchscreen.tap(scene.x + scene.width * .38, scene.y + scene.height * .55)
   await page.waitForFunction(() => document.activeElement?.id === 'contact-email')
-  await page.getByRole('button', { name: 'Send Message' }).tap()
+  await page.getByRole('button', { name: 'Send message' }).tap()
   // The message was never touched, so only a delivered tap on Send can mark it. An error that moves the button would lose the tap.
   await page.locator('#contact-message[aria-invalid=true]').waitFor()
   assert.equal(await page.evaluate(() => document.activeElement.id), 'contact-email')
+})
+
+for (const [width, height] of [[360, 640], [390, 664]]) {
+  test(`phone with browser bars, ${width} x ${height}: the request box is in view and name tags never cover each other`, async t => {
+    const page = await visit(t, '/', width, phone(width, height, { world: 'on', reducedMotion: 'reduce' }))
+    await page.locator('.journey.live').waitFor({ timeout: 20000 })
+    const request = await box(page, '.request div'), bar = await box(page, 'nav[aria-label="Main navigation"]')
+    assert.ok(request.y + request.height < bar.y, `the request box ends at ${request.y + request.height}, the bar starts at ${bar.y}`)
+    for (const id of await page.locator('.stop').evaluateAll(stops => stops.map(stop => stop.id).filter(Boolean))) {
+      await page.evaluate(id => document.getElementById(id).scrollIntoView({ behavior: 'instant' }), id)
+      await page.waitForTimeout(500)
+      const covered = await page.locator('.stage .tags').evaluate(layer => {
+        const tags = [...layer.children].filter(tag => tag.style.opacity === '1' && tag.textContent).map(tag => [tag.textContent, tag.getBoundingClientRect()])
+        return tags.flatMap(([name, a], i) => tags.slice(i + 1).filter(([, b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1).map(([other]) => name + ' / ' + other))
+      })
+      assert.deepEqual(covered, [], id)
+    }
+  })
+}
+
+test('phone: a link to a stop and "Send it" arrive there, also when 3D starts on the way', async t => {
+  const arrived = async (page, stop) => {
+    await page.locator('.journey.live').waitFor({ timeout: 20000 })
+    await page.waitForFunction(() => new Promise(done => { const y = scrollY; setTimeout(() => done(y > 0 && y === scrollY), 400) }))
+    const title = await box(page, `#${stop} h2`), scene = await box(page, '.stage'), edge = scene.y + scene.height
+    assert.ok(title.y >= edge - 1 && title.y < edge + 120, `${stop}: the heading is at ${title.y}, the scene ends at ${edge}`)
+  }
+  const direct = await visit(t, '/#background', 390, phone(390, 760, { world: 'on' }))
+  await arrived(direct, 'background')
+  const sent = await visit(t, '/', 390, phone(390, 760, { world: 'on' }))
+  await ready(sent)
+  const second = await sent.locator('.stop').nth(1).getAttribute('id')
+  await sent.locator('.request button').tap()
+  await arrived(sent, second)
 })

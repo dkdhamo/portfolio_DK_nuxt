@@ -18,8 +18,10 @@ let world: World | undefined
 let tops: number[] = []
 let sizes: ResizeObserver | undefined
 let motion: MediaQueryList | undefined
+const hands = ['wheel', 'touchstart', 'keydown']
 let gone = false
 let starting = false
+let arrival: ReturnType<typeof setTimeout> | undefined
 
 function measure() {
   tops = props.stops.map(name => {
@@ -45,15 +47,39 @@ function follow(event?: Event) {
   if (world) world.target = place
   if (event) journey.wake()
   else journey.draw()
+  // Older Safari does not say when scrolling ends, so a pause has to do.
+  if (event && journey.heading && !('onscrollend' in window)) { clearTimeout(arrival); arrival = setTimeout(arrive, 700) }
 }
+/** An address with a stop, or a link inside the page, starts a scroll. It ends at that stop, or when the visitor takes over. */
+function depart(event?: Event) {
+  const link = event?.type === 'click' && event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null
+  if (link || event?.type !== 'click') journey.heading = (link ?? location).hash.slice(1)
+}
+function arrive() {
+  const goal = journey.heading ? document.getElementById(journey.heading) : null
+  // One scroll may replace another on the way, so its end alone does not count. The last stop can lie lower than the page can scroll.
+  const left = goal ? goal.getBoundingClientRect().top - (parseFloat(getComputedStyle(goal).scrollMarginTop) || 0) : 0
+  if (Math.abs(left) < 3 || (left > 0 && scrollY + innerHeight > document.documentElement.scrollHeight - 3)) journey.heading = ''
+}
+function takeOver() { journey.heading = '' }
 
-/** Phones close the gaps kept for still pictures once 3D runs. This holds the text being read in place. */
+/** Phones close the gaps kept for still pictures once 3D runs. This holds the text being read in place, and a link still on its way reaches its stop. */
 async function keepPlace(change: () => void) {
+  // The page may have moved without a scroll event yet.
+  measure()
+  const goal = journey.heading ? document.getElementById(journey.heading) : null
   const panel = scrollY > 0 ? document.querySelector('#' + CSS.escape(journey.current.value) + ' .panel') : null
   const before = panel?.getBoundingClientRect().top ?? 0
   change()
-  if (!panel) return
+  if (!panel && !goal) return
   await nextTick()
+  if (goal || !panel) {
+    goal?.scrollIntoView({ behavior: 'instant' })
+    // A scroll that was still running can push the page a little further, so this looks once more.
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+    if (journey.heading) goal?.scrollIntoView({ behavior: 'instant' })
+    return
+  }
   const moved = panel.getBoundingClientRect().top - before
   if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' })
 }
@@ -125,6 +151,10 @@ onMounted(() => {
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   journey.reduced.value = motion.matches
   motion.addEventListener('change', () => { journey.reduced.value = motion!.matches; if (world) { stop(); start() } })
+  depart()
+  for (const start of ['click', 'hashchange']) addEventListener(start, depart)
+  addEventListener('scrollend', arrive)
+  for (const hand of hands) addEventListener(hand, takeOver, { passive: true })
   addEventListener('scroll', follow, { passive: true })
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('visibilitychange', visibility)
@@ -137,6 +167,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   gone = true
   sizes?.disconnect()
+  clearTimeout(arrival)
+  for (const start of ['click', 'hashchange']) removeEventListener(start, depart)
+  removeEventListener('scrollend', arrive)
+  for (const hand of hands) removeEventListener(hand, takeOver)
   removeEventListener('scroll', follow)
   removeEventListener('pointermove', move)
   document.removeEventListener('visibilitychange', visibility)

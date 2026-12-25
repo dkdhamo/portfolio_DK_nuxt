@@ -26,7 +26,7 @@
             <template #artwork><ModelView class="art" :model="item.model" :eager="index < 3" /></template>
             <template #description>
               <div class="copy">
-                <small>{{ item.context }}<template v-if="item.year">, {{ item.year }}</template></small>
+                <small>{{ workedOn(item.context, item.employer) }}<template v-if="item.year">, {{ item.year }}</template></small>
                 <h2>{{ item.title }}</h2>
                 <SiteBlocks group="details">
                   <template #summary><p v-if="item.summary">{{ item.summary }}</p></template>
@@ -46,6 +46,7 @@
 <script setup lang="ts">
 const { copy, blocks, seo } = useSiteLayout()
 import { walkthrough } from '#shared/architecture'
+import { workedOn } from '#shared/career'
 import { projectMeta } from '#shared/projectMeta'
 import type { Homepage } from '#shared/home'
 
@@ -70,8 +71,8 @@ const cameFrom = useWorkFilter()
 watch(active, value => { cameFrom.value = value === 'All' ? '' : value }, { immediate: true })
 onBeforeRouteLeave(to => { if (!to.path.startsWith('/portfolio/')) cameFrom.value = '' })
 
-const { seoTitle, seoDescription } = seo('portfolio', 'Projects & Case Studies — Dhamodhara Kannan (DK), Full Stack Engineer',
-  () => 'Explore developer tools, applied AI, backend engineering exercises and web projects by Dhamodhara Kannan (DK).')
+const { seoTitle, seoDescription } = seo('portfolio', pageTitle('Projects and case studies'),
+  () => 'Case studies by Dhamodhara Kannan (DK): AI tools for engineers, search and event processing in .NET, and web platforms. Each one shows how it works.')
 
 useSeoMeta({
   title: seoTitle,
@@ -119,7 +120,7 @@ useHead({
       innerHTML: JSON.stringify(
         breadcrumbSchema([
           { name: 'Home', path: '/' },
-          { name: 'Work', path: '/portfolio' },
+          { name: copy.value.work, path: '/portfolio' },
         ]),
       ),
     },
