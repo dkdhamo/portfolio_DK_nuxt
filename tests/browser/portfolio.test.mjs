@@ -124,7 +124,7 @@ test('walkthrough content remains available without client scripts', async t => 
 test('the example request reaches DevOps, returns, and restarts', async t => {
   const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280)
   const next = page.locator('.advance .next')
-  const prev = page.getByRole('button', { name: 'Previous step' })
+  const prev = page.getByRole('button', { name: 'Back one step' })
   assert.ok(await prev.isDisabled())
   for (const module of ['MCP server','DevOps API','MCP server','Assistant']) {
     await next.press('Enter')
@@ -206,4 +206,69 @@ test('every public page has a share picture that exists in a format all apps can
     assert.equal(response.status(), 200, picture)
     assert.match(response.headers()['content-type'], /image\/(png|jpeg)/, picture)
   }
+})
+
+test('a filter answers at once, even while the page data is slow, and the way back remembers it', async t => {
+  const page = await visit(t, '/portfolio', 1280)
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  let release
+  const held = new Promise(done => { release = done })
+  await page.route('**/_payload.json*', async route => { await held; await route.continue() })
+  await page.getByRole('navigation', { name: 'Filter projects' }).getByRole('link', { name: 'Backend' }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.pf-card').length === 2, null, { timeout: 1500 })
+  assert.equal(await page.locator('nav [aria-current=true]').innerText(), 'Backend')
+  release()
+  await page.waitForURL('**/portfolio?type=Backend')
+  assert.equal(await page.locator('.pf-card').count(), 2)
+  await page.locator('.pf-card').first().click()
+  await page.locator('.cs-back').waitFor()
+  assert.equal(new URL(page.url()).search, '')
+  assert.match(await page.locator('.cs-back').innerText(), /Backend projects/)
+  await page.locator('.cs-back').click()
+  await page.waitForURL('**/portfolio?type=Backend')
+  await page.waitForFunction(() => document.querySelectorAll('.pf-card').length === 2)
+})
+
+test('short, guessed and former addresses lead to the right place', async t => {
+  const page = await visit(t, '/about', 1280)
+  const go = async path => {
+    const response = await page.request.get(new URL(path, page.url()).href)
+    return [response.status(), new URL(response.url()).pathname, response.headers()['content-type']]
+  }
+  for (const path of ['/projects', '/work']) assert.deepEqual((await go(path)).slice(0, 2), [200, '/portfolio'], path)
+  assert.deepEqual((await go('/projects/online-exam-platform')).slice(0, 2), [200, '/portfolio/online-exam-platform'])
+  const [status, current, type] = await go('/resume')
+  assert.equal(status, 200)
+  assert.match(type, /application\/pdf/)
+  for (const path of ['/cv', '/assets/resume/DK_resume.pdf', '/assets/resume/DK_resume_fullstack.pdf']) assert.deepEqual((await go(path)).slice(0, 2), [200, current], path)
+})
+
+test('printed pages are plain text on white, without controls', async t => {
+  for (const [path, keeps] of [['/about', /Backend\n[\s\S]*Present[\s\S]*TransPerfect/], ['/portfolio/online-exam-platform', /The challenge[\s\S]*Outcome/], ['/', /Dhamodhara Kannan[\s\S]*Online Exam Platform/]]) {
+    const page = await visit(t, path, 760)
+    await page.emulateMedia({ media: 'print' })
+    assert.match(await page.locator('main').innerText(), keeps, path)
+    assert.deepEqual(await page.evaluate(() => {
+      const shown = node => node.checkVisibility()
+      const pale = [...document.querySelectorAll('main :is(h1, h2, h3, p, li, dt, dd)')].filter(shown).filter(node => getComputedStyle(node).color !== 'rgb(22, 33, 31)')
+      return { pale: pale.length, extra: [...document.querySelectorAll('.masthead, canvas, .still, form')].filter(shown).length }
+    }), { pale: 0, extra: 0 }, path)
+    await checkWidth(page)
+  }
+})
+
+test('the contact form has a field that only robots can find', async t => {
+  const page = await visit(t, '/contact', 1280)
+  const trap = page.locator('#contact-website')
+  assert.equal(await trap.getAttribute('tabindex'), '-1')
+  assert.equal(await page.getByRole('textbox', { name: 'Leave this empty' }).count(), 0)
+  assert.ok((await page.locator('.trap').boundingBox()).width <= 1)
+  let body
+  await page.route('**/api/contact', route => { body = route.request().postDataJSON(); return route.fulfill({ json: { success: true } }) })
+  await page.locator('#contact-name').fill('Test visitor')
+  await page.locator('#contact-email').fill('visitor@example.invalid')
+  await page.locator('#contact-message').fill('A local preview message for the contact form.')
+  await page.locator('.send').click()
+  await page.locator('button.sent').waitFor()
+  assert.equal(body.website, '')
 })

@@ -87,7 +87,7 @@ const scenes = computed(() => Object.fromEntries(
 const image = useImage()
 const photo = computed(() => {
   const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
-  return src.startsWith('/img/') ? image(src, { width: 144, height: 144, format: 'webp', quality: 76 }) : src
+  return src.startsWith('/img/') ? image(src, { width: 216, height: 216, format: 'webp', quality: 76 }) : src
 })
 
 // ── The journey ──

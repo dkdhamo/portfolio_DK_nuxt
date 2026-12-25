@@ -51,7 +51,7 @@ const choices = computed(() => [
     id: file.id, url: `/api/files/${file.id}.pdf`, name: file.name,
     note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${new Date(file.created).toISOString().slice(0, 10)}`,
   })),
-  { id: 0, url: bundledResume, name: 'DK_resume_fullstack.pdf', note: 'Included with the site' },
+  { id: 0, url: bundledResume, name: bundledResume.split('/').pop()!, note: 'Included with the site' },
 ])
 const name = (url: string) => choices.value.find(file => file.url === url)?.name ?? url
 

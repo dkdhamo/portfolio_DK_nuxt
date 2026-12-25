@@ -71,7 +71,7 @@
       <template #gallery>
         <div v-if="gallery.length" class="gallery">
           <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
-            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
+            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:1280px" />
         </div>
       </template>
       <template #next>
@@ -121,7 +121,8 @@ if (error.value || !data.value) {
 const project = computed(() => data.value!)
 const flow = computed(() => walkthrough(project.value.slug, project.value.presentation))
 const study = computed(() => projectMeta(project.value.slug, project.value.projectType, project.value.presentation))
-const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
+const cameFrom = useWorkFilter()
+const filter = computed(() => cameFrom.value === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
 
 // Only treat previewUrl as a live demo when it points at a site, not an image file.

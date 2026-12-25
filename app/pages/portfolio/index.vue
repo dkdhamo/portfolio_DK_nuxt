@@ -8,7 +8,7 @@
           <nav aria-label="Filter projects">
             <NuxtLink prefetch-on="interaction" v-for="category in categories" :key="category"
               :to="{ path: '/portfolio', query: category === 'All' ? {} : { type: category } }"
-              :aria-current="active === category ? 'true' : undefined">{{ category }}</NuxtLink>
+              :aria-current="active === category ? 'true' : undefined" @click.exact="picked = category">{{ category }}</NuxtLink>
           </nav>
         </template>
       </SiteBlocks>
@@ -21,7 +21,7 @@
     <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
     <ul class="collection">
       <li v-for="(item, index) in filtered" :key="item.id" :class="{ lead: filtered.length === 1 }">
-        <NuxtLink prefetch-on="interaction" class="pf-card" :style="{ '--sky': item.sky }" :to="{ path: '/portfolio/' + item.slug, query: active === 'All' ? {} : { type: active } }" :data-track="'case_study:' + item.slug">
+        <NuxtLink prefetch-on="interaction" class="pf-card" :style="{ '--sky': item.sky }" :to="'/portfolio/' + item.slug" :data-track="'case_study:' + item.slug">
           <SiteBlocks group="card">
             <template #artwork><ModelView class="art" :model="item.model" :eager="index < 3" /></template>
             <template #description>
@@ -60,9 +60,15 @@ const projectList = computed(() => (data.value ?? []).map(p => {
   return { ...p, ...meta, sky: modelSky(meta.model), flow: walkthrough(p.slug, p.presentation) }
 }))
 const categories = computed(() => [...new Set(['All', ...projectList.value.map(p => p.category)])])
-const active = computed(() => blocks('portfolio').includes('filters') ? categories.value.find(c => c === route.query.type) ?? 'All' : 'All')
+/** A click shows its projects at once. The address follows when the router is ready. */
+const picked = ref<string>()
+watch(() => route.query.type, () => { picked.value = undefined })
+const active = computed(() => blocks('portfolio').includes('filters') ? categories.value.find(c => c === (picked.value ?? route.query.type)) ?? 'All' : 'All')
 const filtered = computed(() => projectList.value.filter(p => active.value === 'All' || p.category === active.value))
-
+/** Tells the case study where its way back leads. Its own address stays clean, so everyone shares the same one. */
+const cameFrom = useWorkFilter()
+watch(active, value => { cameFrom.value = value === 'All' ? '' : value }, { immediate: true })
+onBeforeRouteLeave(to => { if (!to.path.startsWith('/portfolio/')) cameFrom.value = '' })
 
 const { seoTitle, seoDescription } = seo('portfolio', 'Projects & Case Studies — Dhamodhara Kannan (DK), Full Stack Engineer',
   () => 'Explore developer tools, applied AI, backend engineering exercises and web projects by Dhamodhara Kannan (DK).')

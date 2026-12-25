@@ -1,6 +1,6 @@
 <template>
   <header class="masthead site-width">
-    <NuxtLink class="wordmark" to="/" aria-label="DK home">
+    <NuxtLink prefetch-on="interaction" class="wordmark" to="/" aria-label="DK home">
       <svg width="51" height="34" viewBox="0 0 48 32" aria-hidden="true">
         <path fill="currentColor" fill-rule="evenodd" d="M1 3h12a13 13 0 0 1 0 26H1V12h6v11h6a7 7 0 0 0 0-14H1zM24 3h6v10l16 16h-9L24 16Z"/>
         <path fill="var(--brand)" d="M24 16 37 3h9L30 19v10h-6z"/>

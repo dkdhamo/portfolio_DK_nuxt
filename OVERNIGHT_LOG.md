@@ -29,6 +29,7 @@
 | `overnight-v14` | Contact is a working scene: a pencil writes along with the form, wrong fields turn pink, sending seals the letter and drops it into the inbox |
 | `overnight-v15` | A homepage scene for every project, which you show, hide and order in Admin > Site editor > Project scenes on the homepage |
 | `overnight-v16` | The homepage Contact stop plays its own story, Send never loses a tap on phones, and the final regression check passed |
+| `overnight-v17` | Shared links with tracking tags open from the cache, project filters answer at once, old resume links lead to the current one, pages print cleanly |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -70,7 +71,7 @@ Answered and applied: Codingmart start (August 2023), Java (learning exercise), 
 
 ### Merge or go back
 - Merge: `git checkout master && git merge portfolio-overnight`
-- Look at one version: `git checkout overnight-v16`
+- Look at one version: `git checkout overnight-v17`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v1`
 - **Before going live**, back up the database, review `migrations/studio-library.sql` and run it. It only adds two empty tables. The site works without it, but hiding entries and uploading a resume need it.
 - Then open Admin > Site editor once and check the text of each stop. Older homepage revisions still load and are converted automatically.
@@ -424,6 +425,26 @@ Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to
 - **Lost taps on Send, phones only:** when the finger touched Send, the bottom bar came back exactly under it and took the tap, about every second time. A new test caught it. The bar now stays away while someone uses the form. 12 of 12 taps arrived afterwards.
 
 **Final check:** unit 58/58, Chrome 36/36, Firefox and Safari engine 2/2, types clean, 52 page and size combinations without a problem, 7 admin routes refuse strangers (401), all admin flows pass, no secrets in the branch. The Firefox and Safari run, the page sweep and the admin flows ran just before the last small change to the bottom bar; everything in Chrome ran after it.
+
+### overnight-v17: speed and repairs after the launch
+
+**Why** The site is live, so this audit used the real address, a real phone profile and the links people share.
+
+**Speed**
+- A link with a tag (`utm_source`, `ref`, `fbclid`) used to skip the page cache and took about 2.1 s. The cache now ignores every parameter except the project filter. A plain link takes 0.15 to 0.4 s.
+- Project filters waited for a data file, about 1 s the first time. The list now changes at once and the address follows. Pressing a filter right after arriving from the homepage used to do nothing. That works too.
+- The first visit loads 431 KB in 31 files instead of 476 KB in 37. The page data came twice, and parts of the admin were fetched ahead of time.
+- Portraits match their place: 240 pixels wide instead of 640 on the homepage, and 440 instead of 1,024 on a phone's About page.
+
+**Repairs**
+- `/resume` always opens the current resume. `/cv` and the three earlier file names lead there too. `/projects` and `/work` lead to the projects page.
+- Case study addresses stay clean. The way back still remembers the filter.
+- Printing, or saving as a PDF, gives dark text on white without menus and 3D. About went from 4 pages to 2.
+- The "Back" button of the walkthrough has the same name for screen readers as on the screen. It was the only accessibility failure left.
+- The contact form has a hidden field that only robots fill in. Such messages are kept in the admin, marked "[Possible spam]", and send no email.
+- Four packages that run on the live server are up to date: the database client, drizzle, sign-in and email.
+
+**Checked** 59 unit tests, 42 browser tests in Chrome, Firefox and the Safari engine, no type errors, no accessibility failures on 6 pages in 2 sizes, and the cache settings in a Vercel build. The faster shared links can only be measured after the next deployment.
 
 ## Why I stopped here
 

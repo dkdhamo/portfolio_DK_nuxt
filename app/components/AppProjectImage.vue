@@ -22,6 +22,7 @@
     :height="height"
     :loading="loading"
     :fetchpriority="fetchpriority"
+    :sizes="sizes"
     format="webp"
     :quality="quality"
   />
@@ -36,6 +37,8 @@ const props = withDefaults(defineProps<{
   loading?: 'lazy' | 'eager'
   fetchpriority?: 'high' | 'low' | 'auto'
   quality?: number
+  /** Width on the page per screen width, such as "132px 600px:210px". */
+  sizes?: string
 }>(), {
   loading: 'lazy',
   fetchpriority: 'auto',

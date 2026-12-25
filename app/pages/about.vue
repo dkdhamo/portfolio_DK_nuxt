@@ -24,7 +24,7 @@
                       <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
                     </ul>
                   </div>
-                  <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', full-stack engineer'" :width="440" :height="440" loading="eager" fetchpriority="high" :quality="78" />
+                  <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', full-stack engineer'" :width="440" :height="440" sizes="132px 600px:210px 900px:400px" loading="eager" fetchpriority="high" :quality="78" />
                 </div>
               </template>
               <template #highlights>
