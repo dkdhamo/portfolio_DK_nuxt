@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { bundledResume, resumeUrl } from '#shared/resume'
+import { bundledResume, leadsBack, resumeUrl } from '#shared/resume'
 import { pdfProblem, resumeLimit, webLink } from '#shared/publishing'
 
 definePageMeta({ layout: 'admin' })
@@ -58,6 +58,7 @@ const name = (url: string) => choices.value.find(file => file.url === url)?.name
 const publish = (url: string) => $fetch('/api/content/personal', { method: 'PUT', body: { cvUrl: url } })
 async function use(url: string) {
   if (!url || !webLink(url, true)) return studio.report(['Use a full https address.'])
+  if (leadsBack(url)) return studio.report(['This address only opens the resume in use now. Enter the address of the PDF itself, or upload the PDF above.'])
   if (await studio.run(() => publish(url), 'Saved. Visitors get this resume within about a minute.')) link.value = ''
   await refresh()
 }

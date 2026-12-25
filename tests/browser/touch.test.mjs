@@ -86,7 +86,7 @@ test('phone: the letter leads to the next empty field, and Send never loses a ta
   assert.equal(await page.evaluate(() => document.activeElement.id), 'contact-email')
 })
 
-for (const [width, height] of [[360, 640], [390, 664]]) {
+for (const [width, height] of [[360, 640], [390, 664], [375, 553]]) {
   test(`phone with browser bars, ${width} x ${height}: the request box is in view and name tags never cover each other`, async t => {
     const page = await visit(t, '/', width, phone(width, height, { world: 'on', reducedMotion: 'reduce' }))
     await page.locator('.journey.live').waitFor({ timeout: 20000 })

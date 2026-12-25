@@ -10,12 +10,14 @@
       <h2>{{ editing === 'new' ? 'New project' : 'Edit ' + original.title }}</h2>
       <AdminDraftShelf :scope="'project-' + editing" :value="form" @restore="value => load(value)" />
       <AdminProjectForm :model-value="form" @update:model-value="value => Object.assign(form, value)" />
-      <AdminNotice :studio="studio" />
-      <div class="save">
-        <span>{{ dirty ? 'Unsaved changes' : 'Nothing to save yet' }}</span>
-        <button type="button" class="admin-btn admin-btn-secondary" @click="close">Close</button>
-        <button type="button" class="admin-btn admin-btn-secondary" :disabled="!host" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
-        <button type="button" class="admin-btn admin-btn-primary" :disabled="!dirty || studio.busy.value" @click="save">{{ studio.busy.value ? 'Saving…' : editing === 'new' ? 'Add project' : 'Save' }}</button>
+      <div class="dock">
+        <AdminNotice :studio="studio" />
+        <div class="save">
+          <span>{{ dirty ? 'Unsaved changes' : 'Nothing to save yet' }}</span>
+          <button type="button" class="admin-btn admin-btn-secondary" @click="close">Close</button>
+          <button type="button" class="admin-btn admin-btn-secondary" :disabled="!host" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+          <button type="button" class="admin-btn admin-btn-primary" :disabled="!dirty || studio.busy.value" @click="save">{{ studio.busy.value ? 'Saving…' : editing === 'new' ? 'Add project' : 'Save' }}</button>
+        </div>
       </div>
       <AdminSitePreview v-if="preview && host" :path="'/portfolio/' + host" :content="{ ['project-' + host]: { ...body(), id: 0, images: JSON.stringify(body().images), next: null } }" />
     </div>
@@ -138,7 +140,9 @@ li .shape { width: 104px; height: 84px; border-radius: 10px; flex: none; }
 .text strong { font-size: 1.05rem; } .text span { color: #4d625c; }
 .text em, .text .missing { color: #82511b; font-style: normal; font-weight: 600; }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
-.save { position: sticky; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; margin-top: 12px; background: #fff; border: 1px solid #98b5ab; border-radius: 12px; }
+/* The answer to Save appears right above the button. */
+.dock { position: sticky; bottom: 8px; z-index: 2; }
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; margin-top: 12px; background: #fff; border: 1px solid #98b5ab; border-radius: 12px; }
 .save span { margin-right: auto; }
 @media (max-width: 900px) { li { flex-wrap: wrap; } .grip { display: none; } .acts { flex-basis: 100%; justify-content: start; } }
 </style>

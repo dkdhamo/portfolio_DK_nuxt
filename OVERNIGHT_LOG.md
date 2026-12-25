@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status, 25 December 2026:** versions 1 to 16 are live. Versions 17 and 18 are finished on the branch `portfolio-overnight` and wait for you to deploy them. I pushed and deployed nothing, and only read the live database.
+**Status, 25 December 2026:** versions 1 to 16 are live. Versions 17, 18 and 19 are finished on the branch `portfolio-overnight` and wait for you to deploy them. I pushed and deployed nothing, and only read the live database.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -31,6 +31,7 @@
 | `overnight-v16` | The homepage Contact stop plays its own story, Send never loses a tap on phones, and the final regression check passed |
 | `overnight-v17` | Shared links with tracking tags open from the cache, project filters answer at once, old resume links lead to the current one, pages print cleanly |
 | `overnight-v18` | One logo and one job title everywhere, work history that reads in seconds, and a first screen that fits real phones |
+| `overnight-v19` | The request box also fits the shortest phones, a resume link cannot lead in a circle, and in the admin every answer stays in view |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -46,8 +47,8 @@ Accessibility, best practices and SEO are 100 on every page. 3D runs at 57 to 61
 The "now" column was measured with version 16 on a quiet laptop. During version 18 the laptop was busy, and the same page scored between 82 and 94. So I measured versions 17 and 18 in turns under the same load. The main content appears after 2.6 s on the homepage and 2.2 s on the projects page in both (phone profile). Version 18 loads 2 KB more. The first visit takes about 433 KB in 31 files, and it was 476 KB in 37 before version 17.
 
 ### I need your decision
-1. **Deploy** versions 17 and 18. See "Merge or go back" below.
-2. **Resume PDF.** Upload a current one in Admin > Resume. `/resume` and every older link then open it.
+1. **Deploy** versions 17, 18 and 19. See "Merge or go back" below.
+2. **Resume PDF.** A new one-page draft is in `.data/resume-draft/` on your computer (Git ignores it). Check it, then upload it in Admin > Resume. `/resume` and every older link then open it.
 3. **Shop link.** The online shop of the e-commerce project no longer exists, so its button leads to an error. Review and run `migrations/content-shop-link.sql`, or clear "Live URL" in Admin > Projects.
 4. **Missing facts.** Add the technologies and the year of the exam platform, and the years of the load test agent, document search and component library. They stay hidden until you fill them in at Admin > Projects.
 5. **Private points** are in `NOTES.local.md` on your computer. Git ignores that file.
@@ -56,7 +57,6 @@ The "now" column was measured with version 16 on a quiet laptop. During version 
 - **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
 - Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
-- On very short phone screens (iPhone SE, about 553 px left by the browser bars) the bottom bar still covers half of the request box on the first screen.
 - `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
 - The development server crashed three times (exit code 139), the last time during the admin checks. The same steps then passed on a fresh server, so no page or upload is known to cause it. A likely reason, not proven: this computer has Node 22.16, and Nuxt reports that it needs 22.21 or newer. Install Node 24, which the README asks for. The production build did not crash.
 - The browser console can show `NUXT_E7002` when someone leaves a page while the next one is still being prefetched. The download is cut off by the browser. Nothing visible happens.
@@ -64,7 +64,7 @@ The "now" column was measured with version 16 on a quiet laptop. During version 
 
 ### Merge or go back
 - Merge: `git checkout master && git pull && git merge portfolio-overnight`, then push. Vercel deploys it.
-- Look at one version: `git checkout overnight-v18`
+- Look at one version: `git checkout overnight-v19`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v16`
 - No new migration is needed for the site to work. `migrations/content-shop-link.sql` only corrects one project.
 - After changing colours in the admin, run `node scripts/share.mjs http://localhost:3000` to draw the pictures for shared links again. The icons follow by themselves.
@@ -453,7 +453,7 @@ Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to
 - Contact shows your city, and the form says "Your name", "Your email" and "Your message".
 
 **Phones**
-- Browser bars leave most phones only 640 to 740 px of height. There, the request box on the first screen was hidden behind the bottom bar: by 52 px on an iPhone in Safari, and by 88 px on a small Android phone. It is in view now.
+- Browser bars leave most phones only 640 to 740 px of height. There, the request box on the first screen was hidden behind the bottom bar: by 46 px on an iPhone in Safari, and by 82 px on a small Android phone. It is in view now.
 - Name tags in the scenes no longer cover each other. On small phones 5 pairs did, now none.
 - A link to a stop, the list of stops and "Send it" could end up to 950 px too far when the 3D started on the way. They now arrive at the stop.
 - Back and Forward show a page at its old place at once. Before, it glided down from the top.
@@ -464,3 +464,18 @@ Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to
 - The README starts with what the project is, and this log is shorter where it repeated settled questions.
 
 **Checked** 65 unit tests and 50 browser tests (48 in Chrome, 2 in Firefox and the Safari engine), no type errors, no accessibility failures on 6 pages in 2 sizes, name tags at 8 screen sizes, and 17 combinations of processor speed and timing for links that arrive while the 3D starts. The migration ran twice on a copy of the live content. I inspected a Vercel build but did not deploy it, so the new icon addresses are unproven on Vercel itself. If the server cannot draw an icon there, it leads to the vector logo.
+
+### overnight-v19: the shortest phones, and answers you can see
+
+**Why** A last review of the code since version 16, the one layout fault that was still on the list, and a look at every admin page.
+
+**For visitors**
+- On the shortest phones, such as an iPhone SE in Safari (553 px high), the bottom bar covered 37 px of the request box on the first screen. It is in view now, 20 px above the bar.
+- `/resume` opens the address saved in Admin > Resume. Saving `/resume`, `/cv` or the full address of an earlier resume there would have sent every Resume button round in a circle. The admin refuses these now and says why. If one arrives anyway, the server keeps the resume that comes with the site.
+
+**In the admin**
+- The answer to a button is on the screen now. Before, it could appear at the top of the page or below a long form, so a refused save looked like a button that does nothing. In forms it stands right above Save. On lists it follows the screen for eight seconds, and a problem stays until the next action.
+- The admin and the sign-in page use the accent colour you published, and change with it. They still had the old orange.
+- An accessibility check of 12 admin pages in 2 sizes had 17 findings. Now it has none.
+
+**Checked** 65 unit tests and 51 browser tests (49 in Chrome, 2 in Firefox and the Safari engine) on the final build, and no type errors. The first screen fits 9 phone sizes from 320 x 568 to 390 x 844. No name tag covered another in five seconds of motion at 4 stops, at about 60 frames per second. In the admin I pressed the buttons on 5 pages at laptop and phone size, and each answer was on the screen. The admin checks used a local sign-in and a copy of the test database, so the real GitHub sign-in is still untested.

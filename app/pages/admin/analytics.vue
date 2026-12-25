@@ -45,10 +45,10 @@
 
     <!-- Daily chart -->
     <div class="admin-card">
-      <h3 class="admin-section-title" style="margin-top:0;">
+      <h2 class="admin-section-title" style="margin-top:0;">
         Per day
         <span class="admin-hint">bars are page views · line markers are unique visitors</span>
-      </h3>
+      </h2>
 
       <div v-if="!maxViews" class="an-empty">
         No visits recorded yet in this range. Data starts collecting as soon as this is deployed.
@@ -100,7 +100,7 @@
     <div class="row">
       <div v-for="panel in panels" :key="panel.title" class="col-12 col-lg-6">
         <div class="admin-card">
-          <h3 class="admin-section-title" style="margin-top:0;">{{ panel.title }}</h3>
+          <h2 class="admin-section-title" style="margin-top:0;">{{ panel.title }}</h2>
           <div v-if="!panel.rows.length" class="an-empty">Nothing yet.</div>
           <ul v-else class="an-bars list-unstyled">
             <li v-for="row in panel.rows" :key="row.label" class="an-bar">
@@ -115,10 +115,10 @@
 
     <!-- Raw event log -->
     <div class="admin-card">
-      <h3 class="admin-section-title" style="margin-top:0;">
+      <h2 class="admin-section-title" style="margin-top:0;">
         Recent activity
         <span class="admin-hint">latest 100 events, newest first</span>
-      </h3>
+      </h2>
       <div v-if="!recent.length" class="an-empty">Nothing yet.</div>
       <div v-else class="admin-table-wrap">
         <table class="admin-table wide">

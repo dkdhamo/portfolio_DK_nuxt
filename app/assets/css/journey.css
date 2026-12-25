@@ -302,6 +302,16 @@ body.home { margin: 0; background: var(--sky-intro); }
     .face { top: 12px; width: 40px; height: 40px; }
     &.live .stop.first .hint { display: none; }
   }
+  /* The shortest ones, such as an iPhone SE in Safari (553 px), also need a slightly lower scene and smaller text for that. */
+  @media (max-width: 599px) and (min-height: 521px) and (max-height: 605px) {
+    --band: clamp(120px, 100svh - 440px, 31svh);
+    .stop.first .panel { padding-top: 10px; }
+    .stop.first .role { margin-bottom: 4px; line-height: 1.4; }
+    .stop.first h1 { font-size: 1.9rem; }
+    .stop.first .lead { margin-top: 6px; font-size: .9375rem; line-height: 1.4; }
+    .stop.first .request { margin-top: 6px; }
+    .face { top: 8px; }
+  }
   /* Tablets held upright have room for a larger scene and larger text. */
   @media (min-width: 600px) and (max-width: 1100px) and (min-height: 900px) and (max-aspect-ratio: 4/5) {
     --band: 44svh;
