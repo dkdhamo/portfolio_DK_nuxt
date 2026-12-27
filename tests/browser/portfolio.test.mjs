@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canLose3D, checkWidth, visit } from './helpers.mjs'
+import { base, canLose3D, checkWidth, visit } from './helpers.mjs'
 
 test('professional case study distinguishes build success from release', async t => {
   const page = await visit(t, '/portfolio', 768)
@@ -75,6 +75,28 @@ test('every walkthrough explains each part and fits a phone without 3D', async t
     assert.equal(await scene.locator('canvas.ready').count(), 0)
     await checkWidth(page)
   }
+})
+
+test('a chosen part, filter or question keeps its colours while the mouse is on it', async t => {
+  const page = await visit(t, '/portfolio/rag-knowledge-assistant', 1280, { reducedMotion: 'reduce', disableGL: true })
+  const colours = chosen => chosen.evaluate(n => { const s = getComputedStyle(n); return s.color + ' on ' + s.backgroundColor })
+  const stays = async chosen => {
+    await chosen.hover()
+    const under = await colours(chosen)
+    await page.mouse.move(0, 0)
+    assert.equal(under, await colours(chosen))
+  }
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  const part = page.locator('.stages button').nth(1)
+  await part.click()
+  assert.equal(await part.getAttribute('aria-pressed'), 'true')
+  await stays(part)
+  await page.goto(new URL('/portfolio?type=Backend', base).href)
+  await stays(page.locator('.work nav [aria-current]'))
+  await page.goto(new URL('/', base).href)
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  await page.locator('.questions button').first().click()
+  await stays(page.locator('.questions [aria-pressed=true]'))
 })
 
 test('3D parts can be clicked and dragging a project model does not open it', async t => {
@@ -271,6 +293,70 @@ test('short, guessed and former addresses lead to the right place', async t => {
   assert.equal(status, 200)
   assert.match(type, /application\/pdf/)
   for (const path of ['/cv', '/assets/resume/DK_resume.pdf', '/assets/resume/DK_resume_fullstack.pdf']) assert.deepEqual((await go(path)).slice(0, 2), [200, current], path)
+})
+
+test('capital letters in an address lead to the page', async t => {
+  const page = await visit(t, '/about', 1280)
+  const look = async (path, headers) => {
+    const response = await page.request.get(new URL(path, page.url()).href, { maxRedirects: 0, headers })
+    return [response.status(), response.headers().location]
+  }
+  assert.deepEqual(await look('/About'), [308, '/about'])
+  assert.deepEqual(await look('/PORTFOLIO?type=AI'), [308, '/portfolio?type=AI'])
+  assert.deepEqual(await look('/Portfolio/Online-Exam-Platform'), [308, '/portfolio/online-exam-platform'])
+  assert.deepEqual(await look('/Resume'), [308, '/resume'])
+  // Vercel hands a cached page to its function under an internal name and passes the typed address in a header.
+  assert.deepEqual(await look('/about', { 'x-now-route-matches': '1=About&__isr_route=%2FAbout' }), [308, '/about'])
+  assert.deepEqual(await look('/about', { 'x-now-route-matches': '1=x&__isr_route=%2F%2Fother.example%2FAbout' }), [200, undefined])
+  assert.equal((await look('/portfolio?type=AI'))[0], 200)
+})
+
+test('every page opened counts once, and moving inside a page does not count', async t => {
+  const page = await visit(t, '/contact', 1280, { disableGL: true, reducedMotion: 'reduce' })
+  const views = []
+  page.on('request', request => {
+    if (!request.url().endsWith('/api/track')) return
+    const body = JSON.parse(request.postData() ?? '{}')
+    // The page before this test begins may report late.
+    if (body.eventType === 'pageview' && body.path !== '/contact') views.push([body.path, body.loadTimeMs])
+  })
+  await page.goto(new URL('/', page.url()).href, { waitUntil: 'load' })
+  await page.waitForTimeout(400)
+  assert.deepEqual(views.map(view => view[0]), ['/'])
+  assert.ok(views[0][1] > 0, 'the first view knows its load time')
+  await page.evaluate(() => { location.hash = '#projects' })
+  await page.waitForTimeout(200)
+  await page.locator('.masthead nav a[href="/portfolio"]').click()
+  await page.waitForURL('**/portfolio')
+  await page.locator('a[href*="?type="]').first().click()
+  await page.waitForFunction(() => location.search)
+  await page.locator('.masthead nav a[href="/about"]').click()
+  await page.waitForURL('**/about')
+  await page.waitForTimeout(300)
+  assert.deepEqual(views, [views[0], ['/portfolio', undefined], ['/about', undefined]])
+})
+
+test('a contact form sent before the scripts arrive goes out by itself, and early text stays', async t => {
+  const page = await visit(t, '/contact#sent', 390, { disableGL: true })
+  await page.getByText('Your message has arrived').waitFor()
+  let release
+  const wait = new Promise(done => { release = done }), sent = []
+  await page.route('**/_nuxt/**', async route => { if (/\.js$/.test(new URL(route.request().url()).pathname)) await wait; await route.fallback() })
+  await page.route('**/api/contact', route => { sent.push([route.request().method(), Object.fromEntries(new URLSearchParams(route.request().postData()))]); return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Received</title>' }) })
+  const fill = async () => {
+    await page.goto(new URL('/contact', base).href, { waitUntil: 'commit' })
+    for (const [name, text] of [['name', 'Test Person'], ['email', 'test@example.invalid'], ['message', 'Hello from the browser test']]) await page.locator('#contact-' + name).fill(text)
+  }
+  await fill()
+  assert.equal(await page.getByText('Your message has arrived').isVisible(), false)
+  await page.locator('.contactform button[type=submit]').click()
+  await page.waitForFunction(() => document.title === 'Received')
+  assert.equal(sent.length, 1); assert.equal(sent[0][0], 'POST'); assert.equal(sent[0][1].message, 'Hello from the browser test')
+  await fill()
+  release()
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  await page.waitForTimeout(200)
+  assert.deepEqual(await page.locator('#contact-name, #contact-email, #contact-message').evaluateAll(nodes => nodes.map(node => node.value)), ['Test Person', 'test@example.invalid', 'Hello from the browser test'])
 })
 
 test('printed pages are plain text on white, without controls', async t => {

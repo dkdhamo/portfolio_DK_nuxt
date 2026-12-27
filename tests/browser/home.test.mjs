@@ -241,3 +241,84 @@ test('the first screen fits a small laptop window and names the current employer
   const place = info.currentRole?.split(/ at (.+)/)[1]
   if (place) assert.match(await page.locator('.stop.first .role').innerText(), new RegExp('now at ' + place, 'i'))
 })
+
+test('a question about the person is answered from the site, with its source, and can still be sent', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce' })
+  await show(page, 'ai')
+  const own = page.locator('.questions button').last(), company = (await own.innerText()).match(/^What did you build at (.+)\?$/)?.[1]
+  assert.ok(company)
+  await own.click()
+  const answer = page.locator('.answer')
+  await answer.locator('strong').filter({ hasText: company }).waitFor()
+  assert.equal(await answer.locator('a.handoff').getAttribute('href'), '/about')
+  await answer.getByRole('button', { name: 'Ask me yourself' }).waitFor()
+  await checkWidth(page)
+  // A question the site cannot answer gets no made-up answer.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.locator('#request').fill('What is your favourite pizza?')
+  await page.locator('#request').press('Enter')
+  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await show(page, 'ai')
+  await answer.getByRole('button', { name: 'Send this question to me instead' }).waitFor()
+  assert.equal(await answer.locator('a.handoff').count(), 0)
+})
+
+test('a request sent before the scripts arrive is not lost', async t => {
+  let release
+  const wait = new Promise(done => { release = done })
+  const page = await visit(t, '/about', 390, { ...no3D, reducedMotion: 'reduce' })
+  await page.route('**/_nuxt/**/*.js', async route => { await wait; await route.fallback() })
+  await page.route('**/_nuxt/*.js', async route => { await wait; await route.fallback() })
+  await page.goto(new URL('/', page.url()).href, { waitUntil: 'commit' })
+  await page.locator('#request').pressSequentially('Where can I check a build canary?')
+  await page.locator('#request').press('Enter')
+  assert.equal(new URL(page.url()).search, '')
+  release()
+  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  assert.equal(await page.locator('#request').inputValue(), 'Where can I check a build canary?')
+})
+
+test('small windows and strong zoom leave room to read and to type', async t => {
+  for (const [width, height] of [[375, 500], [320, 454], [360, 380], [320, 256]]) {
+    const page = await visit(t, '/', width, { ...no3D, reducedMotion: 'reduce', viewport: { width, height } })
+    await checkWidth(page)
+    for (const target of ['h1', '#request', '#search .panel button', '#connect .moves a']) {
+      const seen = await page.locator(target).first().evaluate(node => {
+        node.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+        const area = node.getBoundingClientRect(), hit = document.elementFromPoint(area.x + Math.min(20, area.width / 2), area.y + area.height / 2)
+        return node === hit || node.contains(hit)
+      })
+      assert.ok(seen, `${target} is not covered at ${width} x ${height}`)
+    }
+    // Nothing but the navigation at the bottom stays in place while the text scrolls.
+    const kept = await page.evaluate(() => { scrollTo({ top: 900, behavior: 'instant' }); return [.1, .3, .5, .7].map(y => document.elementFromPoint(innerWidth / 2, innerHeight * y)?.closest('.masthead, .view, .trace')?.className ?? '') })
+    assert.deepEqual(kept.filter(name => /masthead|trace/.test(name)), [], `${width} x ${height}`)
+    await page.close()
+  }
+})
+
+test('nothing is cut off or broken in two when a visitor makes all text twice as large', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce', init: () => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }) })
+  for (const path of ['/', '/about', '/portfolio', '/portfolio/online-exam-platform', '/contact']) {
+    if (path !== '/') await page.goto(new URL(path, page.url()).href)
+    for (const [width, height] of [[320, 700], [390, 760], [667, 375], [768, 1024], [900, 700], [1280, 760]]) {
+      await page.setViewportSize({ width, height })
+      const wrong = await page.evaluate(() => {
+        const found = [], line = (node, from, to) => { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, to); return [...range.getClientRects()] }
+        for (const heading of document.querySelectorAll('h1, h2, h3')) {
+          const walk = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT)
+          for (let node; node = walk.nextNode();) for (const word of node.textContent.matchAll(/[^\s\-–—]+/g)) {
+            const places = line(node, word.index, word.index + word[0].length)
+            if (new Set(places.map(place => Math.round(place.top))).size > 1 || places.some(place => place.right > innerWidth + 1)) found.push(word[0])
+          }
+        }
+        return found
+      })
+      assert.deepEqual(wrong, [], `${path} at ${width} x ${height}`)
+      await checkWidth(page)
+      // The names in the bar of stops, and the switch after them, stand beside each other.
+      const bar = await page.locator('.trace li:not(.part) span, .trace button.depth').evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => node.getBoundingClientRect()).map(({ left, right }) => [left, right]))
+      if (width >= 900) bar.forEach(([left, right], i) => assert.ok(right <= width && left >= (bar[i - 1]?.[1] ?? 0), `stop ${i + 1} at ${width}`))
+    }
+  }
+})

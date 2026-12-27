@@ -61,3 +61,10 @@ test('the library migration can run twice and changes nothing else', () => {
     assert.equal(db.prepare('SELECT count(*) AS n FROM skills').get()?.n, 1)
   } finally { db.close() }
 })
+
+test('pictures on this site may have spaces in their names, other addresses may not', () => {
+  const project = { title: 'Shop', slug: 'shop', projectType: 'E-commerce', active: true, sortOrder: 0 }
+  // These are the names of the first pictures of two projects. The admin once refused every change to them.
+  assert.deepEqual(projectProblems({ ...project, images: ['/img/Screenshot (671)-cropped.png', '/img/Screenshot (668)-cropped.png'] }), [])
+  for (const url of [' /img/a.png', '/img/a.png ', '/img/a\nb.png', '/img/a\u00a0b.png', '/img/<b>.png', '/img/ ../x.png', 'https://example.org/a b.png', '// example.org']) assert.ok(!webLink(url, true), JSON.stringify(url))
+})

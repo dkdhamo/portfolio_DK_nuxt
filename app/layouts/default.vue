@@ -80,9 +80,20 @@ useHead({
   /* A finger hides what it presses, so the control itself answers. */
   .public-site :is(button, .main, .moves a, .pf-card, .cs-next__link):not(:disabled):active { scale: .97; transition: scale .08s; }
 }
-@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
+@media (max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   html:has(.public-site) { scroll-padding-bottom: 108px; }
   /* Room for the fixed bottom navigation. */
   .public-site { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 599px) and (max-height: 520px) { html:has(.public-site) { scroll-padding-bottom: 60px; } }
+/* Windows high contrast replaces all colours. Lines then show what is a field or a button, and the system's own colours what is chosen. */
+@media (forced-colors: active) {
+  .public-site :is(button, input, textarea, select, .main, .moves a, .request div, .contactform, .answer, .walk, .trace, .tags span, .lab, .receipt:not(:empty)) { border: 1px solid; }
+  .public-site .request input { border: 0; }
+  .public-site :is(button:disabled) { color: GrayText; border-color: GrayText; }
+  /* The site's own rules for these are more exact, so these need the last word. */
+  .public-site :is([aria-pressed=true], [aria-current]:not([aria-current=false], .wordmark), .nav-item-link.current, .here a) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; border-color: Highlight !important; }
+  .public-site :is(.here a, [aria-current]:not(.wordmark), [aria-pressed=true]) :is(small, span, b, em) { color: inherit !important; }
+  .public-site :is(.playback i, .filled, .ticks .here, .spent i) { forced-color-adjust: none; background-color: Highlight; }
 }
 </style>

@@ -129,7 +129,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     // Text sizes depend on the screen, so the tags are measured again.
     for (const list of tags.values()) for (const tag of list) tag.w = 0
     // A phone held sideways has room for text beside the scene.
-    flat = innerHeight <= 520
+    flat = innerHeight <= 520 && innerWidth >= 600
     narrow = !flat && (width < 900 || width <= 1100 && width / innerHeight <= .8)
     // On phones held upright the canvas is only the band above the text.
     band = narrow && height < innerHeight * .6
@@ -307,7 +307,9 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
       if (stops[index] === 'projects') return
       s.goal = clamp(s.goal + amount, -1.1, 1.1)
     },
-    dispose() {
+    /** When the page goes away, its drawing area goes first. Chrome warns when parts that it is still preparing are deleted one by one. */
+    dispose(leaving = false) {
+      if (leaving) renderer.forceContextLoss()
       scene.traverse(node => { if (node instanceof Mesh && node.geometry instanceof TubeGeometry) { node.geometry.dispose(); (node.material as MeshStandardMaterial).dispose() } })
       disposeKit()
       labelBox.replaceChildren()

@@ -11,6 +11,8 @@ export interface Presentation {
   category?: string
   context?: string
   model?: ProjectModel | ''
+  /** Earlier web address names. The server keeps this list, and old links lead to the current one. */
+  former?: string[]
 }
 
 export const emptyPresentation = (): Presentation => ({ title: '', description: '', image: '', alt: '' })
@@ -19,8 +21,10 @@ export function bounded(v: unknown, limit: number, required = false): v is strin
 }
 export function webLink(value: unknown, local = false) {
   if (value === '' || value == null) return true
-  if (!bounded(value, 1500) || /[\s\\<>]/.test(value)) return false
-  if (local && /^\/(?!\/)/.test(value)) return !value.includes('..') && !/%(?:2f|5c|2e)/i.test(value)
+  // Pictures on this site may have spaces in their names. Nothing else may contain any.
+  if (!bounded(value, 1500) || /[^\S ]|[\\<>]/.test(value)) return false
+  if (local && /^\/(?!\/)/.test(value)) return value === value.trim() && !value.includes('..') && !/%(?:2f|5c|2e)/i.test(value)
+  if (value.includes(' ')) return false
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && !url.username && !url.password

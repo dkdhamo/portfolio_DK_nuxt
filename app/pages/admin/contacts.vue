@@ -7,7 +7,7 @@
     <article v-for="message in data" :key="message.id" class="admin-card" :class="{ fresh: !message.isRead }">
       <header>
         <strong>{{ message.name }}</strong> <a :href="'mailto:' + message.email">{{ message.email }}</a>
-        <time :datetime="new Date(message.createdAt).toISOString()">{{ new Date(message.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) }}</time>
+        <time :datetime="new Date(message.createdAt).toISOString()">{{ atHome(message.createdAt) }}</time>
       </header>
       <h2 v-if="message.subject">{{ message.subject }}</h2>
       <p>{{ message.message }}</p>
@@ -18,6 +18,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { atHome } from '#shared/time'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Messages · DK Studio' })
 const { data, refresh, error } = await useFetch('/api/admin/contacts')

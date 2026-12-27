@@ -64,7 +64,7 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const salt = (config.analyticsSalt as string) || processSalt
 
-  const { browser, browserVersion, os, deviceType } = parseUserAgent(ua)
+  const { browser, browserVersion, os, deviceType } = parseUserAgent(ua, body.touchPoints)
   const referrer = clampStr(body.referrer, 500)
 
   const db = useDb()

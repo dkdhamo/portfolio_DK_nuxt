@@ -49,7 +49,7 @@
                 </section>
               </template>
               <template #example>
-                <section v-if="project.slug === 'azure-devops-mcp-server'">
+                <section v-if="origin === 'azure-devops-mcp-server'">
                   <h2>Example build lookup</h2>
                   <p>“Did the build pass?” The assistant requests the build status through the MCP server. A completed run can still have failed tests. The assistant needs both the run status and the result to explain what finished and what passed. Choose a sample response below.</p>
                   <details class="lookup" v-for="(sample, i) in buildExamples" :key="i" name="build-state">
@@ -58,7 +58,7 @@
                   </details>
                   <small>Illustrative responses using fictional builds.</small>
                 </section>
-                <section v-else-if="project.slug === 'rag-knowledge-assistant'">
+                <section v-else-if="origin === 'rag-knowledge-assistant'">
                   <h2>How a passage becomes an answer</h2>
                   <p>Search the sample guide. With no matching words it withholds an answer. My project used embeddings to retrieve related text, so the wording did not have to match.</p>
                   <RetrievalLab :passages="passages" />
@@ -94,7 +94,7 @@ import { defaultHome } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
 import { workedOn } from '#shared/career'
-import { projectMeta } from '#shared/projectMeta'
+import { originOf, projectMeta } from '#shared/projectMeta'
 
 const BASE = SITE_URL
 definePageMeta({ key: route => route.path })
@@ -119,7 +119,11 @@ if (error.value || !data.value) {
   })
 }
 
+// A project with a new web address name answers under its old one too.
+if (data.value.slug !== slug.value) await navigateTo({ path: '/portfolio/' + data.value.slug, hash: route.hash }, { redirectCode: 301, replace: true })
+
 const project = computed(() => data.value!)
+const origin = computed(() => originOf(project.value.slug, project.value.presentation))
 const flow = computed(() => walkthrough(project.value.slug, project.value.presentation))
 const study = computed(() => projectMeta(project.value.slug, project.value.projectType, project.value.presentation))
 const cameFrom = useWorkFilter()
@@ -157,6 +161,7 @@ const seoTitle = computed(() => {
   return presentation?.title.trim() || (full.length <= 60 ? full : pageTitle(title))
 })
 
+const created = computed(() => String(project.value.year ?? '').match(/\b(?:19|20)\d{2}\b/g)?.at(-1))
 const seoDescription = computed(() =>
   project.value.presentation?.description.trim() || metaDescription(
     project.value.summary ||
@@ -201,7 +206,8 @@ useHead({
           // case study reinforces the one entity rather than creating new ones.
           author: { '@id': `${SITE_URL}/#person` },
           creator: { '@id': `${SITE_URL}/#person` },
-          ...(project.value.year ? { dateCreated: String(project.value.year) } : {}),
+          // Search engines read one year. A project that ran from 2024 to 2025 was finished in 2025.
+          ...(created.value ? { dateCreated: created.value } : {}),
           ...(project.value.tools
             ? { keywords: String(project.value.tools).split(',').map((t: string) => t.trim()).filter(Boolean) }
             : {}),
@@ -232,7 +238,8 @@ header { background: var(--sky); padding: calc(75px + 36px) var(--gutter) 44px; 
 .hero-model { width: 100%; aspect-ratio: 8 / 6.6; }
 .cs-back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; font-size: 1rem; text-decoration: none; text-transform: none; letter-spacing: 0; }
 .cs-back:hover { color: var(--brand-soft); }
-h1 { font-size: clamp(2rem, 4.2vw, 3.7rem); font-weight: 680; font-stretch: 120%; letter-spacing: -.022em; line-height: 1.02; margin: 12px 0 0; text-wrap: balance; }
+/* The second value of min() keeps the longest word whole when a visitor makes all text larger. */
+h1 { font-size: min(clamp(2rem, 4.2vw, 3.7rem), 7vw); font-weight: 680; font-stretch: 120%; letter-spacing: -.022em; line-height: 1.02; margin: 12px 0 0; text-wrap: balance; }
 p, dd { font-size: 1.0625rem; line-height: 1.65; color: #e6e5dd; }
 .lead { font-size: 1.1875rem; line-height: 1.55; max-width: 52ch; margin: 20px 0 0; }
 dl { margin: 24px 0 0; display: grid; gap: 8px; }
@@ -247,7 +254,7 @@ dd { margin: 0; font-size: 1rem; }
 .study-jumps a:hover { color: var(--brand-soft); }
 .story { max-width: 1440px; margin: auto; padding: clamp(44px, 6vw, 84px) var(--gutter); }
 .story section + section { margin-top: 46px; }
-h2 { font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.15; margin: 0; }
+h2 { font-size: min(clamp(1.5rem, 2.4vw, 2.1rem), 4.5vw); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.15; margin: 0; }
 .story section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 0 clamp(24px, 4vw, 60px); align-items: start; }
 .story section > * { grid-column: 2; min-width: 0; }
 .story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
@@ -283,12 +290,14 @@ footer { background: var(--sky); }
 @media (min-width: 600px) and (max-width: 899px) {
   header { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .hero-model { order: 0; aspect-ratio: 1; }
-  h1 { font-size: 2.3rem; }
+  h1 { font-size: min(2.3rem, 7vw); }
+  h2 { font-size: min(1.5rem, 29px); }
   .story section { grid-template-columns: 180px minmax(0, 1fr); }
   .story section > * { grid-column: 2; }
   .story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
   .story section > h2 + p { margin-top: 0; }
 }
+@media (max-width: 599px) { h1 { font-size: min(2rem, 11.5vw); } h2 { font-size: min(1.5rem, 10.5vw); } }
 @media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .cs-next__link i { display: inline-block; transition: translate .25s var(--motion); }

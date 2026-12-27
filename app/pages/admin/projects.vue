@@ -96,7 +96,11 @@ function read(value: Record<string, any>) {
   return {
     ...Object.fromEntries(Object.entries(fields).map(([key, fallback]) => [key, value[key] ?? fallback])),
     imagesRaw: value.imagesRaw ?? images, active: !!value.active,
-    presentation: JSON.parse(JSON.stringify({ ...emptyPresentation(), flow: walkthrough(value.slug), ...value.presentation })),
+    presentation: JSON.parse(JSON.stringify({
+      ...emptyPresentation(), flow: walkthrough(value.slug, { former: value.presentation?.former }), ...value.presentation,
+      // While a new name is typed, the form still knows which project this is.
+      former: [value.slug, ...(value.presentation?.former ?? [])].filter(Boolean),
+    })),
   } as ReturnType<typeof empty>
 }
 const load = (value: Record<string, unknown>) => Object.assign(form, read(value))

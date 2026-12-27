@@ -17,14 +17,15 @@
         </div>
       </template>
       <template #form>
-        <form ref="paper" class="contactform" :class="{ sending, delivered: sent, refused }" :aria-busy="sending" novalidate
+        <form ref="paper" class="contactform" :class="{ sending, delivered: sent, refused }" :aria-busy="sending" method="post" action="/api/contact" :novalidate="ready"
           @input="typed" @focusin="focused" @focusout="focused()" @animationend.self="refused = false" @submit.prevent="submitForm">
           <div class="filled" :style="{ '--done': sent ? 1 : done / 3 }" aria-hidden="true" />
+          <p id="sent" class="arrived" tabindex="-1">Thank you. Your message has arrived. I will reply to the address you gave.</p>
           <SiteBlocks group="fields">
               <template #name>
                 <div>
                   <label for="contact-name">{{ copy.name }}<svg class="tick" :class="{ on: finished.name }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
-                  <input id="contact-name" v-model="form.name" name="name" type="text" autocomplete="name" required :readonly="sending" :maxlength="contactLimits.name"
+                  <input id="contact-name" v-model="form.name" name="name" type="text" autocomplete="name" required minlength="2" :readonly="sending" :maxlength="contactLimits.name"
                     :aria-describedby="errors.name ? 'contact-name-error' : undefined" :aria-invalid="errors.name ? 'true' : undefined"
                     @input="errors.name = ''" @blur="left('name', $event)" />
                   <span v-if="errors.name" id="contact-name-error" class="problem" role="alert">{{ errors.name }}</span>
@@ -51,7 +52,7 @@
               <template #message>
                 <div class="wide">
                   <label for="contact-message">{{ copy.message }}<svg class="tick" :class="{ on: finished.message }" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path pathLength="1" d="M3 9.5l4 4L15 5" /></svg></label>
-                  <textarea id="contact-message" v-model="form.message" name="message" rows="6" required :readonly="sending" :maxlength="contactLimits.message"
+                  <textarea id="contact-message" v-model="form.message" name="message" rows="6" required minlength="10" :readonly="sending" :maxlength="contactLimits.message"
                     :aria-describedby="errors.message ? 'contact-message-error' : undefined" :aria-invalid="errors.message ? 'true' : undefined"
                     @input="errors.message = ''" @blur="left('message', $event)" />
                   <span v-if="errors.message" id="contact-message-error" class="problem" role="alert">{{ errors.message }}</span>
@@ -144,7 +145,12 @@ const sending = ref(false)
 const trap = ref('')
 /** A question the homepage could not answer arrives here as the start of the message. */
 const handover = useHandover()
+/** Until this page is ready, the browser checks the form, sends it by itself and comes back to the line with the id "sent". */
+const ready = ref(false)
+const early = useEarlyText({ name: '#contact-name', email: '#contact-email', subject: '#contact-subject', message: '#contact-message' })
 onMounted(() => {
+  ready.value = true
+  Object.assign(form, early)
   if (handover.value && !form.message) form.message = handover.value.slice(0, contactLimits.message)
   handover.value = ''
 })
@@ -249,7 +255,7 @@ async function submitForm() {
 .contact-page, .contact-page :deep(*) { box-sizing: border-box; }
 .contact-page { background: var(--sky-connect); margin-top: -75px; padding: calc(75px + 48px) max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)) clamp(48px, 6vw, 84px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px clamp(28px, 5vw, 84px); align-items: start; overflow-wrap: anywhere; }
 .contact-page > :only-child { grid-column: 1 / -1; }
-h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
+h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 12vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
 p { font-size: 1.125rem; line-height: 1.58; color: #e6e5dd; margin: 20px 0 0; max-width: 48ch; }
 ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 16px 0 0; padding: 0; }
 /* The same lines before and after the web font arrives. */
@@ -272,13 +278,15 @@ input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offs
 .problem { display: block; margin-top: 6px; color: #a11d16; font-weight: 550; font-size: .9375rem; }
 .receipt { scroll-margin-bottom: 24px; margin: 0; max-width: none; color: #14201e; font-weight: 550; font-size: 1.0625rem; }
 .receipt:empty { display: none; }
+.arrived { grid-column: 1 / -1; display: none; margin: 0; max-width: none; padding: 14px 16px; border-radius: 9px; background: #d5efe4; color: #14201e; font-weight: 600; font-size: 1.0625rem; scroll-margin-top: 96px; }
+.arrived:target { display: block; }
 .send { justify-self: start; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
 .send:enabled:hover { background: var(--brand-light); }
 .send:disabled { cursor: default; } .send.sent { background: #8edfc0; }
 .send svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 899px) { .contact-page { margin-top: -67px; padding-top: calc(67px + 26px); } }
 /* Upright phones and tablets: the letter stays in sight and the form slides under it. */
-@media (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5), (max-width: 599px) {
+@media (max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   .contact-page { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
   .channels { display: contents; }
   .channels .scene-view { width: auto; max-width: none; aspect-ratio: auto; flex: none; height: clamp(168px, 23svh, 300px); margin: 10px calc(-1 * var(--gutter)) 0; background: var(--sky-connect); }

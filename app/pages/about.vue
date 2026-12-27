@@ -200,10 +200,11 @@ useHead({
 .who { background: var(--sky-background); padding: calc(75px + 48px) 0 clamp(40px, 5vw, 68px); }
 .intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 84px); align-items: center; }
 .portrait { width: min(100%, 400px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; justify-self: end; display: block; }
-h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
+/* The second value of min() keeps the longest word whole when a visitor makes all text larger. */
+h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 6.9vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
 h1 span { color: color-mix(in srgb, var(--sky-background), #fff 72%); }
-h2 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
-h3 { font-size: 1.25rem; font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
+h2 { font-size: min(clamp(1.6rem, 2.8vw, 2.4rem), 11vw); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+h3 { font-size: min(1.25rem, 9vw); font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
 p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; max-width: 66ch; }
 .role { margin: 0 0 12px; font-weight: 600; color: var(--paper); }
 .bio { font-size: 1.1875rem; line-height: 1.55; margin-top: 22px; }
@@ -243,6 +244,7 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 .path .points li { display: block; position: relative; padding: 0 0 0 20px; border: 0; font-size: 1.0625rem; line-height: 1.55; color: #e6e5dd; }
 .points li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 3px; background: var(--brand); }
 @media (scripting: none) { .groups .on { background: none; } }
+@media (max-width: 599px) { h1 { font-size: min(2.2rem, 11.8vw); } }
 @media (max-width: 899px) {
   .about-page { margin-top: -67px; }
   .who { padding-top: calc(67px + 26px); }

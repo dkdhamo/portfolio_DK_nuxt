@@ -1,7 +1,7 @@
-import { asc, eq, getTableColumns, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
-import { projects } from '../database/schema'
+import { presentations, projects } from '../database/schema'
 import { employerOf, type Job } from '../../shared/career'
 
 const order = [asc(projects.sortOrder), asc(projects.id)]
@@ -44,4 +44,20 @@ export async function publicStudy<T extends Record<string, unknown>>(db: LibSQLD
   if (!row) return null
   const { nextId, nextSlug, nextTitle, ...project } = row
   return { ...open(project, history), next: nextSlug === slug ? null : { id: nextId, slug: nextSlug, title: nextTitle } }
+}
+
+/** The present web address name of a visible project that was once called `slug`. */
+export async function renamedTo<T extends Record<string, unknown>>(db: LibSQLDatabase<T>, slug: string) {
+  const row = await db.select({ slug: projects.slug }).from(projects).innerJoin(presentations, eq(presentations.projectId, projects.id))
+    .where(and(eq(projects.active, true), sql`exists (select 1 from json_each(${presentations.content}, '$.former') where value = ${slug})`))
+    .orderBy(desc(projects.id)).limit(1).get()
+  return row?.slug
+}
+
+/** Old names and the present ones. A name that another project uses today is not old. */
+export async function newNames<T extends Record<string, unknown>>(db: LibSQLDatabase<T>) {
+  const rows = await db.select({ slug: projects.slug, former: sql<string | null>`json_extract(${presentations.content}, '$.former')` })
+    .from(projects).leftJoin(presentations, eq(presentations.projectId, projects.id)).orderBy(asc(projects.id))
+  const present = new Set(rows.map(row => row.slug))
+  return new Map(rows.flatMap(({ slug, former }) => (JSON.parse(former ?? '[]') as string[]).filter(name => !present.has(name)).map(name => [name, slug] as const)))
 }

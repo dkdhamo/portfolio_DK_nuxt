@@ -165,7 +165,8 @@ export const walkthroughs: Record<string, Walkthrough> = {
   },
 }
 
-export function walkthrough(slug: string, presentation?: { flow?: Walkthrough | null } | null) {
+export function walkthrough(slug: string, presentation?: { flow?: Walkthrough | null; former?: string[] } | null) {
   if (presentation?.flow !== undefined) return presentation.flow ?? undefined
-  return Object.hasOwn(walkthroughs, slug) ? walkthroughs[slug] : undefined
+  const name = [slug, ...(presentation?.former ?? [])].find(name => Object.hasOwn(walkthroughs, name))
+  return name ? walkthroughs[name] : undefined
 }

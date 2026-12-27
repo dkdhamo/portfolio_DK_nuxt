@@ -126,14 +126,22 @@ async function ahead() {
 }
 watch(journey.current, () => { if (world) ahead() })
 
+/** A small window, such as a split screen or strong zoom, has no room for a scene beside the text. It shows the still pictures. */
+const tiny = () => innerWidth < 600 && innerHeight <= 520
+function fit() {
+  if (!tiny()) start()
+  // In some apps the keyboard makes the window short. The scene stays while someone writes.
+  else if (world && !document.activeElement?.matches('input, textarea, select')) stop()
+}
+
 async function start() {
-  if (world || starting || gone || !props.wanted) return
+  if (world || starting || gone || !props.wanted || tiny()) return
   starting = true
   try {
     const { createWorld } = await import('~/world/world')
     // Give the browser a pause between loading the engine and building the scene.
     await sceneTurn()
-    if (gone || !props.wanted) return
+    if (gone || !props.wanted || tiny()) return
     const hints = navigator as Navigator & { deviceMemory?: number }
     world = createWorld({
       canvas: surface.value!, labels: tags.value!, stops: props.stops, reduced: journey.reduced.value, force: props.force,
@@ -152,7 +160,7 @@ async function start() {
 function stop() {
   if (gone) journey.attach(undefined)
   else keepPlace(() => journey.attach(undefined))
-  world?.dispose()
+  world?.dispose(gone)
   world = undefined
 }
 watch(() => props.wanted, wanted => { if (wanted) start(); else stop() })
@@ -169,6 +177,7 @@ onMounted(() => {
   addEventListener('scroll', follow, { passive: true })
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('visibilitychange', visibility)
+  addEventListener('resize', fit)
   surface.value!.addEventListener('webglcontextlost', lost)
   surface.value!.addEventListener('webglcontextrestored', returned)
   sizes = new ResizeObserver(measure)
@@ -186,6 +195,7 @@ onBeforeUnmount(() => {
   removeEventListener('scroll', follow)
   removeEventListener('pointermove', move)
   document.removeEventListener('visibilitychange', visibility)
+  removeEventListener('resize', fit)
   surface.value?.removeEventListener('webglcontextlost', lost)
   surface.value?.removeEventListener('webglcontextrestored', returned)
   stop()

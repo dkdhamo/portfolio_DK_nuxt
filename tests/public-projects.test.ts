@@ -2,8 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
-import { projects } from '../server/database/schema'
-import { publicProjects, publicStudy } from '../server/database/public-projects'
+import { presentations, projects } from '../server/database/schema'
+import { newNames, publicProjects, publicStudy, renamedTo } from '../server/database/public-projects'
+import { walkthrough } from '../shared/architecture'
+import { defaultHome, followProjects, validHome } from '../shared/home'
+import { originOf, projectMeta } from '../shared/projectMeta'
+import { emptyPresentation } from '../shared/publishing'
 import { guide, retrieve } from '../shared/retrieval'
 
 test('navigation wraps, skips drafts, breaks ties by ID and uses one statement per detail', async t => {
@@ -58,4 +62,42 @@ test('empty and ungrounded queries return no source', () => {
   for (const query of ['', '!!!', 'how do I', 'solar system']) {
     assert.equal(retrieve(query).best, null)
   }
+})
+
+test('a renamed project is found under its old names, and the homepage follows it', async t => {
+  const client = createClient({ url: 'file::memory:' })
+  t.after(() => client.close())
+  await client.executeMultiple(`CREATE TABLE projects (
+    id INTEGER PRIMARY KEY, slug TEXT UNIQUE, title TEXT, project_type TEXT, client TEXT, tools TEXT,
+    year TEXT, summary TEXT, problem TEXT, approach TEXT, outcome TEXT, preview_url TEXT, repo_url TEXT,
+    thumbnail_url TEXT, images TEXT, sort_order INTEGER, active INTEGER
+  ); CREATE TABLE project_presentation (project_id INTEGER PRIMARY KEY, content TEXT NOT NULL)`)
+  const db = drizzle(client)
+  const add = async (id: number, slug: string, former: string[] | null, active = true) => {
+    await db.insert(projects).values({ id, slug, title: slug, sortOrder: id, active, client: '', tools: '', projectType: 'Web', thumbnailUrl: '' })
+    if (former) await db.insert(presentations).values({ projectId: id, content: { ...emptyPresentation(), former } })
+  }
+  await add(1, 'exam-platform', ['online-exam-platform', 'exams'])
+  await add(2, 'agent', []); await add(3, 'plain', null); await add(4, 'secret', ['hidden-once'], false); await add(5, 'exams', null)
+  assert.equal(await renamedTo(db, 'online-exam-platform'), 'exam-platform')
+  for (const name of ['hidden-once', 'never-used', 'agent', "x' or 1=1 --"]) assert.equal(await renamedTo(db, name), undefined)
+  // Project 5 uses the name "exams" today, so it is not an old name of project 1.
+  assert.deepEqual([...await newNames(db)], [['online-exam-platform', 'exam-platform'], ['hidden-once', 'secret']])
+
+  const home = defaultHome()
+  home.scenes = [{ project: 'online-exam-platform', shown: false }, { project: 'exam-platform', shown: true }, { project: 'agent', shown: true }]
+  home.stories = [{ to: '/portfolio/online-exam-platform', link: 'Exam' }, { to: '/about', link: 'About' }]
+  const followed = followProjects(home, await newNames(db))
+  assert.equal(followed.stops.tests.project, 'exam-platform'); assert.equal(followed.stops.ai.project, home.stops.ai.project)
+  assert.deepEqual(followed.stories.map(story => story.to), ['/portfolio/exam-platform', '/about'])
+  assert.deepEqual(followed.scenes.map(item => item.project), ['exam-platform', 'agent']); assert.ok(validHome(followed))
+  assert.equal(followProjects(home, new Map()), home)
+})
+
+test('a new web address name does not change the model, the category or the steps', () => {
+  const former = ['online-exam-platform']
+  assert.deepEqual(projectMeta('exam-platform', 'Web App', { former }), projectMeta('online-exam-platform', 'Web App'))
+  assert.equal(originOf('exam-platform', { former }), 'online-exam-platform'); assert.equal(originOf('constructor'), 'constructor')
+  assert.equal(projectMeta('constructor', 'Web').model, 'stack')
+  assert.equal(walkthrough('exam-platform', { former }), walkthrough('online-exam-platform')); assert.equal(walkthrough('exam-platform', { former, flow: null }), undefined)
 })

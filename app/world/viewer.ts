@@ -74,9 +74,10 @@ function createEngine(force: boolean) {
     dispose() {
       cancelAnimationFrame(request)
       document.removeEventListener('visibilitychange', wake)
+      // The drawing area goes first. Chrome warns when parts that it is still preparing are deleted one by one.
+      renderer.forceContextLoss()
       disposeKit()
       renderer.dispose()
-      renderer.forceContextLoss()
     },
   }
 }

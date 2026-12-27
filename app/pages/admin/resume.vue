@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { dayAt } from '#shared/time'
 import { bundledResume, leadsBack, resumeUrl } from '#shared/resume'
 import { pdfProblem, resumeLimit, webLink } from '#shared/publishing'
 
@@ -49,7 +50,7 @@ const current = computed(() => resumeUrl(data.value?.info?.cvUrl))
 const choices = computed(() => [
   ...(library.value?.files ?? []).map(file => ({
     id: file.id, url: `/api/files/${file.id}.pdf`, name: file.name,
-    note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${new Date(file.created).toISOString().slice(0, 10)}`,
+    note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${dayAt(new Date(file.created))}`,
   })),
   { id: 0, url: bundledResume, name: bundledResume.split('/').pop()!, note: 'Included with the site' },
 ])

@@ -9,6 +9,8 @@
  * Sends are fire-and-forget: analytics must never delay navigation or throw
  * into the page.
  */
+import { START_LOCATION } from 'vue-router'
+
 export default defineNuxtPlugin(() => {
   // Previews inside the admin are not visits.
   if (window.parent !== window) return
@@ -68,17 +70,11 @@ export default defineNuxtPlugin(() => {
     }).catch(() => {})
   }
 
+  /** The first view waits until the page has loaded. The browser knows how long that took only after its "load" event has ended. */
   function trackPageview(path: string) {
-    // Wait for load so loadTimeMs is populated on the first view.
-    if (document.readyState === 'complete') {
-      send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() })
-    } else {
-      window.addEventListener(
-        'load',
-        () => send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() }),
-        { once: true },
-      )
-    }
+    const report = () => setTimeout(() => send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() }))
+    if (document.readyState === 'complete') report()
+    else window.addEventListener('load', report, { once: true })
   }
 
   /** Work out what a click means, or null if it isn't worth recording. */
@@ -114,18 +110,10 @@ export default defineNuxtPlugin(() => {
   // The admin panel is mine, not audience traffic.
   if (!isAdmin(path())) trackPageview(path())
 
-  // router.afterEach also fires for the initial route during hydration, which
-  // would double-count the very first view of every visit — the entry above
-  // already recorded it (and carries the load timing). Only report genuine
-  // client-side navigations after that.
-  let initialNavigationSeen = false
-
-  router.afterEach((to) => {
-    if (!initialNavigationSeen) {
-      initialNavigationSeen = true
-      return
-    }
-    if (isAdmin(to.path)) return
+  // Only another page is a new view. The router also reports the first page again,
+  // jumps to a part of the same page, and the filter on the projects page.
+  router.afterEach((to, from, failure) => {
+    if (failure || from === START_LOCATION || to.path === from.path || isAdmin(to.path)) return
     // Let the new page commit before recording it.
     nextTick(() => send({ eventType: 'pageview', path: to.path }))
   })

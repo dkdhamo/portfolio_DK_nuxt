@@ -1,4 +1,4 @@
-// Makes the pictures shown when a link is shared: one for the homepage, About, Contact and each project.
+// Makes the pictures shown when a link is shared: one for the homepage, Projects, About, Contact and each project.
 // Run it after adding a project or changing a model, against the development server:
 //   npm run dev:local      then      node scripts/share.mjs http://localhost:3000
 // The pictures use the colours of the theme that is saved there.
@@ -60,6 +60,7 @@ const save = async (shot, file) => { await sharp(shot).jpeg({ quality: 84, mozjp
 
 await save(await card({ title: 'Dhamodhara Kannan', small: 'dkthecoder.online', line: 'Full-stack software engineer. Search, event processing and AI tools.', picture: '/img/scenes/intro', sky: 'intro' }), out + 'home.jpg')
 await save(await card({ title: 'Dhamodhara Kannan', small: 'About', line: 'Full-stack software engineer in Chennai. Work history, skills and results.', photo: '/img/blog/edited_pp.jpg', sky: 'background' }), out + 'about.jpg')
+await save(await card({ title: 'Projects', small: 'Dhamodhara Kannan', line: 'Case studies: AI tools for engineers, search, event processing and web platforms.', picture: '/img/scenes/projects', sky: 'projects' }), out + 'projects.jpg')
 await save(await card({ title: 'Let’s talk', small: 'Contact', line: 'Dhamodhara Kannan, full-stack software engineer in Chennai', picture: '/img/scenes/scene-mail', sky: 'connect' }), out + 'contact.jpg')
 for (const project of projects) {
   await save(await card({ title: project.title, small: 'Case study', line: 'Dhamodhara Kannan, full-stack software engineer', slug: project.slug, type: project.projectType, presentation: project.presentation }), `${out}${project.slug}.jpg`)

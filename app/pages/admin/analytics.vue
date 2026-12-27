@@ -47,7 +47,7 @@
     <div class="admin-card">
       <h2 class="admin-section-title" style="margin-top:0;">
         Per day
-        <span class="admin-hint">bars are page views · line markers are unique visitors</span>
+        <span class="admin-hint">bars are page views · line markers are unique visitors · days in Indian time</span>
       </h2>
 
       <div v-if="!maxViews" class="an-empty">
@@ -138,7 +138,7 @@
           </thead>
           <tbody>
             <tr v-for="e in recent" :key="e.id">
-              <td data-label="When">{{ when(e.createdAt) }}</td>
+              <td data-label="When">{{ atHome(e.createdAt) }}</td>
               <td data-label="Event">
                 <span class="an-pill" :class="e.eventType === 'click' ? 'an-pill--click' : ''">
                   {{ e.eventType === 'click' ? e.target || 'click' : 'view' }}
@@ -168,6 +168,8 @@
 </template>
 
 <script setup lang="ts">
+import { atHome } from '#shared/time'
+
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Analytics – Admin' })
 
@@ -247,15 +249,6 @@ function countryName(code: string) {
   }
 }
 
-function when(ts: number | string) {
-  const d = new Date(ts)
-  return d.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 </script>
 
 <style scoped>

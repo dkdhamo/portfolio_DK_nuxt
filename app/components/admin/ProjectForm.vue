@@ -23,7 +23,7 @@
 
     <div class="col-md-6">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-4'">Web address name <span class="admin-hint">/portfolio/this-part. Leave empty to use the title</span></label>
+        <label class="admin-label" :for="prefix + '-4'">Web address name <span class="admin-hint">/portfolio/this-part. Leave empty to use the title. Old links lead to a new name</span></label>
         <input :id="prefix + '-4'" :value="modelValue.slug" @input="set('slug', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="azure-devops-mcp-server" />
       </div>
     </div>

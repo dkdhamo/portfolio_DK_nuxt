@@ -1,6 +1,7 @@
 import { useDb } from '../../database/client'
 import { analyticsEvents } from '../../database/schema'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { dayAt, homeOffset, startOfDay } from '../../../shared/time'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -8,16 +9,14 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const days = Math.min(Math.max(parseInt(String(query.days ?? '30'), 10) || 30, 1), 365)
 
-  const since = new Date()
-  since.setUTCHours(0, 0, 0, 0)
-  since.setUTCDate(since.getUTCDate() - (days - 1))
+  const since = startOfDay(new Date(), days - 1)
 
   const db = useDb()
   const inRange = gte(analyticsEvents.createdAt, since)
 
   // created_at is stored as a unix timestamp (seconds), so date grouping has
   // to go through SQLite's date functions rather than string slicing.
-  const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch')`
+  const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch', ${sql.raw(`'+${homeOffset} minutes'`)})`
 
   const [
     daily,
@@ -125,9 +124,7 @@ export default defineEventHandler(async (event) => {
   const series: { day: string; views: number; visitors: number }[] = []
   const byDay = new Map(daily.map((d) => [d.day, d]))
   for (let i = 0; i < days; i++) {
-    const d = new Date(since)
-    d.setUTCDate(d.getUTCDate() + i)
-    const key = d.toISOString().slice(0, 10)
+    const key = dayAt(new Date(since.getTime() + i * 864e5))
     const found = byDay.get(key)
     series.push({ day: key, views: found?.views ?? 0, visitors: found?.visitors ?? 0 })
   }

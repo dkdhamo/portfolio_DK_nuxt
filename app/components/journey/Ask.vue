@@ -10,7 +10,10 @@
       <p role="status"><template v-if="lookup.done && lookup.tool === 'signals'"><span v-for="(item, i) in home.findings" :key="i" class="finding" :class="{ last: i === home.findings.length - 1 }"><b>{{ item.source }}</b> {{ item.text }}</span></template>
         <template v-else-if="lookup.done"><strong>{{ reply.text }}</strong><small>{{ reply.source }}</small></template>
         <template v-else-if="lookup.running">Looking it up…</template><template v-else>Pick a question. The assistant chooses the tool.</template></p>
-      <button v-if="lookup.done && question && !reply.known" type="button" class="handoff" @click="handOver(question)">Send this question to me instead <span aria-hidden="true">→</span></button>
+      <div v-if="lookup.done && question && (fact || !reply.known)" class="onward">
+        <NuxtLink v-if="fact" class="handoff" prefetch-on="interaction" :to="fact.to" :external="fact.to === '/resume'" :target="fact.to === '/resume' ? '_blank' : undefined">{{ fact.link }} <span aria-hidden="true">{{ fact.to === '/resume' ? '↗' : '→' }}</span></NuxtLink>
+        <button type="button" class="handoff" @click="handOver(question)">{{ fact ? 'Ask me yourself' : 'Send this question to me instead' }} <span aria-hidden="true">→</span></button>
+      </div>
       <label v-if="lookup.asked && lookup.tool === 'builds'">Sample build record
         <select v-model="build"><option v-for="(item, i) in home.builds" :key="i" :value="i">{{ item.state }}</option></select>
       </label>
@@ -25,9 +28,11 @@ import type { StopText } from '#shared/journey'
 import type { Homepage } from '#shared/home'
 import { chooseTool } from '#shared/sims'
 import { retrieve } from '#shared/retrieval'
+import { answerAbout, type Facts } from '#shared/answers'
+import { companyOf, currentJob } from '#shared/career'
 import { publishedKey } from '~/composables/useJourney'
 
-const props = defineProps<{ stop: StopText; home: Homepage; sent: string }>()
+const props = defineProps<{ stop: StopText; home: Homepage; sent: string; facts: Facts }>()
 const journey = useJourney()
 const lookup = journey.lookup
 const testQuestion = 'Why did the load test fail?'
@@ -36,21 +41,25 @@ const published = inject(publishedKey)
 const stories = computed(() => props.home.stories.filter(story => !story.to.startsWith('/portfolio/') || published?.value.has(story.to.slice(11))))
 const question = ref('')
 const build = ref(0)
-const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), testQuestion, buildQuestion, props.home.passages[0]!.question])].slice(0, 4))
+/** Shows that the assistant also knows the person behind this site. */
+const ownQuestion = computed(() => { const job = currentJob(props.facts.jobs); return job ? [`What did you build at ${companyOf(job.company)}?`] : [] })
+const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), testQuestion, buildQuestion, props.home.passages[0]!.question, ...ownQuestion.value])].slice(0, 4))
+const fact = computed(() => question.value ? answerAbout(question.value, props.facts) : undefined)
 const route = computed(() => ['Assistant', 'MCP server', { builds: 'Azure DevOps', documents: 'Documents', signals: 'Test data' }[lookup.tool], 'MCP server', 'Assistant'])
 const reply = computed(() => {
+  if (fact.value) return { text: fact.value.text, source: `Source: ${fact.value.source}`, known: true }
   if (lookup.tool === 'builds') return { text: props.home.builds[build.value]?.answer ?? '', source: 'Source: sample build record', known: true }
   if (lookup.tool === 'signals') return { text: '', source: '', known: true }
   const { best } = retrieve(question.value, props.home.passages)
   return best ? { text: best.text, source: `Source: “${best.title}” in the sample guide`, known: true }
-    : { text: 'No document matches, so the assistant does not guess.', source: 'Try a question about rollbacks, builds or tests.', known: false }
+    : { text: 'No document matches, so the assistant does not guess.', source: 'Ask about my work, a skill, or how to undo a release.', known: false }
 })
 function send(text: string) {
   question.value = text
-  const tool = chooseTool(text)
+  const tool = fact.value ? 'documents' : chooseTool(text)
   journey.ask(tool)
   const found = tool !== 'documents' || !!retrieve(text, props.home.passages).best
-  Object.assign(journey.deeds, { question: text, answeredBy: found ? 'Answered from ' + { builds: 'a build record', documents: 'a document', signals: 'test data' }[tool] : 'No document matched' })
+  Object.assign(journey.deeds, { question: text, answeredBy: fact.value ? 'Answered from this site' : found ? 'Answered from ' + { builds: 'a build record', documents: 'a document', signals: 'test data' }[tool] : 'No document matched' })
 }
 /** The 3D tools use the same questions as the buttons. */
 function useTool(index: number) { send([buildQuestion, props.home.passages[0]!.question, testQuestion][index]!) }

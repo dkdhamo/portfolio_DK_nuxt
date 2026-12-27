@@ -119,6 +119,8 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
+    // The functions run in Mumbai, next to the database. Vercel's default is Washington, and every question to the database crossed the ocean.
+    vercel: { functions: { regions: ['bom1'] } },
     // Gzip + Brotli compress all public assets
     compressPublicAssets: { brotli: true, gzip: true },
     routeRules: {

@@ -2,10 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
+import { createApp, eventHandler, toNodeListener } from 'h3'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { contactLimits, looksAutomatic, parseContact } from '../shared/contact'
 import { bundledResume, formerResumes, leadsBack, resumeUrl } from '../shared/resume'
 import { assertEmptyContent, localSeedUrl } from '../server/database/seed-guards'
-import { contactNotification, createContactLimiter } from '../server/utils/contact'
+import { contactNotification, createContactLimiter, isPlainForm, readContactBody, readPlainForm, refusalPage } from '../server/utils/contact'
 
 const valid = { name: ' DK ', email: ' test@example.invalid ', message: ' Hello from a test. ' }
 
@@ -85,4 +89,26 @@ test('sample initialization is local only and refuses existing content', async (
   } finally {
     client.close()
   }
+})
+
+test('a form that the browser sends before the page is ready is read, but never from another site', async t => {
+  const app = createApp().use('/api/contact', eventHandler(event => isPlainForm(event) ? readPlainForm(event) : readContactBody(event)))
+  const server = createServer(toNodeListener(app)).listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const own = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const send = (headers: Record<string, string>, body = 'name=Test+Person&email=test%40example.invalid&subject=&message=Hello+%26+thanks+%F0%9F%99%82') =>
+    fetch(own + '/api/contact', { method: 'POST', body, headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers } })
+
+  const good = await send({ origin: own, 'sec-fetch-site': 'same-origin' })
+  assert.deepEqual(await good.json(), { name: 'Test Person', email: 'test@example.invalid', subject: '', message: 'Hello & thanks 🙂' })
+  for (const headers of [{}, { origin: 'https://other.example' }, { origin: 'null' }, { origin: own, 'sec-fetch-site': 'cross-site' }]) assert.equal((await send(headers as Record<string, string>)).status, 403)
+  assert.equal((await send({ origin: own }, 'message=' + 'a'.repeat(33_000))).status, 413)
+  // Everything that is not such a form still has to be JSON, which another site cannot send without asking first.
+  for (const type of ['text/plain', 'multipart/form-data', 'application/x-www-form-urlencodedx']) assert.equal((await send({ origin: own, 'content-type': type })).status, 415)
+})
+
+test('a refused form explains the reason and repeats nothing', () => {
+  assert.match(refusalPage(429), /too many messages/i); assert.match(refusalPage(400), /at least 10 characters/); assert.match(refusalPage(500), /Something went wrong/)
+  for (const status of [400, 403, 429, 500]) { assert.match(refusalPage(status), /href="\/contact"/); assert.doesNotMatch(refusalPage(status), /<script/) }
 })

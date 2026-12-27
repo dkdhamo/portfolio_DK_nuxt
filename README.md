@@ -100,6 +100,9 @@ npm i -g vercel
 vercel --prod
 ```
 
+### Server location
+The server functions run in Mumbai (`bom1`), next to the database. `nitro.vercel.functions.regions` in `nuxt.config.ts` sets it. Without that line Vercel uses Washington, and every question to the database travels around the world. If you move the Turso database, choose the region next to it. Vercel serves the cached pages from a location near each visitor in any case.
+
 ### Custom Domain
 In Vercel project → **Settings** → **Domains** → add your domain.  
 Then update the GitHub OAuth App callback URL to `https://your-domain.com/auth/github`.
@@ -172,6 +175,8 @@ Each project is a case study. Beyond the title and images, fill in:
 
 Projects with an empty `summary` or `outcome` are flagged in the project list.
 
+You can change the `slug` of a published project. Its old address then leads to the new one, the homepage follows, and the project keeps its built-in model, category and walkthrough. If another project takes the old name, the address belongs to that project.
+
 Backend and tooling projects with no UI to screenshot use hand-drawn SVG covers in
 `public/img/projects/`. `AppProjectImage` serves those directly, since Vercel's image
 optimiser rejects SVG; raster screenshots still go through `@nuxt/image`.
@@ -209,7 +214,13 @@ The JSON request limit is 32 KiB. Shared form checks live in `shared/contact.ts`
 The API allows five valid submissions per IP address per ten minutes per
 process. A restart resets this counter. Use a shared platform rule if you
 need a global quota across serverless instances. Notifications are plain
-text and failures are logged separately after saving the message.
+text and failures are logged separately after saving the message. The visitor
+waits at most six seconds for the email service, because the message is saved
+before that.
+
+The form also works before the page's scripts have loaded, and without them.
+The browser then sends it by itself, and `server/utils/contact.ts` accepts that
+only from this site.
 
 ---
 
@@ -227,12 +238,17 @@ permission prompt, and nothing here is shared with a third party.
 | Page JavaScript | screen and viewport size, pixel ratio, language, timezone, light/dark preference, connection type, CPU cores, device memory, touch points, real page load time |
 | URL | path, `utm_source` / `utm_medium` / `utm_campaign` |
 
+A page counts once each time it is opened. A jump inside a page and a filter on
+the projects page are not new views. The first view waits for the page to load,
+so it knows the real load time. Days and times in the admin follow Indian time
+(`shared/time.ts`), wherever the server runs.
+
 **What is deliberately not recorded:** no cookie is set, no raw IP is stored,
 and nothing that needs a browser permission (GPS location, camera, microphone,
 clipboard, notifications) is touched.
 
 Unique visitors are counted with `visitorHash` — a salted SHA-256 of
-IP + User-Agent + the current UTC date. Because the date is part of the input,
+IP + User-Agent + the current date in India. Because the date is part of the input,
 the hash changes daily and cannot be used to follow anyone between days. This
 is the Plausible/Fathom approach and is what keeps the setup consent-exempt
 under most EU readings; storing a raw IP or a persistent cookie would not be.
@@ -299,6 +315,9 @@ The visitor is a request that travels through 3D stops, each showing one result 
 
 - `shared/journey.ts` holds the text and numbers of the stops, and `shared/sims.ts` the small simulations. The page, the 3D and the tests all use the same classes.
 - `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
+- `shared/retrieval.ts` finds the sample document that answers a typed question, and `shared/answers.ts` answers questions about DK. Both only quote text of this site and say nothing when a word of the question is unknown. `tests/answers.test.ts` lists questions that must and must not get an answer.
+- `app/composables/useEarlyText.ts` keeps what a visitor types before the scripts of a page arrive.
+- `server/middleware/lowercase.ts` leads addresses with capital letters, such as `/About`, to the page.
 - `app/world/tags.ts` keeps the name tags of a scene from covering each other.
 - `shared/career.ts` works out the years of experience, the present employer and the points of each job from the experience entries.
 - `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion. Every new scene, and every stop the visitor reaches on the homepage, is on trial for three seconds: if the browser hangs, crashes or cannot draw in that time, later pages open without 3D for a day, and the switch still starts it. If the browser takes 3D away, as phones do in the background, the homepage starts it again and small scenes keep their last picture until it returns.

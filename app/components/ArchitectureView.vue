@@ -64,7 +64,7 @@ function seek(index: number) {
 <style scoped>
 .architecture { background: color-mix(in srgb, var(--sky), #000 32%); padding: clamp(40px, 6vw, 84px) var(--gutter); }
 .inner { max-width: 1280px; margin: auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); gap: 10px clamp(28px, 4vw, 64px); align-items: center; }
-h2 { grid-column: 1 / -1; font-size: clamp(1.6rem, 2.7vw, 2.4rem); font-weight: 680; font-stretch: 118%; line-height: 1.12; letter-spacing: -.02em; margin: 0; max-width: 24ch; text-wrap: balance; }
+h2 { grid-column: 1 / -1; font-size: min(clamp(1.6rem, 2.7vw, 2.4rem), 10vw); font-weight: 680; font-stretch: 118%; line-height: 1.12; letter-spacing: -.02em; margin: 0; max-width: 24ch; text-wrap: balance; }
 .model { position: relative; aspect-ratio: 8 / 5.4; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; visibility: hidden; }
 canvas.ready { visibility: visible; }
@@ -81,14 +81,14 @@ canvas.ready { visibility: visible; }
 .playback { height: 6px; border-radius: 3px; background: #d9d6cc; overflow: hidden; margin: 6px 0 16px; }
 .playback i { display: block; height: 100%; background: var(--brand-deep); transform-origin: left; }
 button { min-height: 46px; padding: 0 16px; border-radius: 7px; font: inherit; font-weight: 600; font-size: 1rem; cursor: pointer; }
-.advance { display: flex; gap: 8px; }
+.advance { display: flex; flex-wrap: wrap; gap: 8px; }
 .advance button { border: 1.5px solid #14201e; background: none; color: #14201e; }
 .advance .next { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
 .advance .next:hover { background: var(--brand-light); }
 .advance button:disabled { opacity: .45; cursor: default; }
 .stages { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff1c; margin: 18px 0 0; }
 .stages button { flex: 1; padding: 0 6px; border: 0; background: none; color: var(--paper); font-size: .9375rem; }
-.stages button:hover { background: #ffffff1a; }
+.stages button:not([aria-pressed=true]):hover { background: #ffffff1a; }
 .stages [aria-pressed=true] { background: var(--paper); color: #14201e; }
 p { font-size: 1.0625rem; line-height: 1.58; color: #e9e6dc; margin: 16px 0 0; }
 .constraint { border-top: 1px solid #ffffff38; padding-top: 16px; font-size: 1rem; }

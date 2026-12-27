@@ -10,7 +10,7 @@
             <p class="role">{{ role }}<span v-if="years || employer"><template v-if="years">{{ years }}+ years<i> of experience</i>{{ employer ? ', ' : '' }}</template>{{ employer }}</span></p>
             <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
             <p class="lead">{{ tagline }}</p>
-            <form class="request" @submit.prevent="launch">
+            <form class="request" method="dialog" @submit.prevent="launch">
               <label for="request">{{ copy.ask }}</label>
               <div><input id="request" v-model="question" type="text" maxlength="120" autocomplete="off" :placeholder="home.passages[0]?.question" />
                 <button type="submit">{{ copy.launch }}</button></div>
@@ -29,7 +29,7 @@
       <JourneySearch v-else-if="name === 'search'" :stop="home.stops.search" />
       <JourneyWorkers v-else-if="name === 'workers'" :stop="home.stops.workers" />
       <JourneyTests v-else-if="name === 'tests'" :stop="home.stops.tests" />
-      <JourneyAsk v-else-if="name === 'ai'" ref="asker" :stop="home.stops.ai" :home="home" :sent="sent" />
+      <JourneyAsk v-else-if="name === 'ai'" ref="asker" :stop="home.stops.ai" :home="home" :sent="sent" :facts="facts" />
       <JourneyProjects v-else-if="name === 'projects'" :projects="projects" :total="projectsFetch.data.value?.length ?? 0" />
       <JourneyProject v-else-if="scenes[name]" :name="name" :project="scenes[name]!" :place="Object.keys(scenes).indexOf(name) + 1" :of="Object.keys(scenes).length" :after="afterScenes" />
       <JourneyBackground v-else-if="name === 'background'" :entries="entries" :expertise="home.expertise" :resume="resume" />
@@ -43,10 +43,11 @@ import '~/assets/css/journey.css'
 import { homepageIntro } from '#shared/intro'
 import { yearsWorked } from '#shared/career'
 import { resumeUrl } from '#shared/resume'
-import { projectMeta } from '#shared/projectMeta'
+import { originOf, projectMeta } from '#shared/projectMeta'
 import { projectScenes, stepAt } from '#shared/scenes'
 import { walkthrough } from '#shared/architecture'
 import { defaultHome, type Homepage } from '#shared/home'
+import type { Facts } from '#shared/answers'
 import type { Act } from '~/world/stations'
 import { createJourney, journeyKey, publishedKey, stopsKey, type ProjectStop } from '~/composables/useJourney'
 
@@ -78,7 +79,7 @@ const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])
 /** The wheel stays readable with six models. The projects page shows them all. */
 const allProjects = computed<ProjectStop[]>(() => (projectsFetch.data.value ?? []).map(project => ({
-  slug: project.slug, title: project.title, summary: project.summary, employer: project.employer,
+  slug: project.slug, origin: originOf(project.slug, project.presentation), title: project.title, summary: project.summary, employer: project.employer,
   meta: projectMeta(project.slug, project.projectType, project.presentation), flow: walkthrough(project.slug, project.presentation),
 })))
 const projects = computed(() => allProjects.value.slice(0, 6))
@@ -86,6 +87,11 @@ const projects = computed(() => allProjects.value.slice(0, 6))
 const scenes = computed(() => Object.fromEntries(
   projectScenes(home.value.scenes, allProjects.value.map(project => project.slug), home.value.stops, blocks('homepage'))
     .filter(item => item.shown).map(item => ['project-' + item.project, allProjects.value.find(project => project.slug === item.project)!])))
+/** The assistant answers questions about DK from these texts only. */
+const facts = computed<Facts>(() => ({
+  tagline: tagline.value, city: info.value?.city ?? '', email: info.value?.contactEmail ?? '', openTo: copy.value.replyNote,
+  jobs: entries.value, main: home.value.technologies, skills: (skillsFetch.data.value ?? []).map(skill => skill.name), projects: projectsFetch.data.value ?? [],
+}))
 const image = useImage()
 const photo = computed(() => {
   const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
@@ -115,6 +121,13 @@ const content = computed(() => ({
 
 const question = ref('')
 const sent = ref('')
+// "Send it" may be pressed before this script has arrived. Until then the page only remembers it, in one line of its own.
+if (import.meta.server) useHead({ script: [{ innerHTML: `addEventListener('submit',e=>{if(e.target.matches('.request'))window.early=1},{once:true})`, tagPosition: 'bodyClose' }] })
+const early = useEarlyText({ question: '#request' }), loading = import.meta.client && useNuxtApp().isHydrating
+onMounted(() => {
+  if (early.question) question.value = early.question
+  if (loading && (window as { early?: number }).early) launch()
+})
 function launch() {
   sent.value = question.value.trim() || home.value.passages[0]?.question || ''
   journey.words.value = sent.value

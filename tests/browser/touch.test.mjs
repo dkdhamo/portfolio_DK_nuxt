@@ -119,3 +119,45 @@ test('phone: a link to a stop and "Send it" arrive there, also when 3D starts on
   await sent.locator('.request button').tap()
   await arrived(sent, second)
 })
+
+test('phone: the photo never covers the words beside it', async t => {
+  const page = await visit(t, '/', 320, phone(320, 568, { disableGL: true, reducedMotion: 'reduce' }))
+  if (!await page.locator('.face').count()) return
+  for (const [size, employer] of [['100%'], ['130%'], ['100%', 'A Company With A Much Longer Name Than Usual']]) {
+    await page.evaluate(([size, employer]) => {
+      document.documentElement.style.fontSize = size
+      if (employer) document.querySelector('.stop.first .role span').append(' at ' + employer)
+    }, [size, employer])
+    for (const [width, height] of [[320, 454], [320, 568], [344, 700], [360, 640], [390, 664], [412, 800], [820, 1180]]) {
+      await page.setViewportSize({ width, height })
+      const covered = await page.evaluate(() => {
+        const photo = document.querySelector('.face').getBoundingClientRect(), walk = document.createTreeWalker(document.querySelector('.stop.first .panel'), NodeFilter.SHOW_TEXT), found = []
+        for (let node; node = walk.nextNode();) {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          for (const line of range.getClientRects()) if (line.width && line.right > photo.left + 1 && line.left < photo.right && line.bottom - 4 > photo.top && line.top + 4 < photo.bottom) found.push(node.textContent.trim())
+        }
+        return found
+      })
+      assert.deepEqual(covered, [], `${width} x ${height}, text ${size}`)
+    }
+  }
+})
+
+test('phone: a window without room for a scene shows still pictures, and 3D returns with the room', async t => {
+  const page = await visit(t, '/', 390, phone(390, 760, { world: 'on', reducedMotion: 'reduce' }))
+  const live = page.locator('.journey.live'), still = page.locator('.journey:not(.live)')
+  await live.waitFor({ timeout: 20000 })
+  // The keyboard of some apps makes the window short. The scene stays while someone writes.
+  await page.locator('#request').focus()
+  await page.setViewportSize({ width: 390, height: 430 })
+  await page.waitForTimeout(300)
+  assert.equal(await live.count(), 1)
+  await page.setViewportSize({ width: 390, height: 760 })
+  await page.locator('#request').blur()
+  await page.setViewportSize({ width: 390, height: 430 })
+  await still.waitFor()
+  assert.ok(await page.locator('.stop.first .view img:visible').count())
+  await page.setViewportSize({ width: 390, height: 760 })
+  await live.waitFor({ timeout: 20000 })
+})

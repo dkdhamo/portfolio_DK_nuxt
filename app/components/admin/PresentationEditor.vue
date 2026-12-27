@@ -61,7 +61,7 @@ import { validFlow, type Presentation } from '#shared/publishing'
 import { moduleNames, walkthrough } from '#shared/architecture'
 import { modelNames, projectMeta } from '#shared/projectMeta'
 const props = defineProps<{ value: Presentation; slug: string; projectType: string }>()
-const defaults = computed(() => projectMeta(props.slug, props.projectType))
+const defaults = computed(() => projectMeta(props.slug, props.projectType, { former: props.value.former }))
 const shown = computed(() => props.value.model || defaults.value.model)
 const flow = computed(() => props.value.flow)
 const models = moduleNames

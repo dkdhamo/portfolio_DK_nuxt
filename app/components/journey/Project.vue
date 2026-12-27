@@ -24,5 +24,5 @@ const journey = useJourney()
 const flow = computed(() => props.project.flow)
 const step = computed(() => Math.min(journey.steps[props.project.slug] ?? 0, (flow.value?.trace.length ?? 1) - 1))
 /** Projects added in the admin show their model until 3D runs. */
-const picture = computed(() => hasPicture(props.project.slug, props.project.meta.model) ? 'project-' + props.project.slug : 'model-' + props.project.meta.model)
+const picture = computed(() => hasPicture(props.project.origin, props.project.meta.model) ? 'project-' + props.project.origin : 'model-' + props.project.meta.model)
 </script>

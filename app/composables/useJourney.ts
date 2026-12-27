@@ -76,7 +76,7 @@ export function createJourney(settings: WorldSettings) {
     choose(index: number) { chosen.value = index; wake() },
   }
 }
-export type ProjectStop = { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta; flow?: Walkthrough }
+export type ProjectStop = { slug: string; /** The name its still picture is saved under. */ origin: string; title: string; summary: string; employer?: string; meta: ProjectMeta; flow?: Walkthrough }
 export type Journey = ReturnType<typeof createJourney>
 export const journeyKey: InjectionKey<Journey> = Symbol('journey')
 /** Slugs of the projects visitors can open. */
