@@ -36,5 +36,16 @@
     "playwright-core": "1.56.1",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.2.2"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.28"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
   }
 }

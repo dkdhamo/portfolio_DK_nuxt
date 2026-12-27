@@ -13,7 +13,7 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-export async function visit(t, path, width, { disableGL, world, ...options } = {}) {
+export async function visit(t, path, width, { disableGL, world, init, ...options } = {}) {
   const page = await browser.newPage({ viewport: { width, height: 860 }, ...options })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -31,6 +31,7 @@ export async function visit(t, path, width, { disableGL, world, ...options } = {
     return route.continue()
   })
   if (world) await page.addInitScript(value => localStorage.setItem('dk-3d', value), world)
+  if (init) await page.addInitScript(init)
   if (disableGL) {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext
@@ -43,6 +44,17 @@ export async function visit(t, path, width, { disableGL, world, ...options } = {
   assert.equal(response.status(), 200)
   await page.evaluate(() => document.fonts.ready)
   return page
+}
+
+/** Use as `init`. Afterwards `take3D(true)` takes 3D away from the page, as a phone does in the background, and `take3D(false)` gives it back. */
+export function canLose3D() {
+  const original = HTMLCanvasElement.prototype.getContext, switches = new Set()
+  HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+    const context = original.call(this, type, ...args)
+    if (type.includes('webgl') && context && !context.isContextLost()) switches.add(context.getExtension('WEBGL_lose_context'))
+    return context
+  }
+  window.take3D = away => { for (const one of switches) if (away) one.loseContext(); else one.restoreContext() }
 }
 
 export async function checkWidth(page) {

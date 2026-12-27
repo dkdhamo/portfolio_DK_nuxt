@@ -199,6 +199,10 @@ in development with a direct loopback request, the exact local database
 and no database token or email key. Clear the local session and rotate the
 local session password when turning off this shortcut.
 
+After every change in `server/` or `shared/` the development server stops its worker and starts a new one.
+`nuxt.config.ts` keeps the local database module loaded for that, and `server/plugins/database.ts` closes
+the database first. Without them the server crashes after some changes (exit code 139, also with Node 24).
+
 ## Contact form
 
 The JSON request limit is 32 KiB. Shared form checks live in `shared/contact.ts`.
@@ -297,7 +301,7 @@ The visitor is a request that travels through 3D stops, each showing one result 
 - `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
 - `app/world/tags.ts` keeps the name tags of a scene from covering each other.
 - `shared/career.ts` works out the years of experience, the present employer and the points of each job from the experience entries.
-- `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion.
+- `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion. Every new scene, and every stop the visitor reaches on the homepage, is on trial for three seconds: if the browser hangs, crashes or cannot draw in that time, later pages open without 3D for a day, and the switch still starts it. If the browser takes 3D away, as phones do in the background, the homepage starts it again and small scenes keep their last picture until it returns.
 - `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
 - `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.
 - After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures. `node scripts/share.mjs http://localhost:3000` refreshes the pictures shown when someone shares a link.
@@ -306,6 +310,8 @@ The visitor is a request that travels through 3D stops, each showing one result 
 ## Local regression checks
 
 Run `npm ci` and `npm test` with Node 24. The database tests use temporary or in-memory SQLite data.
+
+`overrides` in `package.json` raises `tar`, `minimatch` and `esbuild` inside the build tools of Nuxt and Drizzle to versions without known security problems. After an update of Nuxt or Drizzle, remove an entry, run `npm install` and `npm audit`, and leave it out if the audit stays at 0.
 
 For browser checks, start the local preview with the sample MCP and RAG projects, email disabled and a local database. Install Chromium with `npx playwright-core install chromium` or set `CHROME_PATH` to an installed Chrome executable. Run `npm run test:browser`. The default preview is http://127.0.0.1:3011. Set `PORTFOLIO_URL` for another local port.
 

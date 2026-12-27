@@ -18,7 +18,11 @@ export type Scenery = {
   /** `interest` goes from 0 to 1 while the visitor points at it. Returns true while it needs more frames. */
   update: (dt: number, time: number, interest: number, hovered: number) => boolean
 }
-export type ViewOptions = { canvas: HTMLCanvasElement; tags?: HTMLElement; scenery: Scenery; reduced: boolean; force: boolean }
+export type ViewOptions = {
+  canvas: HTMLCanvasElement; tags?: HTMLElement; scenery: Scenery; reduced: boolean; force: boolean
+  /** The browser took 3D away before the first picture. */
+  failed: () => void
+}
 
 const ease = (value: number, goal: number, dt: number, speed: number) => {
   const next = goal + (value - goal) * Math.exp(-dt * speed)
@@ -57,6 +61,7 @@ function createEngine(force: boolean) {
   }
   function wake() { if (!request && !document.hidden) request = requestAnimationFrame(loop) }
   document.addEventListener('visibilitychange', wake)
+  renderer.domElement.addEventListener('webglcontextrestored', () => { for (const view of active) view.awake = true; wake() })
   return {
     renderer, scene, camera, active, wake,
     /** Grows the shared drawing area when a larger view needs it. */
@@ -76,7 +81,7 @@ function createEngine(force: boolean) {
   }
 }
 
-export function createView({ canvas, tags, scenery, reduced, force }: ViewOptions) {
+export function createView({ canvas, tags, scenery, reduced, force, failed }: ViewOptions) {
   const shared = engine ??= createEngine(force)
   const { renderer, scene, camera } = shared
   const { object, view, labels = [] } = scenery
@@ -89,7 +94,7 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
     return node
   })
   const ray = new Raycaster(), mouse = new Vector2(9, 9), look = new Vector3(), spot = new Vector3()
-  let width = 0, height = 0, visible = false, over = false, greeting = 0
+  let width = 0, height = 0, visible = false, over = false, greeting = 0, drawn = false
   let interest = 0, spin = 0, spinGoal = 0, leanX = 0, leanY = 0, hovered = -1, time = 0, touched = 0, greeted = false
 
   function aim() {
@@ -128,7 +133,6 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
       hovered = over ? find() : -1
       const moving = scenery.update(reduced ? 1 : dt, reduced ? 0 : time, interest, hovered)
       const density = Math.min(devicePixelRatio, 2), w = Math.round(width * density), h = Math.round(height * density)
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
       shared.fit(w, h)
       scene.add(object)
       renderer.setViewport(0, 0, w, h)
@@ -136,6 +140,10 @@ export function createView({ canvas, tags, scenery, reduced, force }: ViewOption
       renderer.setScissorTest(true)
       renderer.render(scene, camera)
       scene.remove(object)
+      // Phones take 3D away while another app is open. The last picture stays until it comes back.
+      if (renderer.getContext().isContextLost()) { if (!drawn) failed(); return false }
+      drawn = true
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
       context.clearRect(0, 0, w, h)
       // WebGL counts from the bottom, so the picture sits at the lower edge of the shared area.
       context.drawImage(renderer.domElement, 0, shared.height - h, w, h, 0, 0, w, h)

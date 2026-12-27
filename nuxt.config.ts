@@ -21,8 +21,12 @@ const page = (...allowQuery: string[]) => ({ isr: { expiration: 60, allowQuery }
 export default defineNuxtConfig({
   devServerHandlers: [{ handler: devEntry }],
   hooks: {
-    'nitro:config'(config) {
-      if (config.dev && process.env.LOCAL_ADMIN_LOGIN === 'true') process.env.DK_DEV_ENTRY = randomUUID()
+    async 'nitro:config'(config) {
+      if (!config.dev) return
+      if (process.env.LOCAL_ADMIN_LOGIN === 'true') process.env.DK_DEV_ENTRY = randomUUID()
+      // Keeps the database module loaded for as long as the server runs. Without this line it is
+      // unloaded with every stopped worker while its own threads still run, and the server crashes.
+      await import('@libsql/client')
     },
     // Visitors never need the back office, so their browsers do not fetch it ahead of time.
     'build:manifest'(manifest) {

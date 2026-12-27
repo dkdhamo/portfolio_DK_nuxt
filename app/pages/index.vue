@@ -1,6 +1,6 @@
 <template>
   <div class="journey" :class="{ live: journey.live.value }">
-    <JourneyStage :stops="names" :content="content" :wanted="wanted" :force="force" @act="act" @failed="fail" />
+    <JourneyStage :stops="names" :content="content" :wanted="wanted" :force="force" @act="act" @failed="fail" @taken="taken" />
     <JourneyTrace :stops="stops" :times="times" :on="wanted" :available="home.world.enabled && !failed" @toggle="toggle" />
     <template v-for="name in names" :key="name">
       <JourneyStop v-if="name === 'intro'" name="intro" first hint="Drag to turn. Click to send your request.">
@@ -144,7 +144,7 @@ function act({ name, value = 0 }: Act) {
 }
 
 // ── When to load 3D ──
-const { wanted, force, failed, toggle, fail } = use3D(() => home.value.world.enabled, { quiet: true })
+const { wanted, force, failed, toggle, fail, taken } = use3D(() => home.value.world.enabled, { quiet: true })
 const times = reactive<Record<string, number>>({})
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {

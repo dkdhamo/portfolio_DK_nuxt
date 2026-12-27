@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkWidth, visit } from './helpers.mjs'
+import { canLose3D, checkWidth, visit } from './helpers.mjs'
 
 test('professional case study distinguishes build success from release', async t => {
   const page = await visit(t, '/portfolio', 768)
@@ -100,6 +100,36 @@ test('3D parts can be clicked and dragging a project model does not open it', as
   assert.equal(new URL(page.url()).pathname, '/portfolio')
   await model.click()
   await page.waitForURL('**/portfolio/*')
+})
+
+test('a model keeps its picture while the browser takes 3D away, and turns again when it returns', async t => {
+  const page = await visit(t, '/contact', 1200, { world: 'on', init: canLose3D })
+  const surface = await page.waitForSelector('.scene-view.ready canvas')
+  const picture = () => surface.evaluate(canvas => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+    let sum = 0, painted = 0
+    for (let i = 3; i < data.length; i += 4) if (data[i]) { painted++; sum = (sum * 31 + data[i - 1] + data[i - 2] * 3 + data[i - 3] * 7) % 1000003 }
+    return { painted, sum }
+  })
+  const box = await surface.boundingBox()
+  const pull = async by => {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + by, box.y + box.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+  }
+  await page.waitForFunction(canvas => canvas.width > 300, surface)
+  await pull(60)
+  await page.evaluate(() => take3D(true))
+  const before = await picture()
+  assert.ok(before.painted > 10000)
+  await pull(-120)
+  assert.deepEqual(await picture(), before)
+  await page.evaluate(() => take3D(false))
+  await pull(-60)
+  const after = await picture()
+  assert.ok(after.painted > 10000 && after.sum !== before.sum)
 })
 
 test('the retrieval example shows its evidence and declines unrelated questions', async t => {
