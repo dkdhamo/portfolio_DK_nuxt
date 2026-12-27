@@ -26,6 +26,7 @@ export function useView({ canvas, tags, make, pick }: Options) {
       view = createView({
         canvas: canvas.value!, tags: tags?.value, scenery: make(scenes),
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, force: control.force.value,
+        failed: control.fail,
       })
       ready.value = true
     } catch { control.fail() }

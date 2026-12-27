@@ -3,7 +3,7 @@
 <!-- MORNING REPORT: kept current after every version -->
 ## Morning report
 
-**Status, 25 December 2026:** versions 1 to 16 are live. Versions 17, 18 and 19 are finished on the branch `portfolio-overnight` and wait for you to deploy them. I pushed and deployed nothing, and only read the live database.
+**Status, 27 December 2026:** versions 1 to 19 are live. I checked the live site after your push: it is exactly version 19. Version 20 is finished on the branch `portfolio-overnight` and waits for you to deploy it. I pushed and deployed nothing.
 
 ### See it
 1. `npm install`, then `npm run dev:local` and open http://localhost:3000. It uses `.env.local` and a local copy of your public content.
@@ -32,6 +32,7 @@
 | `overnight-v17` | Shared links with tracking tags open from the cache, project filters answer at once, old resume links lead to the current one, pages print cleanly |
 | `overnight-v18` | One logo and one job title everywhere, work history that reads in seconds, and a first screen that fits real phones |
 | `overnight-v19` | The request box also fits the shortest phones, a resume link cannot lead in a circle, and in the admin every answer stays in view |
+| `overnight-v20` | The open technical issues: a development server that no longer crashes, no package warnings, a quiet console when a visitor leaves, and pages that recover when a browser fails at 3D |
 
 ### Performance, before and now (local production build)
 | Lighthouse performance | Before, phone / desktop | Now, phone / desktop |
@@ -47,24 +48,25 @@ Accessibility, best practices and SEO are 100 on every page. 3D runs at 57 to 61
 The "now" column was measured with version 16 on a quiet laptop. During version 18 the laptop was busy, and the same page scored between 82 and 94. So I measured versions 17 and 18 in turns under the same load. The main content appears after 2.6 s on the homepage and 2.2 s on the projects page in both (phone profile). Version 18 loads 2 KB more. The first visit takes about 433 KB in 31 files, and it was 476 KB in 37 before version 17.
 
 ### I need your decision
-1. **Deploy** versions 17, 18 and 19. See "Merge or go back" below.
+1. **Deploy** version 20. See "Merge or go back" below. It needs no database change.
 2. **Resume PDF.** A new one-page draft is in `.data/resume-draft/` on your computer (Git ignores it). Check it, then upload it in Admin > Resume. `/resume` and every older link then open it.
 3. **Shop link.** The online shop of the e-commerce project no longer exists, so its button leads to an error. Review and run `migrations/content-shop-link.sql`, or clear "Live URL" in Admin > Projects.
 4. **Missing facts.** Add the technologies and the year of the exam platform, and the years of the load test agent, document search and component library. They stay hidden until you fill them in at Admin > Projects.
 5. **Private points** are in `NOTES.local.md` on your computer. Git ignores that file.
 
 ### Known issues and unverified
-- **Closed-tab jam in Chrome, cause not found.** If the scrolled 3D homepage is closed and a tab opened just before that then loads its first page, that tab can stay blank. Reloading it did not help in the one run where I tried; opening another tab did. Links, full page loads and tabs that had already loaded worked in every test. It also happens in v4. It needs the 3D to be on and the page to be scrolled. I ruled out my frame code, drawing, shadows, labels, styles, preparing scenes ahead and analytics requests. A small test page with WebGL does not cause it. Seen in Chrome 158 on this laptop only; I have no result for other browsers.
 - GitHub sign-in could not be tested without your keys. Email delivery from the contact form was not tested either.
-- Not tested on a real phone, only in phone-sized browsers. Firefox and the Safari engine (WebKit 26 for Windows) pass their tests with 3D on. That WebKit build draws headings too thin, also on an empty test page, because it does not draw bold shapes of variable web fonts. Safari itself supports them, but please look at the site once on an iPhone.
-- `npm audit` lists 1 high and 9 moderate issues in Nuxt's build tools (`tar`, `minimatch`). They are not in the server that visitors reach. Fixing them now means forcing major versions, so wait for a Nuxt update.
-- The development server crashed three times (exit code 139), the last time during the admin checks. The same steps then passed on a fresh server, so no page or upload is known to cause it. A likely reason, not proven: this computer has Node 22.16, and Nuxt reports that it needs 22.21 or newer. Install Node 24, which the README asks for. The production build did not crash.
-- The browser console can show `NUXT_E7002` when someone leaves a page while the next one is still being prefetched. The download is cut off by the browser. Nothing visible happens.
+- Not tested on a real phone, only in phone-sized browsers. Please open the site once on an iPhone.
+- Firefox 142 and WebKit 26 (the engine of Safari, as a Windows test build) pass their tests with 3D on. The newest test builds, Firefox 162 and WebKit 27.2, cannot be used for 3D on this laptop: they hang on a single triangle on an empty page. With 3D off the site passes in both. I could not try a normal Firefox window, because Firefox is not installed here.
+- The console can still show `NUXT_E7002` when someone presses the browser's Stop button while the next page is being fetched. Browsers do not report that button. Nothing visible happens.
+- A tab crashed twice while several test browsers ran at once and the laptop had almost no free memory. It did not happen in 57 rounds with one browser. If it happens in the first seconds of a scene, version 20 opens the page without 3D after a reload.
+- Nuxt prints that Node 22.16 is unsupported and that it wants 22.21 or newer. Everything works with 22.16. The README asks for Node 24.
+- In the local preview the older file `DK_resume.pdf` still opens itself, and Nuxt prints a warning about it. On the live site its address leads to the current resume.
 - The repository has no lint script. I ran a type check instead.
 
 ### Merge or go back
 - Merge: `git checkout master && git pull && git merge portfolio-overnight`, then push. Vercel deploys it.
-- Look at one version: `git checkout overnight-v19`
+- Look at one version: `git checkout overnight-v20`
 - Go back to a version on the branch: `git checkout -b my-choice overnight-v16`
 - No new migration is needed for the site to work. `migrations/content-shop-link.sql` only corrects one project.
 - After changing colours in the admin, run `node scripts/share.mjs http://localhost:3000` to draw the pictures for shared links again. The icons follow by themselves.
@@ -479,3 +481,22 @@ Checks: unit 58/58, Chrome 36/36, types clean, admin flow tried from checkbox to
 - An accessibility check of 12 admin pages in 2 sizes had 17 findings. Now it has none.
 
 **Checked** 65 unit tests and 51 browser tests (49 in Chrome, 2 in Firefox and the Safari engine) on the final build, and no type errors. The first screen fits 9 phone sizes from 320 x 568 to 390 x 844. No name tag covered another in five seconds of motion at 4 stops, at about 60 frames per second. In the admin I pressed the buttons on 5 pages at laptop and phone size, and each answer was on the screen. The admin checks used a local sign-in and a copy of the test database, so the real GitHub sign-in is still untested.
+
+### overnight-v20: the open technical issues
+
+**Why** Four technical issues were still open in this log. The cause of three is proven. The fourth, the blank tab, no longer happens, and everything points to Chrome itself.
+
+**The four issues**
+- **Blank tab in Chrome after closing the 3D homepage.** Most likely Chrome itself, not the site. In the night to 24 December Chrome 158 was running with an unfinished update to 159. The jam was last seen at 03:32 and the update finished at 04:10. It has not come back since: not with the current site, and not in 27 rounds with the old version 4 that showed it before.
+- **Security warnings in the build tools.** `npm audit` now reports 0. Before it was 10, or 14 with the test and database tools. `overrides` in `package.json` raises `tar`, `minimatch` and `esbuild` inside those tools.
+- **Crashes of the development server.** After every change the server stops its worker. The database module was unloaded with it while its own threads were still running. Now the module stays loaded, and the database is closed first. Before, the server crashed after 3 reloads, and at the first change of a setting. Now it passed 60 reloads and 6 changes of a setting. My earlier advice was wrong: Node 24 crashes in the same way.
+- **`NUXT_E7002` in the console.** Leaving the site or reloading now ends the fetching of next pages first. The message is gone in Chrome, Firefox and the Safari engine.
+
+**Found on the way: a browser that fails at 3D**
+- On Contact and the case studies the scene vanished when the browser took 3D away. Phones can do that while another app is open. The last picture now stays, and the scene moves again when 3D returns. The homepage starts its 3D again by itself.
+- If a browser hangs or crashes on 3D, every new page used to try again and hang again. Now the next pages open without 3D for a day, with all their still pictures. The 3D switch still starts it. This covers the start and every stop on the homepage. Tested with a browser that really hangs (18 seconds on the first page, 0.1 on the next) and with tabs that really crashed and were loaded again at once.
+- 3D no longer starts in a tab that the visitor has not looked at yet.
+
+**Your push** The live site is version 19. The new addresses, icons, share pictures and the sign-in lock of the admin work. Links with a tracking tag now open in 0.12 to 0.47 s in most cases (once 0.96 s), before in 2.1 s. In Chrome, 8 pages in 2 sizes show no error, no broken picture and no sideways scrolling.
+
+**Checked** 66 unit tests and 58 browser tests (54 in Chrome, 2 in Firefox 142 and WebKit 26 with 3D, 2 in Firefox 162 and WebKit 27.2 without 3D), no type errors, and a clean install from the lock file. I started the function that Vercel would run on this computer: 11 addresses answered as they should. I also ran the crash and the console message without the fix, and both came back. Scrolling through the homepage is as smooth as in version 19, measured on the same computer with the same content.

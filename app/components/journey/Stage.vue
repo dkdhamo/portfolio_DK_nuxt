@@ -10,7 +10,7 @@ import type { Act, Content } from '~/world/stations'
 import type { World } from '~/world/world'
 
 const props = defineProps<{ stops: string[]; content: Omit<Content, 'chosen' | 'bulk' | 'pool' | 'crowd' | 'lookup' | 'step'>; wanted: boolean; force: boolean }>()
-const emit = defineEmits<{ act: [act: Act]; failed: [] }>()
+const emit = defineEmits<{ act: [act: Act]; failed: []; taken: [away: boolean] }>()
 const journey = useJourney()
 const surface = ref<HTMLCanvasElement>()
 const tags = ref<HTMLElement>()
@@ -106,14 +106,25 @@ function move(e: PointerEvent) {
   journey.wake()
 }
 function visibility() { if (document.hidden) journey.sleep(); else journey.wake() }
-function lost(e: Event) { e.preventDefault(); stop(); emit('failed') }
+let away = false
+/** Phones take 3D away while another app is open, and give it back later. */
+function lost(e: Event) {
+  e.preventDefault()
+  if (!world) return
+  away = true
+  stop()
+  emit('taken', true)
+}
+function returned() { if (away) emit('taken', false); away = false }
 
-// Safari has no requestIdleCallback.
-const idle = (run: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 400 }) : setTimeout(run, 60)
-
-/** Builds the next few stops while the visitor reads. */
-const ahead = () => { if (world?.prepare()) idle(ahead) }
-watch(journey.current, () => { if (world) idle(ahead) })
+let building = false
+/** Builds the next few stops while the visitor reads. This also puts every stop the visitor reaches on trial. */
+async function ahead() {
+  if (building) return
+  building = true
+  try { do await sceneTurn(); while (world?.prepare()) } finally { building = false }
+}
+watch(journey.current, () => { if (world) ahead() })
 
 async function start() {
   if (world || starting || gone || !props.wanted) return
@@ -121,7 +132,7 @@ async function start() {
   try {
     const { createWorld } = await import('~/world/world')
     // Give the browser a pause between loading the engine and building the scene.
-    await new Promise(done => idle(done as () => void))
+    await sceneTurn()
     if (gone || !props.wanted) return
     const hints = navigator as Navigator & { deviceMemory?: number }
     world = createWorld({
@@ -133,7 +144,7 @@ async function start() {
     await keepPlace(() => journey.attach(world))
     if (!world) return
     measure()
-    idle(ahead)
+    ahead()
   } catch {
     emit('failed')
   } finally { starting = false }
@@ -159,6 +170,7 @@ onMounted(() => {
   addEventListener('pointermove', move, { passive: true })
   document.addEventListener('visibilitychange', visibility)
   surface.value!.addEventListener('webglcontextlost', lost)
+  surface.value!.addEventListener('webglcontextrestored', returned)
   sizes = new ResizeObserver(measure)
   sizes.observe(document.body)
   measure()
@@ -175,6 +187,7 @@ onBeforeUnmount(() => {
   removeEventListener('pointermove', move)
   document.removeEventListener('visibilitychange', visibility)
   surface.value?.removeEventListener('webglcontextlost', lost)
+  surface.value?.removeEventListener('webglcontextrestored', returned)
   stop()
   journey.sleep()
 })

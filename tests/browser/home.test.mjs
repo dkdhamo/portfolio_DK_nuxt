@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkWidth, visit } from './helpers.mjs'
+import { canLose3D, checkWidth, visit } from './helpers.mjs'
 
 const no3D = { disableGL: true }
 const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
@@ -170,6 +170,53 @@ test('the 3D world starts on demand, takes clicks and turns off for good', async
   await page.mouse.move(600, 200)
   await page.getByRole('button', { name: '3D off' }).waitFor()
   assert.equal(await page.locator('.journey.live').count(), 0)
+})
+
+test('the 3D world returns by itself after the browser took it away', async t => {
+  const page = await visit(t, '/', 1200, { world: 'on', init: canLose3D })
+  const button = page.locator('[data-3d-switch]')
+  await page.locator('.stage.on').waitFor()
+  await page.waitForFunction(() => !localStorage.getItem('dk-3d-start'))
+  await page.evaluate(() => take3D(true))
+  await page.locator('.stage:not(.on)').waitFor({ state: 'attached' })
+  assert.equal(await button.getAttribute('aria-pressed'), 'false')
+  await page.evaluate(() => take3D(false))
+  await page.locator('.stage.on').waitFor()
+  assert.equal(await button.getAttribute('aria-pressed'), 'true')
+})
+
+test('after 3D made the browser hang, pages open without it and the switch still starts it', async t => {
+  const page = await visit(t, '/', 1200, { world: 'on', init: () => localStorage.setItem('dk-3d-start', String(Date.now() - 60000)) })
+  const button = page.locator('[data-3d-switch][aria-pressed=false]')
+  await button.waitFor()
+  await page.mouse.move(500, 300)
+  await page.waitForTimeout(1000)
+  assert.equal(await page.locator('.stage.on').count(), 0)
+  await button.click()
+  await page.locator('.stage.on').waitFor()
+  // It worked this time, so the next page may start 3D again.
+  await page.waitForFunction(() => !localStorage.getItem('dk-3d-start'))
+})
+
+test('a page that is loaded again right after a crash opens without 3D', async t => {
+  const page = await visit(t, '/', 1200, { world: 'on' })
+  await page.locator('.stage.on').waitFor()
+  await page.waitForFunction(() => !localStorage.getItem('dk-3d-start'))
+  // A crashed tab leaves this note behind.
+  await page.evaluate(() => localStorage.setItem('dk-3d-start', String(Date.now())))
+  await page.reload()
+  await page.locator('[data-3d-switch][aria-pressed=false]').waitFor()
+  await page.waitForTimeout(1000)
+  assert.equal(await page.locator('.stage.on').count(), 0)
+})
+
+test('a tab opened in the background starts 3D when the visitor looks at it', async t => {
+  const page = await visit(t, '/', 1200, { world: 'on', init: () => Object.defineProperty(document, 'hidden', { configurable: true, get: () => !window.seen }) })
+  await page.waitForTimeout(1500)
+  assert.equal(await page.evaluate(() => localStorage.getItem('dk-3d-start')), null)
+  assert.equal(await page.locator('.stage.on').count(), 0)
+  await page.evaluate(() => { window.seen = true; document.dispatchEvent(new Event('visibilitychange')) })
+  await page.locator('.stage.on').waitFor()
 })
 
 test('the trace bar links to every stop and reduced motion jumps without animation', async t => {

@@ -16,3 +16,8 @@ export function useDb() {
   _db = drizzle(client, { schema })
   return _db
 }
+
+/** After this a query answers with an error and no longer reaches the database module. */
+export function closeDb() {
+  _db?.$client.close()
+}
