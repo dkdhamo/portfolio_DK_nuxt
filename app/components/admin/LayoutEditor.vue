@@ -96,7 +96,7 @@ function reset() {
 .map,.actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .map { border-radius:12px; padding:14px; background:#112927; }
 .map span { color:#fff; font-size:14px; padding:6px 10px; background:#264643; border-radius:7px; }
-.map span:first-child { background:#ffac74; color:#152321; }
+.map span:first-child { background:var(--brand); color:#152321; }
 ol { list-style:none; margin:14px 0; padding:0; }
 li { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; align-items:center; gap:6px; border-bottom:1px solid #dce5e2; padding-block:8px; }
 li label { display:flex; align-items:center; gap:10px; margin:0; min-height:44px; cursor:pointer; font-weight:600; }

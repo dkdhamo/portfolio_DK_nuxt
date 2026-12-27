@@ -7,7 +7,7 @@
         <SiteBlocks group="hero">
           <template #portrait><img v-if="photo" class="face" :src="photo" alt="" width="72" height="72" /></template>
           <template #introduction>
-            <p class="role">{{ role }}<span v-if="employer">{{ employer }}</span></p>
+            <p class="role">{{ role }}<span v-if="years || employer"><template v-if="years">{{ years }}+ years<i> of experience</i>{{ employer ? ', ' : '' }}</template>{{ employer }}</span></p>
             <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
             <p class="lead">{{ tagline }}</p>
             <form class="request" @submit.prevent="launch">
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import '~/assets/css/journey.css'
 import { homepageIntro } from '#shared/intro'
+import { yearsWorked } from '#shared/career'
 import { resumeUrl } from '#shared/resume'
 import { projectMeta } from '#shared/projectMeta'
 import { projectScenes, stepAt } from '#shared/scenes'
@@ -65,18 +66,19 @@ const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
 const fullName = computed(() => [firstName.value, lastName.value].join(' '))
 const intro = computed(() => homepageIntro(info.value))
 const role = computed(() => intro.value.role)
-/** "Engineer at Company, City" becomes "Now at Company, City", because the role is already there. */
+const years = computed(() => yearsWorked(entries.value))
+/** "Engineer at Company, City" becomes "now at Company, City", because the role is already there. */
 const employer = computed(() => {
   const now = info.value?.currentRole?.trim() ?? ''
   const place = now.split(/ at (.+)/)[1]
-  return place ? 'Now at ' + place : now === role.value ? '' : now
+  return place ? (years.value ? 'now at ' : 'Now at ') + place : now === role.value ? '' : now
 })
 const tagline = computed(() => intro.value.tagline)
 const resume = computed(() => resumeUrl(info.value?.cvUrl))
 const entries = computed(() => experienceFetch.data.value ?? [])
 /** The wheel stays readable with six models. The projects page shows them all. */
 const allProjects = computed<ProjectStop[]>(() => (projectsFetch.data.value ?? []).map(project => ({
-  slug: project.slug, title: project.title, summary: project.summary,
+  slug: project.slug, title: project.title, summary: project.summary, employer: project.employer,
   meta: projectMeta(project.slug, project.projectType, project.presentation), flow: walkthrough(project.slug, project.presentation),
 })))
 const projects = computed(() => allProjects.value.slice(0, 6))
@@ -87,7 +89,7 @@ const scenes = computed(() => Object.fromEntries(
 const image = useImage()
 const photo = computed(() => {
   const src = info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'
-  return src.startsWith('/img/') ? image(src, { width: 144, height: 144, format: 'webp', quality: 76 }) : src
+  return src.startsWith('/img/') ? image(src, { width: 216, height: 216, format: 'webp', quality: 76 }) : src
 })
 
 // ── The journey ──
@@ -119,7 +121,9 @@ function launch() {
   go(names.value[1])
 }
 function go(name?: string) {
-  if (name) document.getElementById(name)?.scrollIntoView({ behavior: journey.reduced.value ? 'auto' : 'smooth' })
+  if (!name) return
+  journey.heading = name
+  document.getElementById(name)?.scrollIntoView({ behavior: journey.reduced.value ? 'auto' : 'smooth' })
 }
 const asker = ref<{ useTool: (index: number) => void }[] | { useTool: (index: number) => void }>()
 function act({ name, value = 0 }: Act) {
@@ -151,8 +155,8 @@ onMounted(() => {
 onBeforeUnmount(() => { clearInterval(timer) })
 
 const ogImage = computed(() => absoluteUrl(info.value?.profileImageUrl || '/img/blog/edited_pp.jpg'))
-const seoTitle = computed(() => home.value.seo?.title.trim() || `${fullName.value} (DK) — ${role.value}`)
-const seoDescription = computed(() => home.value.seo?.description.trim() || metaDescription(`${fullName.value} (DK) — ${role.value}. ${tagline.value}`))
+const seoTitle = computed(() => home.value.seo?.title.trim() || `${fullName.value} (DK), ${role.value}`)
+const seoDescription = computed(() => home.value.seo?.description.trim() || metaDescription(tagline.value))
 
 useSeoMeta({
   title: seoTitle,
@@ -177,7 +181,7 @@ useHead({
       innerHTML: computed(() =>
         JSON.stringify(
           personSchema({
-            info: { ...info.value, title: role.value, firstName: firstName.value, lastName: lastName.value },
+            info: { ...info.value, firstName: firstName.value, lastName: lastName.value },
             skills: skillsFetch.data.value ?? [],
             experience: experienceFetch.data.value ?? [],
             image: ogImage.value,

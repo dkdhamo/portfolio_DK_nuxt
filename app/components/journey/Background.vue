@@ -4,8 +4,14 @@
       <template #experience>
         <h2 id="background-title">{{ copy.experience }}</h2>
         <ol class="roles">
-          <li v-for="entry in entries" :key="entry.id"><b>{{ entry.title }}</b><span>{{ entry.company }}</span><time>{{ entry.year }}</time></li>
+          <li v-for="entry in jobs" :key="entry.id"><b>{{ entry.title }}</b><span>{{ entry.company }}</span><time>{{ entry.year }}</time></li>
         </ol>
+        <template v-if="studies.length">
+          <h2 class="minor">Education</h2>
+          <ol class="roles">
+            <li v-for="entry in studies" :key="entry.id"><b>{{ entry.title }}</b><span>{{ entry.company }}</span><time>{{ entry.year }}</time></li>
+          </ol>
+        </template>
       </template>
       <template #expertise>
         <h2 :id="blocks('background').includes('experience') ? 'expertise-title' : 'background-title'" :class="{ minor: blocks('background').includes('experience') }">{{ copy.expertise }}</h2>
@@ -19,6 +25,8 @@
 
 <script setup lang="ts">
 import type { Homepage } from '#shared/home'
-defineProps<{ entries: { id: number; title: string; company: string; year: string }[]; expertise: Homepage['expertise']; resume: string }>()
+const props = defineProps<{ entries: { id: number; type: string; title: string; company: string; year: string }[]; expertise: Homepage['expertise']; resume: string }>()
 const { copy, blocks } = useSiteLayout()
+const jobs = computed(() => props.entries.filter(entry => entry.type === 'work'))
+const studies = computed(() => props.entries.filter(entry => entry.type !== 'work'))
 </script>

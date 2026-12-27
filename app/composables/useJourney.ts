@@ -45,6 +45,8 @@ export function createJourney(settings: WorldSettings) {
 
   return {
     bulk, pool, crowd, lookup, chosen, steps, deeds, words, current, reduced, live, wake, draw, sleep,
+    /** The stop a link or "Send it" is taking the visitor to, until that scroll ends. */
+    heading: '',
     attach(next: World | undefined) { world = next; live.value = !!next; draw() },
     configure(next: WorldSettings) {
       Object.assign(bulk, new BulkSearch(next.limit, next.values))
@@ -74,7 +76,7 @@ export function createJourney(settings: WorldSettings) {
     choose(index: number) { chosen.value = index; wake() },
   }
 }
-export type ProjectStop = { slug: string; title: string; summary: string; meta: ProjectMeta; flow?: Walkthrough }
+export type ProjectStop = { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta; flow?: Walkthrough }
 export type Journey = ReturnType<typeof createJourney>
 export const journeyKey: InjectionKey<Journey> = Symbol('journey')
 /** Slugs of the projects visitors can open. */

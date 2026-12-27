@@ -36,3 +36,9 @@ export function parseContact(body: unknown): ContactMessage | null {
     message: message.trim(),
   }
 }
+
+/** True when the hidden field is filled in. People cannot see it, robots fill it like any other. */
+export function looksAutomatic(body: unknown): boolean {
+  const website = (body as { website?: unknown } | null)?.website
+  return typeof website === 'string' ? !!website.trim() : website !== undefined
+}

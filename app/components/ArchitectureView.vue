@@ -17,7 +17,7 @@
           <div class="playback" aria-hidden="true"><i :style="{ transform: 'scaleX(' + ((cursor + 1) / flow.trace.length) + ')' }" /></div>
           <div class="advance">
             <button type="button" class="next" @click="seek((cursor + 1) % flow.trace.length)">{{ cursor === flow.trace.length - 1 ? 'Start again' : 'Next step' }}</button>
-            <button type="button" aria-label="Previous step" :disabled="cursor === 0" @click="seek(cursor - 1)">Back</button>
+            <button type="button" :disabled="cursor === 0" @click="seek(cursor - 1)">Back<span class="sr-only"> one step</span></button>
           </div>
         </div>
         <div class="stages" role="group" aria-label="Parts of the system">

@@ -2,6 +2,7 @@ import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 import { personalInfo, highlights, skills, experience, projects } from './schema'
 import { localSeedUrl, assertEmptyContent } from './seed-guards'
+import { bundledResume } from '../../shared/resume'
 
 const client = createClient({ url: localSeedUrl(process.argv.slice(2)) })
 const database = drizzle(client)
@@ -17,9 +18,8 @@ async function insertSamples(db: Pick<typeof database, 'insert'>) {
     city: 'Chennai, India',
     phone: '+91 9361490359',
     email: 'dhamodhara.kannan.a@gmail.com',
-    // Self-hosted rather than the tiiny.site link the site used before, so the
-    // CV button does not depend on a third-party host staying up.
-    cvUrl: '/assets/resume/DK_resume_fullstack.pdf',
+    // Self-hosted, so the resume button does not depend on another host staying up.
+    cvUrl: bundledResume,
     profileImageUrl: '/img/blog/edited_pp.jpg',
     contactEmail: 'dhamodhara.kannan.a@gmail.com',
     linkedinUrl: 'https://www.linkedin.com/in/dhamodharakannan',
@@ -186,8 +186,8 @@ async function insertSamples(db: Pick<typeof database, 'insert'>) {
       summary: 'A multi-vendor storefront where independent sellers manage their own catalogue, orders, and payouts.',
       problem: 'The client wanted to sell across multiple independent vendors rather than a single catalogue, which means per-vendor product management, order routing, and payout splitting — none of which a default store gives you.',
       approach: 'Built on WooCommerce with multi-vendor extensions, configured so each seller gets a scoped dashboard over their own products and orders. Set up the payment gateway, shipping rules, and order routing so a single customer basket resolves to the right vendor, and adapted the storefront theme for the catalogue and checkout flow.',
-      outcome: 'Running in production as a live storefront with multiple sellers onboarded and managing their own listings.',
-      previewUrl: 'https://desisinusa.net/',
+      outcome: 'It ran in production as a live storefront, with multiple sellers onboarded and managing their own listings.',
+      previewUrl: '',
       repoUrl: '',
       thumbnailUrl: '/img/share/multi-vendor-ecommerce.jpg',
       images: JSON.stringify(['/img/Screenshot (671)-cropped.png', '/img/Screenshot (668)-cropped.png']),

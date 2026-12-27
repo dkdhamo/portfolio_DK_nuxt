@@ -24,7 +24,7 @@
                       <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
                     </ul>
                   </div>
-                  <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', full-stack engineer'" :width="440" :height="440" loading="eager" fetchpriority="high" :quality="78" />
+                  <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', ' + role.toLowerCase()" :width="440" :height="440" sizes="132px 600px:210px 900px:400px" loading="eager" fetchpriority="high" :quality="78" />
                 </div>
               </template>
               <template #highlights>
@@ -64,7 +64,9 @@
                 <ol>
                   <li v-for="entry in workList" :key="entry.id">
                     <time>{{ entry.year }}</time>
-                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
+                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p>
+                      <p v-if="entry.lead">{{ entry.lead }}</p>
+                      <ul v-if="entry.points.length" class="points"><li v-for="point in entry.points" :key="point">{{ point }}</li></ul></div>
                   </li>
                 </ol>
               </section>
@@ -89,6 +91,8 @@
 
 <script setup lang="ts">
 import { resumeUrl } from '#shared/resume'
+import { homepageIntro } from '#shared/intro'
+import { jobPoints } from '#shared/career'
 import { defaultHome, type Homepage } from '#shared/home'
 
 const { copy, links, seo } = useSiteLayout()
@@ -103,11 +107,13 @@ const [personalData, skillsFetch, experienceFetch] = await Promise.all([
 
 const info = computed(() => personalData.data.value?.info)
 const fullName = computed(() => [info.value?.firstName, info.value?.lastName].filter(Boolean).join(' ') || 'Dhamodhara Kannan')
-const photo = computed(() => info.value?.profileImageUrl || '/img/blog/edited_pp.jpg')
+const role = computed(() => homepageIntro(info.value).role)
+const portrait = '/img/blog/edited_pp.jpg'
+const photo = computed(() => info.value?.profileImageUrl || portrait)
 const highlightList = computed(() => personalData.data.value?.highlights ?? [])
 const skillsList = computed(() => skillsFetch.data.value ?? [])
 const experienceList = computed(() => experienceFetch.data.value ?? [])
-const workList = computed(() => experienceList.value.filter(entry => entry.type === 'work'))
+const workList = computed(() => experienceList.value.filter(entry => entry.type === 'work').map(entry => ({ ...entry, ...jobPoints(entry.description ?? '') })))
 const eduList = computed(() => experienceList.value.filter(entry => ['education', 'certification'].includes(entry.type)))
 
 // The order chosen in the admin applies to the groups and to the skills inside them.
@@ -130,8 +136,8 @@ function choose(index: number) {
 }
 
 const ogImage = computed(() => absoluteUrl(photo.value))
-const { seoTitle, seoDescription } = seo('about', 'About Dhamodhara Kannan (DK) — Full Stack Engineer in Chennai', () => info.value?.bio ||
-  'Who is Dhamodhara Kannan (DK)? A full-stack software engineer in Chennai working across .NET, Node.js, Java, React and TypeScript. Skills, experience and education.')
+const { seoTitle, seoDescription } = seo('about', `About Dhamodhara Kannan (DK), ${role.value}`, () => info.value?.bio ||
+  'Dhamodhara Kannan (DK) is a full-stack software engineer in Chennai who works with .NET, Node.js, React and TypeScript. Skills, experience and education.')
 
 useSeoMeta({
   title: seoTitle,
@@ -140,7 +146,8 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/about`,
-    image: ogImage.value,
+    // The card shows the portrait that comes with the site. Another portrait is shared as it is.
+    image: photo.value === portrait ? absoluteUrl('/img/share/about.jpg') : ogImage.value,
     type: 'profile',
   }),
 })
@@ -231,7 +238,10 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 .path li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 3.2fr); gap: 6px clamp(20px, 4vw, 60px); padding-block: 26px; border-bottom: 1px solid var(--rule); }
 .path time { font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; }
 .path .place { margin-top: 4px; font-weight: 600; color: var(--paper); }
-.path li p:last-child:not(.place) { margin-top: 10px; }
+.path .place + p { margin-top: 10px; }
+.points { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; max-width: 66ch; }
+.path .points li { display: block; position: relative; padding: 0 0 0 20px; border: 0; font-size: 1.0625rem; line-height: 1.55; color: #e6e5dd; }
+.points li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 3px; background: var(--brand); }
 @media (scripting: none) { .groups .on { background: none; } }
 @media (max-width: 899px) {
   .about-page { margin-top: -67px; }

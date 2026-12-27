@@ -1,6 +1,7 @@
 import { defineEventHandler } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { directLocalRequest } from './server/database/local-access'
+import { formerResumes } from './shared/resume'
 
 // Nitro proxies dev requests to its worker. Verify the original socket before
 // proxying and replace any client-provided marker with a per-run value.
@@ -11,6 +12,11 @@ const devEntry = defineEventHandler(({ node: { req } }) => {
   req.headers['x-dk-dev-entry'] = process.env.DK_DEV_ENTRY
 })
 
+/**
+ * A page that Vercel keeps for a minute. Only the named parameters make a separate copy,
+ * so a shared link with a tracking tag (utm_source, ref, fbclid) opens as fast as a plain one.
+ */
+const page = (...allowQuery: string[]) => ({ isr: { expiration: 60, allowQuery } })
 
 export default defineNuxtConfig({
   devServerHandlers: [{ handler: devEntry }],
@@ -18,11 +24,22 @@ export default defineNuxtConfig({
     'nitro:config'(config) {
       if (config.dev && process.env.LOCAL_ADMIN_LOGIN === 'true') process.env.DK_DEV_ENTRY = randomUUID()
     },
+    // Visitors never need the back office, so their browsers do not fetch it ahead of time.
+    'build:manifest'(manifest) {
+      const isAdmin = (name: string) => /(?:pages|layouts|components)\/admin\b|useStudio/.test(name)
+      const publicStyles = new Set(Object.entries(manifest).flatMap(([name, file]) => isAdmin(name) ? [] : file.css ?? []))
+      for (const [name, file] of Object.entries(manifest)) {
+        if (!isAdmin(name)) continue
+        for (const item of [file, ...(file.css ?? []).filter(style => !publicStyles.has(style)).map(style => manifest[style])]) if (item) item.prefetch = false
+      }
+    },
   },
   compatibilityDate: '2025-01-01',
   future: { compatibilityVersion: 4 },
   // Cache component styles as compressed assets across page visits.
   features: { inlineStyles: false },
+  // The first page brings its own data. The separate data file is only for moving between pages.
+  experimental: { payloadExtraction: 'client' },
 
   vite: { optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] } },
 
@@ -30,7 +47,7 @@ export default defineNuxtConfig({
   site: {
     // Must match the host that actually serves: the apex 308-redirects to www.
     url: 'https://www.dkthecoder.online',
-    name: 'Dhamodhara Kannan Portfolio',
+    name: 'Dhamodhara Kannan (DK)',
   },
 
   modules: [
@@ -60,6 +77,8 @@ export default defineNuxtConfig({
   image: {
     quality: 80,
     format: ['webp', 'avif'],
+    // The widths Vercel may make. The small ones are for portraits.
+    screens: { tiny: 160, face: 240, xs: 320, half: 440, sm: 640, md: 768, lg: 1024, xl: 1280, xxl: 1536 },
   },
 
   app: {
@@ -67,10 +86,8 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       link: [
-        // Favicons. Without a real file at /favicon.ico, Nitro serves a 1x1
-        // transparent placeholder, which Google can't parse — that's why the
-        // search result showed a generic globe instead of an icon.
-        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        // server/routes draws these in the colours of the published theme.
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
         { key: 'tab-icon', rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
         { rel: 'manifest', href: '/site.webmanifest' },
@@ -112,7 +129,9 @@ export default defineNuxtConfig({
       '/css/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/img/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+      // These are drawn again under the same names when a scene or the theme changes.
       '/img/scenes/**': { headers: { 'cache-control': 'public, max-age=86400' } },
+      '/img/share/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/js/**':    { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // API routes: short cache, revalidate in background
       '/api/**':   { headers: { 'cache-control': 'public, s-maxage=60, stale-while-revalidate=600' } },
@@ -137,11 +156,17 @@ export default defineNuxtConfig({
       // TTFB doesn't depend on a database round trip. An edit in /admin can
       // take up to ~60s to appear on the live pages as a result; /admin itself
       // is untouched by this and always renders fresh.
-      '/':              { isr: 60 },
-      '/about':         { isr: 60 },
-      '/portfolio':     { isr: 60 },
-      '/portfolio/**':  { isr: 60 },
-      '/contact':       { isr: 60 },
+      '/':              page(),
+      '/about':         page(),
+      '/portfolio':     page('type'),
+      '/portfolio/**':  page(),
+      '/contact':       page(),
+
+      // Addresses people guess, and resumes that were shared before.
+      '/projects':      { redirect: { to: '/portfolio', statusCode: 308 } },
+      '/projects/**':   { redirect: { to: '/portfolio/**', statusCode: 308 } },
+      '/work':          { redirect: { to: '/portfolio', statusCode: 308 } },
+      ...Object.fromEntries(['/cv', ...formerResumes].map(old => [old, { redirect: { to: '/resume', statusCode: 307 as const } }])),
     },
   },
 })

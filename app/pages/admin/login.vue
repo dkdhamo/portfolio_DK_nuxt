@@ -1,61 +1,42 @@
 <template>
-  <div class="login-page">
-    <div class="login-card">
-      <h1 class="login-title">DK Portfolio</h1>
-      <p class="login-sub">Admin Panel</p>
-      <a href="/auth/github" class="login-btn">
-        <i class="fa fa-github"></i>
-        Sign in with GitHub
-      </a>
-      <p v-if="route.query.error" class="login-error">Access denied. Only the portfolio owner can log in.</p>
+  <main class="login" :style="{ '--brand': theme.accent, '--page': theme.background }">
+    <div class="door">
+      <svg width="78" height="52" viewBox="0 0 48 32" aria-hidden="true">
+        <path fill="currentColor" fill-rule="evenodd" :d="mark.letters" /><path fill="var(--brand)" :d="mark.stroke" />
+      </svg>
+      <h1>DK Studio</h1>
+      <p>Sign in to edit the portfolio.</p>
+      <p v-if="route.query.error" class="refused" role="alert">Access denied. Only the portfolio owner can sign in.</p>
+      <a href="/auth/github" class="button"><i class="fa fa-github" aria-hidden="true"></i> Sign in with GitHub</a>
+      <a href="/">Back to the site</a>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
+import { defaultHome, type Homepage } from '#shared/home'
+import { mark } from '#shared/mark'
+
 definePageMeta({ layout: false })
-useHead({ title: 'Admin Login – DK Portfolio' })
+useHead({ title: 'Sign in · DK Studio' })
 
 const route = useRoute()
 const { loggedIn } = useUserSession()
+if (loggedIn.value) await navigateTo('/admin')
 
-if (loggedIn.value) {
-  await navigateTo('/admin')
-}
+const { data: published } = await useFetch<Homepage>('/api/content/home', { key: 'published-home' })
+const theme = computed(() => (published.value ?? defaultHome()).theme)
 </script>
 
 <style scoped>
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f5f5f5;
-}
-.login-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 48px 40px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.1);
-  text-align: center;
-  width: 100%;
-  max-width: 380px;
-}
-.login-title { font-size: 28px; font-weight: 800; color: #1a1a2e; margin-bottom: 4px; }
-.login-sub { color: #888; font-size: 14px; margin-bottom: 32px; }
-.login-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: #1a1a2e;
-  color: #fff;
-  padding: 14px 28px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 15px;
-  font-weight: 600;
-  transition: 0.2s;
-}
-.login-btn:hover { background: #2a2a5e; color: #fff; }
-.login-error { color: #dc3545; font-size: 13px; margin-top: 16px; }
+.login { min-height: 100svh; display: grid; place-items: center; padding: 24px; background: var(--page); color: #fbf9f5; font-family: system-ui, sans-serif; }
+.door { width: min(100%, 360px); display: grid; justify-items: center; gap: 14px; text-align: center; }
+h1 { margin: 10px 0 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; }
+p { margin: 0; color: #d9ded9; }
+.refused { padding: 11px 15px; border-radius: 9px; background: #fce9e7; color: #832620; }
+a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.button { gap: 10px; min-height: 52px; margin-top: 12px; padding: 0 26px; border-radius: 9px; background: var(--brand); color: #1a0f07; font-weight: 650; text-decoration: none; }
+.button .fa { font-size: 1.3rem; }
+.button:hover { background: color-mix(in srgb, var(--brand), #fff 22%); }
+a:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 6px; }
 </style>

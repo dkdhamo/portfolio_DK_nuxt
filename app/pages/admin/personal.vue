@@ -15,11 +15,13 @@
           </label>
         </div>
       </div>
-      <AdminNotice :studio="studio" />
-      <div class="save admin-card">
-        <span>{{ dirty ? 'Unsaved changes' : 'Everything is saved' }}</span>
-        <button type="button" class="admin-btn admin-btn-secondary" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
-        <button class="admin-btn admin-btn-primary" :disabled="!dirty || studio.busy.value">{{ studio.busy.value ? 'Saving…' : 'Save profile' }}</button>
+      <div class="dock">
+        <AdminNotice :studio="studio" />
+        <div class="save admin-card">
+          <span>{{ dirty ? 'Unsaved changes' : 'Everything is saved' }}</span>
+          <button type="button" class="admin-btn admin-btn-secondary" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+          <button class="admin-btn admin-btn-primary" :disabled="!dirty || studio.busy.value">{{ studio.busy.value ? 'Saving…' : 'Save profile' }}</button>
+        </div>
       </div>
       <AdminSitePreview v-if="preview" :path="page" :content="{ personal: { info: form, highlights: shown } }">
         <select v-model="page" class="admin-input" aria-label="Page to preview"><option value="/">Home</option><option value="/about">About</option><option value="/contact">Contact</option></select>
@@ -91,7 +93,9 @@ h2 { font-size: 1.1rem; font-weight: 650; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 6px 16px; }
 label { font-weight: 600; font-size: .9rem; color: #203d37; } .long { grid-column: 1 / -1; }
 .admin-input { display: block; margin-top: 5px; }
-.save { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* The answer to Save appears right above the button. */
+.dock { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; }
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .save span { margin-right: auto; }
 .site-preview select { width: auto; margin: 0; }
 </style>

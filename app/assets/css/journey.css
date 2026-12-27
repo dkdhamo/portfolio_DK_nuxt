@@ -61,6 +61,7 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop p { font-size: 1.0625rem; line-height: 1.58; color: #e9e6dc; margin: 18px 0 0; max-width: 52ch; }
   .stop .role { margin: 0 0 12px; font-weight: 600; color: var(--paper); }
   .stop .role span { display: block; font-weight: 450; color: #cfe0d8; }
+  .stop .role i { font-style: normal; }
   .stop .lead { font-size: 1.125rem; }
   .stop .note { font-size: .875rem; line-height: 1.5; color: #cfd2cb; }
   .stop .result { min-height: 3.2em; font-weight: 600; color: var(--paper); }
@@ -264,6 +265,9 @@ body.home { margin: 0; background: var(--sky-intro); }
     .stop h1 { font-size: clamp(2rem, 10.2vw, 3.4rem); }
     .face { position: absolute; right: var(--gutter); top: 14px; width: 48px; height: 48px; border-radius: 12px; margin: 0; }
     .stop .role { padding-right: 64px; margin-bottom: 18px; }
+    /* Only the first line stands beside the photo. */
+    .stop .role span { margin-right: -64px; }
+    .stop .role i { display: none; }
     .crew button { font-size: .875rem; padding: 10px; }
     .skills div { grid-template-columns: 1fr; gap: 0; }
     .picks small { max-width: 38%; }
@@ -286,6 +290,27 @@ body.home { margin: 0; background: var(--sky-intro); }
     &.live .view .still { display: none; }
     &.live .hint { inset: 100% auto auto 50%; margin-top: 7px; padding: 0; background: none; color: #dbe3dd; }
     .panel :is(a, button, input, select) { scroll-margin: calc(var(--head) + var(--band) + 16px) 0 110px; }
+  }
+  /* Browser bars leave most phones about 640 to 740 px. The scene takes what the first screen can spare, so the request box stays above the bottom bar. */
+  @media (max-width: 599px) and (min-height: 521px) and (max-height: 760px) {
+    --band: clamp(132px, 100svh - 474px, 31svh);
+    .stop.first .panel { padding-top: 16px; }
+    .stop.first .role { padding-right: 52px; margin-bottom: 6px; font-size: .9375rem; }
+    .stop.first .role span { margin-right: -52px; }
+    .stop.first .lead { margin-top: 8px; font-size: 1rem; }
+    .stop.first .request { margin-top: 12px; }
+    .face { top: 12px; width: 40px; height: 40px; }
+    &.live .stop.first .hint { display: none; }
+  }
+  /* The shortest ones, such as an iPhone SE in Safari (553 px), also need a slightly lower scene and smaller text for that. */
+  @media (max-width: 599px) and (min-height: 521px) and (max-height: 605px) {
+    --band: clamp(120px, 100svh - 440px, 31svh);
+    .stop.first .panel { padding-top: 10px; }
+    .stop.first .role { margin-bottom: 4px; line-height: 1.4; }
+    .stop.first h1 { font-size: 1.9rem; }
+    .stop.first .lead { margin-top: 6px; font-size: .9375rem; line-height: 1.4; }
+    .stop.first .request { margin-top: 6px; }
+    .face { top: 8px; }
   }
   /* Tablets held upright have room for a larger scene and larger text. */
   @media (min-width: 600px) and (max-width: 1100px) and (min-height: 900px) and (max-aspect-ratio: 4/5) {

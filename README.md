@@ -1,15 +1,32 @@
-# DK Portfolio – Nuxt 4
+# Portfolio of Dhamodhara Kannan (DK)
 
-Full-stack personal portfolio with an admin panel, backed by a SQLite cloud database.
-Work is presented as case studies at `/portfolio/<slug>` rather than a plain image gallery.
+Full-stack software engineer in Chennai. Live at **[www.dkthecoder.online](https://www.dkthecoder.online)**
+
+[![The homepage: my DK mark as a 3D model on a round plate](public/img/share/home.jpg)](https://www.dkthecoder.online)
+
+On this site the visitor is a request. You type a question, and scrolling carries it through 3D scenes. Each scene shows one result from my work: a search that grew from 4,096 to about 2 million values, event workers that stop and recover, an exam with 2,000 people online at once.
+
+## What is inside
+
+- **3D that explains something.** The scenes run small simulations written in TypeScript. The page, the 3D and the tests share the same classes. Everything also works with ordinary buttons, without WebGL and with reduced motion.
+- **Light first, 3D second.** Pages are rendered on the server and complete without JavaScript. The 3D engine loads afterwards, and one graphics context draws every small scene.
+- **Edited without code.** An admin panel manages every text, project, picture, colour and scene, with drafts, a live preview and earlier versions to go back to.
+- **Safe by default.** Sign-in is checked on the server for every admin route. Input is validated, uploads are measured and re-encoded, forms have rate limits, and the content security policy allows only the site's own scripts.
+- **Statistics without cookies.** Visits are counted on the site's own database, without storing an IP address.
+- **Tested.** Unit tests cover the rules and simulations. Browser tests run in Chrome, Firefox and WebKit, on desktop, tablet and phone sizes.
 
 ## Stack
-- **Nuxt 4** – Framework  
-- **Turso** (libSQL/SQLite) – Free cloud database  
-- **Drizzle ORM** – Database schema & queries  
-- **nuxt-auth-utils** – GitHub OAuth admin login  
-- **Resend** – Contact form emails  
-- **Vercel** – Hosting  
+
+| Part | Used for |
+|---|---|
+| Nuxt 4, Vue 3, TypeScript | Pages and server routes |
+| three.js | 3D scenes |
+| Turso (libSQL) with Drizzle ORM | Content, messages and statistics |
+| GitHub OAuth (nuxt-auth-utils) | Admin sign-in |
+| Resend | Email from the contact form |
+| Vercel | Hosting, with pages cached for a minute |
+
+The rest of this file explains how to run and change the project. [How the site is built](#how-the-site-is-built) describes the code.
 
 ---
 
@@ -137,7 +154,7 @@ Every published project has a 3D scene, built from its model and its three walkt
 
 ## Colours
 
-Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/scenes` are neutral, and the browser tints them. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
+Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/scenes` are neutral, and the browser tints them. The browser tab icon, the home screen icons and the install file come from `server/routes`, which draw the logo in `shared/mark.ts` with the published colours. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
 
 ---
 
@@ -278,6 +295,8 @@ The visitor is a request that travels through 3D stops, each showing one result 
 
 - `shared/journey.ts` holds the text and numbers of the stops, and `shared/sims.ts` the small simulations. The page, the 3D and the tests all use the same classes.
 - `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
+- `app/world/tags.ts` keeps the name tags of a scene from covering each other.
+- `shared/career.ts` works out the years of experience, the present employer and the points of each job from the experience entries.
 - `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion.
 - `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
 - `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.

@@ -32,14 +32,20 @@ export const fixed:Partial<Record<Group,string[]>> = {
 export const textDefaults = {
   ask:'Send a request through my work', launch:'Send it', projects:'See my projects', contact:'Contact me',
   work:'Projects', reply:'Your request made it. Now send one to me.',
-  replyNote:"I'm open to full-stack engineering roles and interesting build problems.",
+  replyNote:'I’m open to full-stack engineering roles and interesting build problems.',
   expertise:'What I work with', experience:'Where I have worked',
   about:'More about me', highlights:'Selected impact', skills:'What I work with',
   portfolioIntro:'I build tools for developers and applications for the web. Follow a build request, a document search or a checkout from input to result.',
   challenge:'The challenge', approach:'My approach', outcome:'Outcome', lessons:'What I learned',
+  talk:'Let’s talk', note:'I’m open to full-stack engineering roles and interesting build problems: APIs, front ends or AI tooling. Send a note and I’ll reply within a couple of days.',
+  name:'Your name', email:'Your email', subject:'Subject (optional)', message:'Your message',
+  send:'Send message', identity:'Dhamodhara Kannan', alias:'— DK — dkthecoder.online', copyright:'Dhamodhara Kannan. All rights reserved.',
+}
+/** Earlier defaults. A saved text that was never edited takes the new wording. */
+export const formerText:Partial<typeof textDefaults> = {
+  replyNote:"I'm open to full-stack engineering roles and interesting build problems.",
   talk:"Let's talk", note:"I'm open to full-stack engineering roles and interesting build problems — APIs, front ends, or AI tooling. Send a note and I'll reply within a couple of days.",
-  name:'Your Name', email:'Your Email', subject:'Subject (optional)', message:'Your Message',
-  send:'Send Message', identity:'Dhamodhara Kannan', alias:'— DK — dkthecoder.online', copyright:'Dhamodhara Kannan. All rights reserved.',
+  name:'Your Name', email:'Your Email', message:'Your Message', send:'Send Message',
 }
 export type Placement = { order:string[]; hidden:string[] }
 export type Layout = { blocks:Record<Group,Placement>; copy:Record<keyof typeof textDefaults,string> }
@@ -73,7 +79,7 @@ export function normalizeLayout(saved:unknown):Layout {
     const hidden = [...new Set(entry.hidden)].filter(key=>keys.includes(key) && !fixed[k]?.includes(key))
     layout.blocks[k] = {order, hidden: hidden.length < keys.length ? hidden : []}
   }
-  for (const k of copyKeys) if (typeof old?.copy?.[k] === 'string') layout.copy[k] = old.copy[k]
+  for (const k of copyKeys) if (typeof old?.copy?.[k] === 'string' && old.copy[k] !== formerText[k]) layout.copy[k] = old.copy[k]
   return layout
 }
 export function validLayout(value:Layout, incomplete=false) {

@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { bundledResume, resumeUrl } from '#shared/resume'
+import { bundledResume, leadsBack, resumeUrl } from '#shared/resume'
 import { pdfProblem, resumeLimit, webLink } from '#shared/publishing'
 
 definePageMeta({ layout: 'admin' })
@@ -51,13 +51,14 @@ const choices = computed(() => [
     id: file.id, url: `/api/files/${file.id}.pdf`, name: file.name,
     note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${new Date(file.created).toISOString().slice(0, 10)}`,
   })),
-  { id: 0, url: bundledResume, name: 'DK_resume_fullstack.pdf', note: 'Included with the site' },
+  { id: 0, url: bundledResume, name: bundledResume.split('/').pop()!, note: 'Included with the site' },
 ])
 const name = (url: string) => choices.value.find(file => file.url === url)?.name ?? url
 
 const publish = (url: string) => $fetch('/api/content/personal', { method: 'PUT', body: { cvUrl: url } })
 async function use(url: string) {
   if (!url || !webLink(url, true)) return studio.report(['Use a full https address.'])
+  if (leadsBack(url)) return studio.report(['This address only opens the resume in use now. Enter the address of the PDF itself, or upload the PDF above.'])
   if (await studio.run(() => publish(url), 'Saved. Visitors get this resume within about a minute.')) link.value = ''
   await refresh()
 }

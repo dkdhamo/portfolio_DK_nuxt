@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
-import { contactLimits, parseContact } from '../shared/contact'
-import { bundledResume, resumeUrl } from '../shared/resume'
+import { contactLimits, looksAutomatic, parseContact } from '../shared/contact'
+import { bundledResume, formerResumes, leadsBack, resumeUrl } from '../shared/resume'
 import { assertEmptyContent, localSeedUrl } from '../server/database/seed-guards'
 import { contactNotification, createContactLimiter } from '../server/utils/contact'
 
@@ -23,6 +23,13 @@ test('contact validation normalizes text and accepts an omitted subject', () => 
     { name: '  ' }, { message: 'short' }, { subject: 'one\ntwo' },
     { email: 'a@localhost' }, { email: 'a@foo..test' }, { email: 'a..b@example.invalid' },
   ]) assert.equal(parseContact({ ...valid, ...bad }), null)
+})
+
+test('a filled hidden field marks a message as automatic, and people never fill it', () => {
+  for (const body of [valid, { ...valid, website: '' }, { ...valid, website: '  ' }, null]) assert.equal(looksAutomatic(body), false)
+  for (const website of ['https://example.invalid', 1, {}, null]) assert.equal(looksAutomatic({ ...valid, website }), true)
+  // The field itself is never stored.
+  assert.equal('website' in parseContact({ ...valid, website: 'x' })!, false)
 })
 
 test('notification leaves markup as plain text', () => {
@@ -45,9 +52,20 @@ test('limit is per address and expires after ten minutes', () => {
 
 test('configured CV and safe fallback', () => {
   assert.equal(resumeUrl(' https://example.invalid/cv '), 'https://example.invalid/cv')
-  assert.equal(resumeUrl('/assets/resume/DK_resume.pdf'), '/assets/resume/DK_resume.pdf')
-  for (const bad of [null, 123, '  ', '/assets/resume/DK_resume_new_temp.pdf', '//example.invalid', 'invalid']) {
+  assert.equal(resumeUrl('/api/files/4.pdf'), '/api/files/4.pdf')
+  // The site redirects the former names, so a saved one must never lead back to itself.
+  for (const bad of [null, 123, '  ', ...formerResumes, '//example.invalid', 'invalid']) {
     assert.equal(resumeUrl(bad), bundledResume)
+  }
+  for (const circle of ['/resume', '/cv/', '/resume?from=mail', 'https://www.dkthecoder.online/resume', 'http://dkthecoder.online/cv', 'https://some-name.vercel.app/resume',
+    'https://www.dkthecoder.online/assets/resume/DK_resume_fullstack.pdf', ...formerResumes]) {
+    assert.ok(leadsBack(circle), circle)
+    assert.equal(resumeUrl(circle), bundledResume)
+  }
+  // Real files, and pages with the same name on another site, stay as they are.
+  for (const fine of [bundledResume, '/api/files/4.pdf', '/resume.pdf', 'https://example.invalid/resume', 'https://www.dkthecoder.online.invalid/resume', 'https://www.dkthecoder.online/api/files/4.pdf']) {
+    assert.ok(!leadsBack(fine), fine)
+    assert.equal(resumeUrl(fine), fine)
   }
 })
 

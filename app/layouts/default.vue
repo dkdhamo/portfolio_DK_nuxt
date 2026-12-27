@@ -13,13 +13,14 @@
 
 <script setup lang="ts">
 import { defaultHome, type Homepage } from '#shared/home'
+import { markTile } from '#shared/mark'
 import { siteContentKey } from '~/composables/useSiteLayout'
 const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
 const site = computed(() => published.value ?? defaultHome())
 provide(siteContentKey, site)
 const colours = computed(() => themeVars(site.value.theme))
 /** The browser tab icon in the accent colour. */
-const icon = computed(() => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect width="56" height="56" rx="13" fill="${site.value.theme.background}"/><g transform="translate(4.5 12)"><path fill="#fffaf2" fill-rule="evenodd" d="M1 3h12a13 13 0 0 1 0 26H1V12h6v11h6a7 7 0 0 0 0-14H1zM24 3h6v10l16 16h-9L24 16Z"/><path fill="${site.value.theme.accent}" d="M24 16 37 3h9L30 19v10h-6z"/></g></svg>`))
+const icon = computed(() => 'data:image/svg+xml,' + encodeURIComponent(markTile(site.value.theme)))
 useHead({
   htmlAttrs: { style: () => Object.entries(colours.value).map(([name, value]) => name + ':' + value).join(';') },
   meta: [{ name: 'theme-color', content: () => site.value.theme.background }],

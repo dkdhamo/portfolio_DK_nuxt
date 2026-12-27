@@ -1,5 +1,5 @@
 <template>
-  <div class="admin-layout">
+  <div class="admin-layout" :style="{ '--brand': accent }">
     <AdminSidebar @drawer="drawer = $event" />
     <main class="admin-main" :inert="drawer">
       <slot />
@@ -8,6 +8,10 @@
 </template>
 
 <script setup lang="ts">
+import { defaultHome, type Homepage } from '#shared/home'
+/** The studio shows the accent colour that visitors see. */
+const { data: published } = await useFetch<Homepage>('/api/content/home', { key: 'published-home' })
+const accent = computed(() => (published.value ?? defaultHome()).theme.accent)
 const drawer = ref(false)
 </script>
 <style>
@@ -73,6 +77,9 @@ const drawer = ref(false)
 .admin-main a:not(.admin-btn,.admin-dash-card,.studio a) { color:#095e53; text-decoration:underline; text-underline-offset:3px; }
 .admin-main summary { line-height:1.45; padding-block:10px; }
 .admin-layout :is(a,button,summary,input,select,textarea):focus-visible { outline:3px solid #137e70; outline-offset:3px; scroll-margin-block:88px 144px; }
+/* The old library draws an orange ring after a click. Only the keyboard needs one. */
+.admin-layout :is(a,button):focus:not(:focus-visible) { outline:none; }
+.admin-main code { color:#12473e; }
 .admin-main .admin-table td { white-space:normal; overflow-wrap:anywhere; vertical-align:middle; }
 .admin-main .admin-table td:last-child { min-width:180px; }
 .admin-main .admin-table td .admin-btn { margin-block:3px; }

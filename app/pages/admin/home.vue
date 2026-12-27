@@ -108,11 +108,13 @@
           <button type="button" class="admin-btn admin-btn-secondary" @click="load(item.content)">Load into editor</button>
         </div>
       </details>
-      <div v-if="problems.length" class="admin-alert-error" role="alert"><p v-for="problem in problems" :key="problem">{{ problem }}</p></div>
-      <div class="publish admin-card">
-        <span role="status">{{ status || (dirty ? 'Unpublished changes' : 'Revision ' + revision) }}</span>
-        <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
-        <button type="submit" class="admin-btn admin-btn-primary" :disabled="!dirty || busy">{{ busy ? 'Publishing…' : 'Publish changes' }}</button>
+      <div class="dock">
+        <div v-if="problems.length" class="admin-alert-error problems" role="alert"><p v-for="problem in problems" :key="problem">{{ problem }}</p></div>
+        <div class="publish admin-card">
+          <span role="status">{{ status || (dirty ? 'Unpublished changes' : 'Revision ' + revision) }}</span>
+          <button type="button" class="admin-btn admin-btn-secondary" :disabled="busy" :aria-expanded="preview" @click="preview = !preview">{{ preview ? 'Close preview' : 'Preview' }}</button>
+          <button type="submit" class="admin-btn admin-btn-primary" :disabled="!dirty || busy">{{ busy ? 'Publishing…' : 'Publish changes' }}</button>
+        </div>
       </div>
       <AdminSitePreview v-if="preview" :path="page" :content="{ 'published-home': shown }">
         <select v-model="page" class="admin-input page" aria-label="Page to preview"><option value="/">Home</option><option value="/about">About</option><option value="/portfolio">Projects</option><option value="/contact">Contact</option></select>
@@ -182,7 +184,7 @@ async function publish() {
   try {
     await $fetch('/api/admin/home', { method: 'PUT', body: { revision: revision.value, content: draft.value } })
     await refresh()
-    clearNuxtData('published-home')
+    await refreshNuxtData('published-home')
     if (!error.value) draft.value = copy(saved.value)
     status.value = error.value ? 'Saved. Reload to see the new revision.' : 'Published revision ' + revision.value
   } catch (e) {
@@ -222,8 +224,11 @@ input[type=checkbox] { display: inline; accent-color: #275d54; width: 20px; heig
 .tech>div { min-width: 0; }
 .tech>div:focus-within { border-color: #1f5249; }
 .admin-card :focus-visible { outline: 3px solid #107265; outline-offset: 3px; }
-.publish { position: sticky; bottom: 8px; border: 1px solid #98b5ab; z-index: 2; }
-.publish { bottom:max(8px,env(safe-area-inset-bottom)); box-shadow:0 4px 16px #122a2721!important; }
+/* What stops a publish is listed right above the button. */
+.dock { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; }
+.problems { max-height: 40vh; overflow-y: auto; margin-bottom: 8px; box-shadow: 0 6px 22px #132e2640; }
+.publish { border: 1px solid #98b5ab; }
+.publish { box-shadow:0 4px 16px #122a2721!important; }
 .publish span { font-size:14px; }
 @media(max-width:550px){ .publish { display:grid; grid-template-columns:auto 1fr; gap:6px; padding:10px!important; } .publish span { grid-column:1/-1; } .publish .admin-btn { padding-inline:8px; } }
 </style>

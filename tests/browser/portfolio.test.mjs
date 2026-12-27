@@ -19,7 +19,7 @@ for (const width of [390, 820]) {
     await nav.getByRole('link', { name: 'Contact' }).tap()
     await page.locator('.contactform').waitFor()
     await nav.locator('.current[href="/contact"]').waitFor()
-    await page.getByRole('button', { name: 'Send Message' }).click()
+    await page.getByRole('button', { name: 'Send message' }).click()
     const name = page.locator('#contact-name')
     assert.equal(await name.getAttribute('aria-invalid'), 'true')
     assert.equal(await name.evaluate(n => document.activeElement === n), true)
@@ -28,7 +28,7 @@ for (const width of [390, 820]) {
     await page.locator('#contact-email').fill('visitor@example.invalid')
     await page.locator('#contact-message').fill('A local preview message for the contact form.')
     await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
-    await page.getByRole('button', { name: 'Send Message' }).tap()
+    await page.getByRole('button', { name: 'Send message' }).tap()
     await page.locator('button.sent').waitFor()
     await page.getByRole('status').getByText('Thank you, Test visitor. I will reply to visitor@example.invalid.').waitFor()
     assert.equal(await name.inputValue(), '')
@@ -124,7 +124,7 @@ test('walkthrough content remains available without client scripts', async t => 
 test('the example request reaches DevOps, returns, and restarts', async t => {
   const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280)
   const next = page.locator('.advance .next')
-  const prev = page.getByRole('button', { name: 'Previous step' })
+  const prev = page.getByRole('button', { name: 'Back one step' })
   assert.ok(await prev.isDisabled())
   for (const module of ['MCP server','DevOps API','MCP server','Assistant']) {
     await next.press('Enter')
@@ -205,5 +205,157 @@ test('every public page has a share picture that exists in a format all apps can
     const response = await page.request.get(new URL(new URL(picture).pathname, page.url()).href)
     assert.equal(response.status(), 200, picture)
     assert.match(response.headers()['content-type'], /image\/(png|jpeg)/, picture)
+  }
+})
+
+test('a filter answers at once, even while the page data is slow, and the way back remembers it', async t => {
+  const page = await visit(t, '/portfolio', 1280)
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  let release
+  const held = new Promise(done => { release = done })
+  await page.route('**/_payload.json*', async route => { await held; await route.continue() })
+  await page.getByRole('navigation', { name: 'Filter projects' }).getByRole('link', { name: 'Backend' }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.pf-card').length === 2, null, { timeout: 1500 })
+  assert.equal(await page.locator('nav [aria-current=true]').innerText(), 'Backend')
+  release()
+  await page.waitForURL('**/portfolio?type=Backend')
+  assert.equal(await page.locator('.pf-card').count(), 2)
+  await page.locator('.pf-card').first().click()
+  await page.locator('.cs-back').waitFor()
+  assert.equal(new URL(page.url()).search, '')
+  assert.match(await page.locator('.cs-back').innerText(), /Backend projects/)
+  await page.locator('.cs-back').click()
+  await page.waitForURL('**/portfolio?type=Backend')
+  await page.waitForFunction(() => document.querySelectorAll('.pf-card').length === 2)
+})
+
+test('short, guessed and former addresses lead to the right place', async t => {
+  const page = await visit(t, '/about', 1280)
+  const go = async path => {
+    const response = await page.request.get(new URL(path, page.url()).href)
+    return [response.status(), new URL(response.url()).pathname, response.headers()['content-type']]
+  }
+  for (const path of ['/projects', '/work']) assert.deepEqual((await go(path)).slice(0, 2), [200, '/portfolio'], path)
+  assert.deepEqual((await go('/projects/online-exam-platform')).slice(0, 2), [200, '/portfolio/online-exam-platform'])
+  const [status, current, type] = await go('/resume')
+  assert.equal(status, 200)
+  assert.match(type, /application\/pdf/)
+  for (const path of ['/cv', '/assets/resume/DK_resume.pdf', '/assets/resume/DK_resume_fullstack.pdf']) assert.deepEqual((await go(path)).slice(0, 2), [200, current], path)
+})
+
+test('printed pages are plain text on white, without controls', async t => {
+  for (const [path, keeps] of [['/about', /Backend\n[\s\S]*Present[\s\S]*TransPerfect/], ['/portfolio/online-exam-platform', /The challenge[\s\S]*Outcome/], ['/', /Dhamodhara Kannan[\s\S]*Online Exam Platform/]]) {
+    const page = await visit(t, path, 760)
+    await page.emulateMedia({ media: 'print' })
+    assert.match(await page.locator('main').innerText(), keeps, path)
+    assert.deepEqual(await page.evaluate(() => {
+      const shown = node => node.checkVisibility()
+      const pale = [...document.querySelectorAll('main :is(h1, h2, h3, p, li, dt, dd)')].filter(shown).filter(node => getComputedStyle(node).color !== 'rgb(22, 33, 31)')
+      return { pale: pale.length, extra: [...document.querySelectorAll('.masthead, canvas, .still, form')].filter(shown).length }
+    }), { pale: 0, extra: 0 }, path)
+    await checkWidth(page)
+  }
+})
+
+test('the contact form has a field that only robots can find', async t => {
+  const page = await visit(t, '/contact', 1280)
+  const trap = page.locator('#contact-website')
+  assert.equal(await trap.getAttribute('tabindex'), '-1')
+  assert.equal(await page.getByRole('textbox', { name: 'Leave this empty' }).count(), 0)
+  assert.equal(Math.round((await page.locator('.trap').boundingBox()).width), 1)
+  let body
+  await page.route('**/api/contact', route => { body = route.request().postDataJSON(); return route.fulfill({ json: { success: true } }) })
+  await page.locator('#contact-name').fill('Test visitor')
+  await page.locator('#contact-email').fill('visitor@example.invalid')
+  await page.locator('#contact-message').fill('A local preview message for the contact form.')
+  await page.locator('.send').click()
+  await page.locator('button.sent').waitFor()
+  assert.equal(body.website, '')
+})
+
+test('icons and the install file use the published colours', async t => {
+  const page = await visit(t, '/about', 1280)
+  const get = async path => { const response = await page.request.get(new URL(path, page.url()).href); assert.equal(response.status(), 200, path); return response }
+  const { theme } = await (await get('/api/content/home')).json()
+  const manifest = await (await get('/site.webmanifest')).json()
+  assert.equal(manifest.theme_color, theme.background)
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'), theme.background)
+  assert.match(await (await get('/favicon.svg')).text(), new RegExp(theme.accent))
+  const ico = await (await get('/favicon.ico')).body()
+  assert.deepEqual([...ico.subarray(0, 8)], [0, 0, 1, 0, 2, 0, 32, 32])
+  for (const icon of [...manifest.icons, { src: '/apple-touch-icon.png', sizes: '180x180' }]) {
+    const seen = await page.evaluate(async ({ src, accent }) => {
+      const picture = await createImageBitmap(await (await fetch(src)).blob()), canvas = new OffscreenCanvas(picture.width, picture.height), pen = canvas.getContext('2d')
+      pen.drawImage(picture, 0, 0)
+      const { data } = pen.getImageData(0, 0, picture.width, picture.height), want = [1, 3, 5].map(at => parseInt(accent.slice(at, at + 2), 16))
+      let hits = 0
+      for (let i = 0; i < data.length; i += 4) if (want.every((value, n) => Math.abs(data[i + n] - value) < 3)) hits++
+      return { size: picture.width + 'x' + picture.height, accent: hits > 200 }
+    }, { src: icon.src, accent: theme.accent })
+    assert.deepEqual(seen, { size: icon.sizes, accent: true }, icon.src)
+  }
+})
+
+test('search results get one job title, whole sentences and the current employer', async t => {
+  const page = await visit(t, '/portfolio', 1280)
+  const links = await page.locator('.pf-card').evaluateAll(nodes => nodes.map(link => new URL(link.href).pathname))
+  const titles = new Set()
+  for (const path of ['/', '/portfolio', '/about', '/contact', ...links]) {
+    const html = await (await page.request.get(new URL(path, page.url()).href)).text()
+    const title = html.match(/<title>([^<]+)</)[1].replaceAll('&amp;', '&'), description = html.match(/<meta name="description" content="([^"]+)"/)[1]
+    titles.add(title)
+    assert.match(title, /Dhamodhara Kannan \(DK\)/)
+    assert.ok(title.length <= 65, title)
+    assert.ok(description.length <= 160 && description.length >= 60, description)
+    assert.match(description, /[.!?…]$/)
+    assert.doesNotMatch(html.replace(/<(script|main)[\s\S]*?<\/\1>/g, ''), /Full Stack Engineer/)
+  }
+  assert.equal(titles.size, 4 + links.length)
+  const data = await page.request.get(new URL('/', page.url()).href).then(response => response.text())
+  const person = [...data.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1])).find(item => item['@type'] === 'Person')
+  assert.equal(person.jobTitle, 'Full-Stack Software Engineer')
+  assert.ok(person.worksFor.name && !person.worksFor.name.includes(','))
+})
+
+test('work history reads as points and projects name an employer, never another client', async t => {
+  const page = await visit(t, '/about', 1280)
+  assert.ok(await page.locator('.path .points li').count() >= 4)
+  assert.ok((await page.locator('.path .points li').allInnerTexts()).every(text => /^[A-Z][\s\S]*\.$/.test(text)))
+  const answers = await page.evaluate(async () => {
+    const list = await (await fetch('/api/projects')).json()
+    return [...list, ...await Promise.all(list.map(async ({ slug }) => (await fetch('/api/projects/' + slug)).json()))]
+  })
+  assert.ok(answers.every(project => !('client' in project)))
+  const jobs = await page.evaluate(async () => (await (await fetch('/api/content/experience')).json()).map(entry => entry.company).join('|'))
+  assert.ok(answers.some(project => project.employer))
+  assert.ok(answers.every(project => jobs.includes(project.employer)))
+})
+
+test('Back shows the page at its old place at once', async t => {
+  const page = await visit(t, '/portfolio', 1280)
+  await page.waitForLoadState('networkidle')
+  const left = await page.evaluate(() => { scrollTo({ top: 300, behavior: 'instant' }); document.querySelectorAll('.pf-card')[3].click(); return Math.round(scrollY) })
+  assert.ok(left > 100)
+  await page.waitForURL(/portfolio\/[a-z]/)
+  await page.locator('.study-jumps').waitFor()
+  await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }))
+  await page.evaluate(() => {
+    window.seen = new Set()
+    const watch = () => { window.seen.add(Math.round(scrollY)); requestAnimationFrame(watch) }
+    watch()
+    history.back()
+  })
+  await page.waitForURL(/portfolio$/)
+  await page.waitForFunction(left => Math.round(scrollY) === left, left)
+  // A glide passes through many positions. Loading content may move the page once or twice.
+  assert.ok(await page.evaluate(() => window.seen.size) <= 5, 'the page glided instead')
+})
+
+test('files and the resume link also answer requests that ask only for the headers', async t => {
+  const page = await visit(t, '/contact', 1280)
+  for (const path of ['/resume', '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/site.webmanifest', '/img/share/home.jpg', '/sitemap.xml', '/robots.txt']) {
+    const response = await page.request.head(new URL(path, page.url()).href)
+    assert.equal(response.status(), 200, path)
+    if (path === '/resume') assert.match(response.headers()['content-type'], /pdf/)
   }
 })

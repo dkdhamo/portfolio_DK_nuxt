@@ -38,7 +38,7 @@ const shortcuts = [
   {path:'resume', name:'Resume', hint:'Upload a PDF or choose an earlier one'},
 ]
 definePageMeta({ layout: 'admin' })
-useHead({ title: 'Admin Dashboard – DK Portfolio' })
+useHead({ title: 'Dashboard · DK Studio' })
 
 
 const [{ data: skillsData }, { data: expData }, { data: projectsData }, { data: contactsData }] = await Promise.all([
@@ -58,10 +58,10 @@ const cards = computed(() => [
 
 <style scoped>
 .studio { padding: clamp(22px,4vw,48px); margin-bottom: 24px; border-radius: 14px; background: radial-gradient(circle at 96% 5%, #315753, transparent 55%), #122222; color: white; }
-.studio p { color: #ffb381; font-size: .86rem; }
+.studio p { color: var(--brand); font-size: .86rem; }
 .studio h1 { font-size: clamp(1.6rem,3vw,2.3rem); margin-bottom: 24px; }
 .studio a { display: inline-block; font-size: .95rem; color: white; padding: 12px 0; }
-.studio a:first-of-type { padding: 12px 18px; background: #ff994e; color: #121717; border-radius: 6px; margin-right: 22px; }
+.studio a:first-of-type { padding: 12px 18px; background: var(--brand); color: #121717; border-radius: 6px; margin-right: 22px; }
 h2 { font-size: 1.2rem; }
 .admin-card p { font-size: 1rem; color: #455; }
 

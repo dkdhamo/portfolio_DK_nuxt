@@ -30,6 +30,9 @@ test('navigation wraps, skips drafts, breaks ties by ID and uses one statement p
   const list = await publicProjects(db)
   assert.deepEqual(list.map(x => x.slug), ['one', 'two', 'last'])
   assert.ok(list.every(x => !('outcome' in x) && !('client' in x)))
+  assert.ok(!('client' in (await publicStudy(db, 'one'))!))
+  const history = [{ type: 'work', company: 'Fixture, Chennai', year: '2025' }]
+  assert.deepEqual([(await publicProjects(db))[0]!.employer, (await publicProjects(db, history))[0]!.employer, (await publicStudy(db, 'one', history))!.employer], ['', 'Fixture', 'Fixture'])
   for (const [slug, next] of [['one','two'], ['two','last'], ['last','one']] as const) {
     statements = 0
     const study = await publicStudy(db, slug)

@@ -29,8 +29,8 @@
     </div>
     <div class="col-md-4">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-5'">Context / Client</label>
-        <input :id="prefix + '-5'" :value="modelValue.client" @input="set('client', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Internal tooling" />
+        <label class="admin-label" :for="prefix + '-5'">Employer or client <span class="admin-hint">shown only when it starts with an employer from Experience, such as "Company, internal tool"</span></label>
+        <input :id="prefix + '-5'" :value="modelValue.client" @input="set('client', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Company, internal tooling" />
       </div>
     </div>
     <div class="col-md-2">

@@ -6,7 +6,7 @@
         <h1>{{ project.title }}</h1>
         <p class="lead">{{ project.summary }}</p>
         <dl>
-          <div><dt>Type</dt><dd>{{ study.context }}</dd></div>
+          <div><dt>Type</dt><dd>{{ workedOn(study.context, project.employer) }}</dd></div>
           <div v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></div>
           <div v-if="project.tools"><dt>Built with</dt><dd>{{ project.tools }}</dd></div>
         </dl>
@@ -71,7 +71,7 @@
       <template #gallery>
         <div v-if="gallery.length" class="gallery">
           <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
-            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" />
+            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:1280px" />
         </div>
       </template>
       <template #next>
@@ -93,6 +93,7 @@ const hasStory = (key:string) => blocks('study').includes('story') && blocks('st
 import { defaultHome } from '#shared/home'
 
 import { walkthrough } from '#shared/architecture'
+import { workedOn } from '#shared/career'
 import { projectMeta } from '#shared/projectMeta'
 
 const BASE = SITE_URL
@@ -121,7 +122,8 @@ if (error.value || !data.value) {
 const project = computed(() => data.value!)
 const flow = computed(() => walkthrough(project.value.slug, project.value.presentation))
 const study = computed(() => projectMeta(project.value.slug, project.value.projectType, project.value.presentation))
-const filter = computed(() => route.query.type === study.value.category ? study.value.category : '')
+const cameFrom = useWorkFilter()
+const filter = computed(() => cameFrom.value === study.value.category ? study.value.category : '')
 const workLink = computed(() => ({ path: '/portfolio', query: filter.value ? { type: filter.value } : {} }))
 
 // Only treat previewUrl as a live demo when it points at a site, not an image file.
@@ -149,18 +151,17 @@ const ogImage = computed(() => {
   return img.startsWith('http') ? img : new URL(img, BASE).href
 })
 
-// Title reads "<Project> — <Type> Case Study by Dhamodhara Kannan (DK)":
-// the project name is what someone searches, the rest carries the name and
-// the category without repeating boilerplate across every case study.
-const seoTitle = computed(
-  () => project.value.presentation?.title.trim() || `${project.value.title} — ${project.value.projectType} Case Study by Dhamodhara Kannan (DK)`,
-)
+// Search results show about 60 characters, and the name should be among them.
+const seoTitle = computed(() => {
+  const { title, presentation } = project.value, full = pageTitle(title + ' case study')
+  return presentation?.title.trim() || (full.length <= 60 ? full : pageTitle(title))
+})
 
 const seoDescription = computed(() =>
   project.value.presentation?.description.trim() || metaDescription(
     project.value.summary ||
       [project.value.title, project.value.outcome].filter(Boolean).join(' — ') ||
-      `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack engineer.`,
+      `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack software engineer.`,
   ),
 )
 
@@ -214,7 +215,7 @@ useHead({
         JSON.stringify(
           breadcrumbSchema([
             { name: 'Home', path: '/' },
-            { name: 'Work', path: '/portfolio' },
+            { name: copy.value.work, path: '/portfolio' },
             { name: project.value.title, path: `/portfolio/${slug.value}` },
           ]),
         ),

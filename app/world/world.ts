@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { applyTheme, ball, disposeKit, group, ink, pill } from './kit'
 import { drawsOnProcessor } from './support'
+import { keepApart } from './tags'
 import { stationOf, toneOf, type Act, type Content, type Station } from './stations'
 
 const gap = 26
@@ -88,7 +89,9 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   const eye = new Vector3(), aim = new Vector3(), spot = new Vector3(), ahead = new Vector3()
 
   // Labels are ordinary text placed over the canvas, so they stay sharp at every size.
-  const tags = new Map<number, HTMLElement[]>()
+  // `x` and `y` say how far a tag has moved from its part to leave room for the others.
+  type Placed = { node: HTMLElement; w: number; h: number; x: number; y: number; shown: boolean }
+  const tags = new Map<number, Placed[]>()
   function tagsFor(index: number) {
     let list = tags.get(index)
     if (!list) {
@@ -96,7 +99,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
         const node = document.createElement('span')
         if (label.strong) node.className = 'strong'
         labelBox.append(node)
-        return node
+        return { node, w: 0, h: 0, x: 0, y: 0, shown: false }
       })
       tags.set(index, list)
     }
@@ -123,6 +126,8 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
   function resize() {
     width = canvas.clientWidth || 1
     height = canvas.clientHeight || 1
+    // Text sizes depend on the screen, so the tags are measured again.
+    for (const list of tags.values()) for (const tag of list) tag.w = 0
     // A phone held sideways has room for text beside the scene.
     flat = innerHeight <= 520
     narrow = !flat && (width < 900 || width <= 1100 && width / innerHeight <= .8)
@@ -140,7 +145,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     const { view, object } = station(index)
     const half = Math.tan(camera.fov * Math.PI / 360)
     const across = view.size * 1.16 / (2 * half * camera.aspect * (narrow ? .98 : .54))
-    const down = view.size * .8 / (2 * half * (band ? .8 : narrow ? .44 : flat ? .62 : .8))
+    const down = view.size * .8 / (2 * half * (band ? .84 : narrow ? .44 : flat ? .62 : .8))
     const distance = Math.max(across, down)
     const turn = view.turn + lookX * .1, lift = view.lift + lookY * .06
     look.set(object.position.x, view.height, 0)
@@ -217,7 +222,7 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     }
     pick()
     renderer.render(scene, camera)
-    placeLabels()
+    if (placeLabels(dt)) busy = true
     placeWords()
     first = false
     // Lower the resolution when a real device cannot keep up, instead of dropping frames.
@@ -226,22 +231,32 @@ export function createWorld({ canvas, labels: labelBox, stops, content, reduced,
     return busy
   }
 
-  function placeLabels() {
-    for (const [index, list] of tags) if (Math.abs(position - index) >= .22) for (const node of list) node.style.opacity = '0'
-    const index = Math.round(position)
-    if (Math.abs(position - index) >= .22) return
+  /** Returns true while a tag is still moving out of the way. */
+  function placeLabels(dt: number) {
+    const index = Math.round(position), here = Math.abs(position - index) < .22
+    for (const [at, list] of tags) if (!here || at !== index) for (const tag of list) { tag.node.style.opacity = '0'; tag.shown = false }
+    if (!here) return false
     const item = station(index)
-    tagsFor(index).forEach((node, i) => {
-      const label = item.labels[i]!
-      const text = label.text()
-      if (node.textContent !== text) { node.textContent = text; node.dataset.half = String(node.offsetWidth / 2 + 6) }
+    const list = tagsFor(index).flatMap((tag, i) => {
+      const label = item.labels[i]!, text = label.text()
+      if (!text) { tag.node.style.opacity = '0'; tag.shown = false; return [] }
+      if (tag.node.textContent !== text || !tag.w) { tag.node.textContent = text; tag.w = tag.node.offsetWidth; tag.h = tag.node.offsetHeight }
       spot.copy(label.at).applyMatrix4(item.object.matrixWorld).project(camera)
-      const half = Number(node.dataset.half) || 0
-      // Keeps long labels inside narrow screens.
-      const x = clamp((spot.x + 1) / 2 * width, half, Math.max(half, width - half)), y = (1 - spot.y) / 2 * height
-      node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`
-      node.style.opacity = text ? '1' : '0'
+      const x = (spot.x + 1) / 2 * width, y = (1 - spot.y) / 2 * height
+      return [{ tag, at: { x, y }, goal: { x, y, w: tag.w, h: tag.h, fixed: label.strong } }]
     })
+    keepApart(list.map(entry => entry.goal), width, height)
+    let moving = false
+    for (const { tag, at, goal } of list) {
+      const x = goal.x - at.x, y = goal.y - at.y, t = tag.shown && !reduced ? 1 - Math.exp(-dt * 12) : 1
+      tag.x += (x - tag.x) * t; tag.y += (y - tag.y) * t
+      if (Math.abs(x - tag.x) + Math.abs(y - tag.y) > .4) moving = true
+      else { tag.x = x; tag.y = y }
+      tag.shown = true
+      tag.node.style.transform = `translate(${(at.x + tag.x).toFixed(1)}px,${(at.y + tag.y).toFixed(1)}px) translate(-50%,-50%)`
+      tag.node.style.opacity = '1'
+    }
+    return moving
   }
 
   function actor(object: Object3D | null) {

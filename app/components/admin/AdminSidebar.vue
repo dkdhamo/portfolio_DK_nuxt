@@ -1,5 +1,5 @@
 <template>
-  <div class="compact-bar" :inert="open"><NuxtLink to="/admin">DK <span>/ Studio</span></NuxtLink><NuxtLink to="/" target="_blank">View site ↗</NuxtLink></div>
+  <header class="compact-bar" :inert="open"><NuxtLink to="/admin">DK <span>/ Studio</span></NuxtLink><NuxtLink to="/" target="_blank">View site ↗</NuxtLink></header>
   <button
     ref="trigger" class="admin-menu-toggle"
     type="button"
@@ -127,7 +127,7 @@ async function logout() {
   font-weight: 700;
   color: #fff;
   border-bottom: 1px solid #304345;
-  letter-spacing: 1px; color: #ffad76;
+  letter-spacing: 1px; color: var(--brand);
   text-transform: uppercase;
 }
 .admin-nav { flex: 1; padding: 12px 0; }
@@ -142,7 +142,7 @@ async function logout() {
   transition: all 0.2s;
 }
 .admin-nav li a:hover,
-.admin-nav li a.active { color: #fff; background: #253735; box-shadow: inset 4px 0 #ff914e; }
+.admin-nav li a.active { color: #fff; background: #253735; box-shadow: inset 4px 0 var(--brand); }
 .admin-nav li a .fa { width: 18px; text-align: center; }
 .admin-sidebar-footer {
   padding: 16px 24px;
@@ -208,11 +208,11 @@ async function logout() {
 }
 .compact-bar { display:none; }
 .admin-nav li a { min-height:46px; color:#c0d1cc; }
-.admin-sidebar :focus-visible,.admin-menu-toggle:focus-visible { outline:3px solid #ffad76; outline-offset:-4px; }
+.admin-sidebar :focus-visible,.admin-menu-toggle:focus-visible { outline:3px solid var(--brand); outline-offset:-4px; }
 @media(max-width:1024px) {
   .compact-bar { display:flex; align-items:center; justify-content:space-between; position:fixed; z-index:998; inset:0 0 auto; height:64px; padding-inline:70px 16px; background:#102524; }
   .compact-bar a { color:white; font-size:14px; padding-block:13px; font-weight:600; }
-  .compact-bar a:first-child { color:#ffab76; font-size:17px; }
+  .compact-bar a:first-child { color:var(--brand); font-size:17px; }
   .compact-bar span { color:#fff; }
   .admin-menu-toggle { top:10px; left:12px; background:#25413c; }
   .admin-sidebar { width:min(300px,90vw); }

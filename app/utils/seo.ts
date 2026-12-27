@@ -1,3 +1,6 @@
+import { homepageIntro } from '#shared/intro'
+import { companyOf, currentJob, type Job } from '#shared/career'
+
 /**
  * Single source of truth for canonical URLs and structured data.
  *
@@ -8,7 +11,7 @@
  * for the same page.
  */
 export const SITE_URL = 'https://www.dkthecoder.online'
-export const SITE_NAME = 'Dhamodhara Kannan (DK) — Full Stack Engineer'
+export const SITE_NAME = 'Dhamodhara Kannan (DK)'
 export const SITE_SHORT = 'DK Portfolio'
 
 /** Name variants people actually search for. Used in `alternateName`. */
@@ -20,16 +23,22 @@ export const NAME_VARIANTS = [
   'Dhamodharan',
 ]
 
+/** Page titles end with the name, because that is what people search for. */
+export const pageTitle = (text: string) => `${text} | ${SITE_NAME}`
+
 export function absoluteUrl(path = '/'): string {
   if (/^https?:\/\//i.test(path)) return path
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-/** Search results truncate around 155–160 characters; cut on a word. */
+/** Search results show around 155 characters. Ends at a sentence when that says enough, else at a comma, else at a word. */
 export function metaDescription(text: string, max = 155): string {
   const clean = (text || '').replace(/\s+/g, ' ').trim()
   if (clean.length <= max) return clean
-  return clean.slice(0, clean.lastIndexOf(' ', max - 1)).replace(/[,;:.–—-]$/, '') + '…'
+  const start = clean.slice(0, max), sentence = Math.max(...['. ', '! ', '? '].map(end => start.lastIndexOf(end)))
+  if (sentence >= 80) return start.slice(0, sentence + 1)
+  const comma = start.lastIndexOf(', ')
+  return start.slice(0, comma >= 100 ? comma : start.lastIndexOf(' ')).replace(/[,;:.–—-]$/, '') + '…'
 }
 
 type Info = Record<string, any> | null | undefined
@@ -45,7 +54,7 @@ type Info = Record<string, any> | null | undefined
 export function personSchema(opts: {
   info: Info
   skills?: { name: string }[]
-  experience?: { company: string; title: string; type: string }[]
+  experience?: Job[]
   image: string
 }) {
   const { info, skills = [], experience = [], image } = opts
@@ -55,8 +64,7 @@ export function personSchema(opts: {
 
   const education = experience.find((e) => e.type === 'education')
 
-  // "TransPerfect, Chennai" → "TransPerfect"
-  const orgName = (v?: string) => (v || '').split(',')[0]?.trim()
+  const job = currentJob(experience)
 
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -66,7 +74,7 @@ export function personSchema(opts: {
     alternateName: NAME_VARIANTS,
     url: SITE_URL,
     image,
-    jobTitle: info?.title?.split(',')[0]?.trim() || 'Full Stack Engineer',
+    jobTitle: homepageIntro(info).role,
     description: info?.bio || '',
     sameAs: [info?.linkedinUrl, info?.githubUrl].filter(Boolean),
   }
@@ -83,8 +91,9 @@ export function personSchema(opts: {
     }
   }
 
+  if (job) schema.worksFor = { '@type': 'Organization', name: companyOf(job.company) }
   if (education?.company) {
-    schema.alumniOf = { '@type': 'CollegeOrUniversity', name: orgName(education.company) }
+    schema.alumniOf = { '@type': 'CollegeOrUniversity', name: companyOf(education.company) }
   }
   if (skills.length) {
     schema.knowsAbout = skills.map((s) => s.name)
@@ -99,7 +108,7 @@ export function webSiteSchema() {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     name: SITE_NAME,
-    alternateName: SITE_SHORT,
+    alternateName: [SITE_SHORT, 'dkthecoder', 'dkthecoder.online'],
     url: SITE_URL,
     inLanguage: 'en',
     publisher: { '@id': `${SITE_URL}/#person` },
@@ -121,7 +130,7 @@ export function breadcrumbSchema(trail: { name: string; path: string }[]) {
 
 /** Shared og/twitter fields so every page carries the same site identity. */
 export function socialMeta(opts: { title: string; description: string; url: string; image: string; alt?: string; type?: 'profile' | 'article' | 'website' }) {
-  const alt = opts.alt || 'Dhamodhara Kannan (DK), full stack engineer'
+  const alt = opts.alt || 'Dhamodhara Kannan (DK), full-stack software engineer'
   return {
     ogTitle: opts.title,
     ogDescription: opts.description,

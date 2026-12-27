@@ -13,3 +13,44 @@ img, svg { vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Printing, or saving as a PDF: the words on white paper, without the controls and the 3D pictures. */
+@media print {
+  @page { margin: 14mm 15mm; }
+  html, body { background: #fff !important; }
+  .public-site { min-height: 0 !important; padding: 0 !important; }
+  .public-site, .public-site * {
+    color: #16211f !important; background: none !important; border-color: #c9cfcb !important; box-shadow: none !important;
+    animation: none !important; transition: none !important;
+  }
+  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
+  .public-site .stop .note { display: none !important; }
+  /* These buttons are headings, so they stay as text. */
+  .public-site :is(.groups, .picks) button { display: block !important; min-height: 0 !important; padding: 0 !important; }
+  .public-site :is(.about-page, .study, .journey, .contact-page) { margin: 0 !important; }
+  .public-site :is(.who, .skills, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
+  .public-site :is(.inner, .work, .story, .gallery, .contact-page, .panel, p) { max-width: none !important; }
+  .public-site :is(.skills .inner, .architecture .inner, .study > header, .contact-page, .collection, .pf-card, .stop, .story section) { display: block !important; min-height: 0 !important; }
+  .public-site .panel { width: auto !important; min-height: 0 !important; }
+  .public-site :is(.impact, .skills, .path, .architecture, .story, .gallery, .stop, .path section, .story section, .collection > li) { margin-top: 8mm !important; }
+  .public-site h1 { font-size: 25pt !important; }
+  .public-site h2 { font-size: 15pt !important; }
+  .public-site h3 { font-size: 12pt !important; }
+  .public-site :is(p, li, dd, time, small) { font-size: 10.5pt !important; line-height: 1.5 !important; }
+  .public-site .impact dt { font-size: 14pt !important; }
+  .public-site .groups li { margin-top: 3mm; }
+  .public-site .story p { margin-top: 2mm !important; }
+  .public-site .picks button small { margin-left: 3mm; }
+  .public-site :is(h1, h2, h3) { break-after: avoid; }
+  .public-site :is(li, dl > div, .gallery img, .portrait) { break-inside: avoid; }
+  .public-site .who .intro { grid-template-columns: 1fr 34mm !important; }
+  .public-site .portrait { width: 34mm !important; order: 0 !important; justify-self: end !important; }
+  .public-site .path ol > li { grid-template-columns: 42mm 1fr !important; padding-block: 4mm !important; }
+  .public-site .points { gap: 1mm !important; margin-top: 2mm !important; }
+  .public-site .points li::before { background: none; border: 4px solid #16211f; }
+  .public-site .architecture :is(.details p, .details strong) { display: revert !important; }
+  .public-site :is(.links li, .links a, .channels a, .more a) { min-height: 0 !important; }
+  .public-site a { text-decoration: none !important; }
+  .public-site :is(.links, .channels) a[href^='http']::after { content: '(' attr(href) ')'; margin-left: 1.5mm; font-weight: 400; }
+  .public-site .site-footer { margin-top: 8mm; padding: 3mm 0 0 !important; font-size: 9pt; }
+}

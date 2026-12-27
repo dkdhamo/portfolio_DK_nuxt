@@ -6,6 +6,7 @@
           <h1>{{ copy.talk }}</h1>
           <p>{{ copy.note }}</p>
           <ul>
+            <li v-if="info?.city" class="city">{{ info.city }}</li>
             <li v-if="info?.contactEmail"><a :href="'mailto:' + info.contactEmail">{{ info.contactEmail }}</a></li>
             <li v-if="info?.phone"><a :href="'tel:' + info.phone.replace(/[^+\d]/g, '')">{{ info.phone }}</a></li>
             <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
@@ -57,6 +58,7 @@
                 </div>
               </template>
           </SiteBlocks>
+          <div class="trap" aria-hidden="true"><label for="contact-website">Leave this empty</label><input id="contact-website" v-model="trap" name="website" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" /></div>
           <button type="submit" :disabled="sending || sent" class="send" @pointerdown="pressed = $event.timeStamp" :class="{ sending, sent }">{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path :d="sent ? 'M4 10.5l4 4L16 6' : 'M3 10h13M11 5l5 5-5 5'" /></svg></button>
           <p class="receipt" role="status">{{ receipt }}</p>
         </form>
@@ -68,6 +70,7 @@
 <script setup lang="ts">
 const { copy, links, seo } = useSiteLayout()
 import { defaultHome, type Homepage } from '#shared/home'
+import { homepageIntro } from '#shared/intro'
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
 import type { Letter } from '~/world/scenery'
 
@@ -78,8 +81,8 @@ const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const info = computed(() => data.value?.info)
 
-const { seoTitle, seoDescription } = seo('contact', 'Contact Dhamodhara Kannan (DK) — Hire a Full Stack Engineer',
-  () => 'Contact Dhamodhara Kannan (DK), a full-stack software engineer in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
+const { seoTitle, seoDescription } = seo('contact', `Contact Dhamodhara Kannan (DK), ${homepageIntro(info.value).role}`,
+  () => 'Contact Dhamodhara Kannan (DK) in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
 
 useSeoMeta({
   title: seoTitle,
@@ -88,7 +91,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/contact`,
-    image: absoluteUrl('/img/blog/edited_pp.jpg'),
+    image: absoluteUrl('/img/share/contact.jpg'),
   }),
 })
 
@@ -137,6 +140,8 @@ const form = reactive({ name: '', email: '', subject: '', message: '' })
 const errors = reactive({ name: '', email: '', subject: '', message: '' })
 const sent = ref(false)
 const sending = ref(false)
+/** People never see this field. Robots that fill in every field give themselves away. */
+const trap = ref('')
 /** A question the homepage could not answer arrives here as the start of the message. */
 const handover = useHandover()
 onMounted(() => {
@@ -216,7 +221,7 @@ async function submitForm() {
   }
   sending.value = true
   try {
-    await $fetch('/api/contact', { method: 'POST', body: form })
+    await $fetch('/api/contact', { method: 'POST', body: { ...form, website: trap.value } })
     sent.value = true
     receipt.value = `Thank you, ${form.name.trim()}. I will reply to ${form.email.trim()}.`
     form.name = ''
@@ -251,9 +256,11 @@ ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; margin: 16px
 @media (max-width: 1340px) { li:has([href^='mailto:']) { flex-basis: 100%; } }
 ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 ul a:hover { color: var(--brand-soft); }
+.city { display: flex; align-items: center; min-height: 44px; }
 .scene-view { width: 100%; max-width: 640px; aspect-ratio: 8 / 6.2; margin-top: 14px; }
 .contactform { position: relative; overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
 .wide, .receipt { grid-column: 1 / -1; }
+.trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .filled { position: absolute; inset: 0 0 auto; height: 7px; background: linear-gradient(var(--brand-deep) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat #dfdcd0; }
 .tick { flex: none; fill: none; stroke: #14664f; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; }
 .tick.on { stroke-dashoffset: 0; visibility: visible; }
