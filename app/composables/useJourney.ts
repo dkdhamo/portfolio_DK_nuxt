@@ -84,5 +84,5 @@ export const journeyKey: InjectionKey<Journey> = Symbol('journey')
 /** Slugs of the projects visitors can open. */
 export const publishedKey: InjectionKey<Ref<Set<string>>> = Symbol('published')
 /** The stops in page order, with their names. */
-export const stopsKey: InjectionKey<Ref<{ name: string; label: string; part?: boolean }[]>> = Symbol('stops')
+export const stopsKey: InjectionKey<Ref<{ name: string; label: string; part?: boolean; /** Its still picture is out of date. */ outdated?: boolean }[]>> = Symbol('stops')
 export const useJourney = () => inject(journeyKey)!

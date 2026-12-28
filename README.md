@@ -328,6 +328,7 @@ The visitor is a request that travels through 3D stops, each showing one result 
 - `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
 - `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.
 - After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures. Pictures whose names end in `-phone` are for the band above the text on phones and tablets, with labels that stay readable there. `node scripts/share.mjs http://localhost:3000` refreshes the pictures shown when someone shares a link.
+- Still pictures of the career, the search and the exam contain employers and numbers: `drawnSteps` and `defaultWorld` in `shared/journey.ts`. Once the admin holds other ones, the page shows the `-plain` pictures without them, and a project whose parts changed shows its model. Update the two constants and draw again to get the names back.
 - `shared/architecture.ts` holds the default walkthrough of each project. Use fictional examples and keep employer details out.
 
 ## Local regression checks

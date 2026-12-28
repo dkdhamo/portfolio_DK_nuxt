@@ -23,6 +23,6 @@ defineExpose({ wake })
 canvas { touch-action: pan-y; cursor: grab; }
 .ready .still, .scene-view:not(.ready) .tags { visibility: hidden; }
 .tags { overflow: hidden; pointer-events: none; }
-.tags :deep(span) { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .8125rem; font-weight: 550; }
+.tags :deep(span) { position: absolute; left: 0; top: 0; max-width: min(24em, 100% - 12px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 4px 10px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .8125rem; font-weight: 550; }
 .tip { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 96%; margin: 0; padding: 5px 12px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .875rem; line-height: 1.4; text-align: center; pointer-events: none; }
 </style>

@@ -165,6 +165,10 @@ export const walkthroughs: Record<string, Walkthrough> = {
   },
 }
 
+/** True while the parts of a project are the ones that its still picture shows. */
+export const asDrawn = (slug: string, flow?: Walkthrough) =>
+  !!flow && !!walkthroughs[slug]?.stages.every((stage, i) => stage.label === flow.stages[i]?.label && stage.model === flow.stages[i]?.model)
+
 export function walkthrough(slug: string, presentation?: { flow?: Walkthrough | null; former?: string[] } | null) {
   if (presentation?.flow !== undefined) return presentation.flow ?? undefined
   const name = [slug, ...(presentation?.former ?? [])].find(name => Object.hasOwn(walkthroughs, name))

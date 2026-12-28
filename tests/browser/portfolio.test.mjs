@@ -674,6 +674,13 @@ test('work history reads as points and projects name an employer, never another 
   assert.ok(answers.every(project => jobs.includes(project.employer)))
 })
 
+test('an empty line typed in the admin starts a new paragraph on the page', async t => {
+  for (const [path, place] of [['/', '#search .panel > p'], ['/about', '.bio'], ['/portfolio/online-exam-platform', '#approach p']]) {
+    const page = await visit(t, path, 390, { disableGL: true })
+    const [one, two] = await page.locator(place).first().evaluate(node => ['First.', 'First.\n\nSecond.'].map(text => { node.textContent = text; return node.offsetHeight }))
+    assert.ok(Math.abs(two - 3 * one) <= 2, `${path}: ${one} px, then ${two} px`)
+  }
+})
 test('Back shows the page at its old place at once', async t => {
   const page = await visit(t, '/portfolio', 1280)
   await page.waitForLoadState('networkidle')

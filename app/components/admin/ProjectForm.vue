@@ -62,7 +62,7 @@
     </div>
     <div class="col-12">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-10'">What I built</label>
+        <label class="admin-label" :for="prefix + '-10'">What I built <span class="admin-hint">an empty line starts a new paragraph</span></label>
         <textarea :id="prefix + '-10'" :value="modelValue.approach" maxlength="5000" @input="set('approach', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="4" placeholder="The design decisions and what you actually shipped."></textarea>
       </div>
     </div>

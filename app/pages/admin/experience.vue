@@ -1,7 +1,7 @@
 <template>
   <section>
     <h1 class="admin-title">Experience, education and certifications</h1>
-    <p>These appear on the homepage and the About page, newest first if you keep them in this order.</p>
+    <p>These appear on the homepage and the About page in this order. A new entry starts at the top, so the newest comes first.</p>
     <AdminEntryList kind="experience" noun="entry" title-key="title" :fields="fields"
       :detail="row => [row.company, row.year].filter(Boolean).join(' · ')" :group-of="row => row.type === 'work' ? 'Work' : 'Education and certifications'" />
     <NuxtLink to="/about" target="_blank">View the About page ↗</NuxtLink>

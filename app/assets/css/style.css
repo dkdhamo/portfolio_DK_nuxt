@@ -4,6 +4,8 @@ html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: 'DK Archivo', Arial, sans-serif; font-size: 1rem; line-height: 1.6; color: #fbf9f5; background: var(--page, #0d1a17); }
 button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 img, svg { vertical-align: middle; }
+/* Line breaks and empty lines typed in the admin show on the page. Every other rule wins over this one. */
+:where(.public-site p, .public-site dd) { white-space: pre-line; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--brand, #ffb400); outline-offset: 3px; border-radius: 3px; }
 

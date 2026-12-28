@@ -36,10 +36,10 @@ form div { display: flex; border: 1.5px solid #14201e; border-radius: 9px; paddi
 input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: inherit; padding: 0 12px; }
 input:focus { outline: none; }
 form div:focus-within { outline: 3px solid var(--brand-deep); outline-offset: 2px; }
-form button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; cursor: pointer; }
+form button { min-height: 44px; padding: 0 16px; border: 2px solid var(--brand-line); border-radius: 6px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; cursor: pointer; }
 form button:hover { background: var(--brand-light); }
 .lab p { color: inherit; font-size: 1rem; margin: 12px 0 0; }
-.tries button { border: 0; background: none; padding: 8px 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: #14201e; }
+.tries button { border: 0; background: none; padding: 8px 0; text-align: left; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: #14201e; }
 .tries button:hover { text-decoration-thickness: 2px; }
 ol { list-style: none; margin: 14px 0 0; padding: 0; }
 li { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2px 14px; align-items: center; padding: 10px 0; border-top: 1px solid #d3d0c6; }
@@ -53,6 +53,6 @@ meter::-moz-meter-bar { background: #6d7a75; }
 .reply small { display: block; font-weight: 450; }
 .lab small { color: #4c5753; font-size: .875rem; }
 .lab > small { display: block; margin-top: 14px; }
-@media (max-width: 599px) { .lab { padding: 18px 14px; } input { padding: 0 8px; } form button { padding: 0 13px; } }
+@media (max-width: 599px) { .lab { padding: 18px 14px; } input { padding: 0 8px; } form button { padding: 0 11px; } }
 @media (scripting: none) { form, .tries { display: none; } }
 </style>

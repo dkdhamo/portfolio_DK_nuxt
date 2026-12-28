@@ -17,12 +17,16 @@
 
 <script setup lang="ts">
 import type { ProjectStop } from '~/composables/useJourney'
+import { asDrawn } from '#shared/architecture'
 import { hasPicture } from '#shared/projectMeta'
 import { workedOn } from '#shared/career'
 const props = defineProps<{ name: string; project: ProjectStop; place: number; of: number; /** The first stop after the projects. */ after?: string }>()
 const journey = useJourney()
 const flow = computed(() => props.project.flow)
 const step = computed(() => Math.min(journey.steps[props.project.slug] ?? 0, (flow.value?.trace.length ?? 1) - 1))
-/** Projects added in the admin show their model until 3D runs. */
-const picture = computed(() => hasPicture(props.project.origin, props.project.meta.model) ? 'project-' + props.project.origin : 'model-' + props.project.meta.model)
+/** Until 3D runs, projects added in the admin show their model. So do projects whose parts have changed since their picture was drawn. */
+const picture = computed(() => {
+  const { origin, meta: { model } } = props.project
+  return hasPicture(origin, model) && asDrawn(origin, flow.value) ? 'project-' + origin : 'model-' + model
+})
 </script>

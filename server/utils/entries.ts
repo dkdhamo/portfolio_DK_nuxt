@@ -56,7 +56,10 @@ export function entryValues(kind: EntryKind, body: Record<string, unknown>) {
   const fallback: Record<string, string> = { category: 'Other', type: 'work' }
   return Object.fromEntries(columns[kind].map(key => [key, String(body[key] ?? '').trim() || fallback[key] || ''])) as unknown as { name: string; category: string }
 }
-export const nextOrder = (table: Table) => sql<number>`(SELECT coalesce(max(sort_order), 0) + 1 FROM ${table})`
+/** The place of a new entry: the career is a list with the newest first, the other lists grow at the end. */
+export const placeOfNew = (kind: EntryKind) => kind === 'experience'
+  ? sql<number>`(SELECT coalesce(min(sort_order), 1) - 1 FROM ${entryTable(kind)})`
+  : sql<number>`(SELECT coalesce(max(sort_order), 0) + 1 FROM ${entryTable(kind)})`
 
 export function entryIds(body: unknown) {
   const ids = (body as { ids?: unknown } | null)?.ids

@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-const { copy, blocks, seo } = useSiteLayout()
+const { copy, blocks, seo, share } = useSiteLayout()
 import { walkthrough } from '#shared/architecture'
 import { workedOn } from '#shared/career'
 import { projectMeta } from '#shared/projectMeta'
@@ -81,7 +81,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/portfolio`,
-    image: absoluteUrl('/img/share/projects.jpg'),
+    image: share('/img/share/projects.jpg'),
   }),
 })
 

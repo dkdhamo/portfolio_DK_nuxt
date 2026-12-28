@@ -447,6 +447,27 @@ test('small windows and strong zoom leave room to read and to type', async t => 
   }
 })
 
+test('long dates, employers and names from the admin stay inside the window, on phones and in the bar of stops', async t => {
+  const long = 'Engineering documentation platform integration with internationalization'
+  for (const [width, options] of [[320, { isMobile: true, hasTouch: true }], [390, { isMobile: true, hasTouch: true }], [900, {}], [1366, {}]]) {
+    const page = await visit(t, '/', width, { ...no3D, ...options })
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    const tag = await page.evaluate(long => {
+      for (const node of document.querySelectorAll('.roles :is(b, span, time), .walk li, .where span, .trace a[href="#projects"] span')) node.textContent = long
+      // The admin allows 16 letters for these four.
+      for (const name of ['search', 'workers', 'tests', 'ai']) document.querySelector(`.trace a[href="#${name}"] span`).textContent = 'Internationalize'
+      // A name tag in the 3D scenes, which are off here.
+      const tag = document.querySelector('.stage .tags').appendChild(document.createElement('span'))
+      tag.textContent = long + long
+      return tag.offsetWidth
+    }, long)
+    await checkWidth(page)
+    assert.ok(tag > 200 && tag < Math.min(width, 400), `a name tag is ${tag} px wide at ${width}`)
+    // Contact and the 3D switch are the last two. Both stay in reach.
+    const last = await page.locator('.trace li:last-child a, .trace .depth').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()).filter(place => place.width).map(place => place.right))
+    assert.ok(last.length && last.every(right => right <= width), `the bar ends at ${last} in a window of ${width} px`)
+  }
+})
 test('nothing is cut off or broken in two when a visitor makes all text twice as large', async t => {
   const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce', init: () => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }) })
   for (const path of ['/', '/about', '/portfolio', '/portfolio/online-exam-platform', '/contact']) {

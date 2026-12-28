@@ -17,6 +17,11 @@ export function yearsWorked(entries: Job[], day = dayAt(new Date())) {
 
 /** "TransPerfect, Chennai" is TransPerfect. */
 export const companyOf = (place: string) => place.split(/[,—–]/)[0]!.trim()
+/** The names on the career steps of the homepage, newest first: the jobs, and the degree below them. */
+export const careerSteps = (entries: Job[]) => [
+  ...entries.filter(entry => entry.type === 'work').map(entry => companyOf(entry.company) || entry.title || ''),
+  ...entries.some(entry => entry.type === 'education') ? ['Degree'] : [],
+]
 export const currentJob = (entries: Job[]) => entries.find(entry => entry.type === 'work' && /present|today|now|current/i.test(entry.year))
 
 /** The employer behind a project, but only when the work history names it too. Other clients stay private. */

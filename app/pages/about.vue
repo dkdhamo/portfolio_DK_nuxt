@@ -97,7 +97,7 @@ import { homepageIntro } from '#shared/intro'
 import { jobPoints } from '#shared/career'
 import { defaultHome, type Homepage } from '#shared/home'
 
-const { copy, links, seo } = useSiteLayout()
+const { copy, links, seo, share } = useSiteLayout()
 const BASE = SITE_URL
 const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
@@ -139,7 +139,7 @@ function choose(index: number) {
 
 const ogImage = computed(() => absoluteUrl(photo.value))
 const { seoTitle, seoDescription } = seo('about', `About Dhamodhara Kannan (DK), ${role.value}`, () => info.value?.bio ||
-  'Dhamodhara Kannan (DK) is a full-stack software engineer in Chennai who works with .NET, Node.js, React and TypeScript. Skills, experience and education.')
+  `Dhamodhara Kannan (DK), ${role.value}${info.value?.city ? ` in ${info.value.city}` : ''}. Skills, experience and education.`)
 
 useSeoMeta({
   title: seoTitle,
@@ -149,7 +149,7 @@ useSeoMeta({
     description: seoDescription.value,
     url: `${BASE}/about`,
     // The card shows the portrait that comes with the site. Another portrait is shared as it is.
-    image: photo.value === portrait ? absoluteUrl('/img/share/about.jpg') : ogImage.value,
+    image: share(photo.value === portrait ? '/img/share/about.jpg' : photo.value),
     type: 'profile',
   }),
 })

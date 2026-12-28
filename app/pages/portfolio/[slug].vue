@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-const {copy,blocks} = useSiteLayout()
+const { copy, blocks, share } = useSiteLayout()
 const hasStory = (key:string) => blocks('study').includes('story') && blocks('story').includes(key)
 import { defaultHome } from '#shared/home'
 
@@ -152,8 +152,8 @@ const gallery = computed((): string[] => {
 const nextProject = computed(() => project.value?.next ?? null)
 
 const ogImage = computed(() => {
-  const img = project.value?.presentation?.image || project.value?.thumbnailUrl || '/img/share/home.jpg'
-  return img.startsWith('http') ? img : new URL(img, BASE).href
+  const img = project.value?.presentation?.image || project.value?.thumbnailUrl
+  return img ? new URL(img, BASE).href : share('/img/share/home.jpg')
 })
 
 // Search results show about 60 characters, and the name should be among them.
@@ -167,7 +167,7 @@ const seoDescription = computed(() =>
   project.value.presentation?.description.trim() || metaDescription(
     project.value.summary ||
       [project.value.title, project.value.outcome].filter(Boolean).join(' — ') ||
-      `${project.value.title}, a project by Dhamodhara Kannan (DK), full-stack software engineer.`,
+      `${project.value.title}, a project by Dhamodhara Kannan (DK).`,
   ),
 )
 

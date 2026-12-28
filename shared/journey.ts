@@ -61,6 +61,15 @@ export type WorldSettings = {
   tested: number
 }
 export const defaultWorld: WorldSettings = { enabled: true, idleMotion: true, limit: 4096, values: 2_000_000, people: 2000, tested: 4000 }
+/** The names in the still picture of the career. The pictures of the search and the exam show the numbers of `defaultWorld`. */
+export const drawnSteps = ['TransPerfect', 'Codingmart Technologies', 'Degree']
+/** Stops whose still picture shows a number or name that the admin has changed. They use the picture without them. */
+export function outdatedStills(world: WorldSettings, steps: string[]) {
+  const same = (...keys: ('limit' | 'values' | 'people')[]) => keys.every(key => world[key] === defaultWorld[key])
+  // The scene has room for five steps.
+  const checks = { search: same('limit', 'values'), tests: same('people'), background: steps.slice(0, 5).join('\n') === drawnSteps.join('\n') }
+  return Object.entries(checks).filter(([, fine]) => !fine).map(([stop]) => stop)
+}
 /** The hall draws one figure per person, so it needs a ceiling. */
 export const mostPeople = 6000
 

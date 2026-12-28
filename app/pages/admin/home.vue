@@ -20,10 +20,10 @@
       </section>
       <details class="admin-card">
         <summary>Search and sharing</summary>
-        <p>Leave fields empty to use your profile and the DK share card.</p>
+        <p>Leave fields empty to use your profile and the DK share cards.</p>
         <label>Page title<input v-model="draft.seo.title" class="admin-input" maxlength="80" /></label>
         <label>Page description<textarea v-model="draft.seo.description" class="admin-input" rows="3" maxlength="180" /></label>
-        <AdminImageField v-model="draft.seo.image" label="Share image" hint="empty uses the DK share card" />
+        <AdminImageField v-model="draft.seo.image" label="Share image" hint="for Home, About, Projects and Contact. Empty uses the DK share cards, which say “full-stack software engineer” and “Chennai”" />
         <fieldset v-for="(name, key) in seoPages" :key="key">
           <legend>{{ name }} page</legend>
           <label>Page title<input v-model="draft.pages[key].title" class="admin-input" maxlength="80" /></label>

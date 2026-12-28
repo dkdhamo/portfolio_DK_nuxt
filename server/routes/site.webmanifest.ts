@@ -3,7 +3,7 @@ export default defineEventHandler(async event => {
   return sendBrand(event, 'application/manifest+json', JSON.stringify({
     name: 'Dhamodhara Kannan (DK)',
     short_name: 'DK',
-    description: 'Portfolio and case studies of Dhamodhara Kannan (DK), full-stack software engineer.',
+    description: 'Portfolio and case studies of Dhamodhara Kannan (DK).',
     start_url: '/',
     display: 'standalone',
     background_color: background,

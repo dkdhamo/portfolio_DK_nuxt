@@ -1,4 +1,5 @@
 import { walkthroughs, type Module } from '#shared/architecture'
+import { defaultWorld, drawnSteps } from '#shared/journey'
 import { projectMeta, type ProjectModel } from '#shared/projectMeta'
 import { BulkSearch, Crowd, Lookup, WorkerPool } from '#shared/sims'
 import { modelTones } from '../utils/skies'
@@ -22,7 +23,7 @@ const picture = (make: () => Scenery, width: number, height: number, text = 15):
  * A homepage stop with exactly the framing of the live scene, so 3D can take over unnoticed: `frameFor` and `resize` in world.ts.
  * Beside the text the picture has 55 % of the window, and the scene fills 54 %. In the band above the text the scene fills .84 of the height.
  */
-function stop(name: string, content: Content, phone = false): Picture {
+function stop(name: string, content: Content, phone = false, plain = false): Picture {
   const width = phone ? 624 : 900, height = phone ? 416 : 776, cut = Math.round(height * 2 * (phone ? .035 : .047))
   // A small view shows size * .8 / .92 of the scene in its height, or size * 1.16 in its width.
   const zoom = phone ? .92 / .84 * (1 + cut / height) : .55 / .54
@@ -37,25 +38,39 @@ function stop(name: string, content: Content, phone = false): Picture {
       update(0, 0, null)
       return {
         object, view: { ...view, size: view.size * zoom },
-        labels: labels.map(label => ({ text: label.text(), at: label.at, strong: label.strong })),
+        labels: labels.flatMap(label => {
+          const text = plain ? timeless(name, label.text()) : label.text()
+          return text ? { text, at: label.at, strong: label.strong } : []
+        }),
         update: (dt, time) => { update(dt, time, null); return false },
       }
     },
   }
 }
 
+/** The label without what the admin can change: "Limit: 4,096" is "Limit", and the steps of the career have no names. */
+function timeless(name: string, label: string) {
+  const words = name === 'background' ? '' : label.replace(/:? ?\d[\d,]* ?/, '')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 /** Everything that becomes a still picture. */
-export function pictures(settings: Pick<Content, 'projects' | 'roles' | 'scenes'> & { limit: number; values: number; people: number; tested: number }) {
+export function pictures(settings: Pick<Content, 'projects' | 'scenes'>) {
   const list: Record<string, Picture> = {}
   const content: Content = {
-    projects: settings.projects, roles: settings.roles, scenes: settings.scenes, step: () => 0, idle: false,
+    projects: settings.projects, roles: drawnSteps, scenes: settings.scenes, step: () => 0, idle: false,
     // Between two projects, so none stands in front and no name is drawn. Their order is the choice of the admin.
     chosen: () => .5,
-    bulk: new BulkSearch(settings.limit, settings.values), pool: new WorkerPool(), crowd: new Crowd(settings.people, settings.tested), lookup: new Lookup(),
+    bulk: new BulkSearch(defaultWorld.limit, defaultWorld.values), pool: new WorkerPool(), crowd: new Crowd(defaultWorld.people, defaultWorld.tested), lookup: new Lookup(),
   }
   for (const name of [...Object.keys(stations), ...Object.keys(content.scenes)]) {
     list[name] = stop(name, content)
     list[name + '-phone'] = stop(name, content, true)
+  }
+  // For the day when a number or an employer changes in the admin: `outdatedStills`.
+  for (const name of ['search', 'tests', 'background']) {
+    list[name + '-plain'] = stop(name, content, false, true)
+    list[name + '-plain-phone'] = stop(name, content, true, true)
   }
   // At 4:3 a picture is as large as the live scene in every box. The high pile has the shape of its box on the About page.
   for (const name of Object.keys(modelTones) as ProjectModel[]) list['model-' + name] = picture(() => modelScenery(name, modelTones[name]), 512, 384)

@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-const { copy, links, seo } = useSiteLayout()
+const { copy, links, seo, share } = useSiteLayout()
 import { defaultHome, type Homepage } from '#shared/home'
 import { homepageIntro } from '#shared/intro'
 import { contactError, contactLimits, type ContactField } from '#shared/contact'
@@ -83,7 +83,7 @@ provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.e
 const info = computed(() => data.value?.info)
 
 const { seoTitle, seoDescription } = seo('contact', `Contact Dhamodhara Kannan (DK), ${homepageIntro(info.value).role}`,
-  () => 'Contact Dhamodhara Kannan (DK) in Chennai, India, about engineering roles, contract work and collaboration. Replies within a couple of days.')
+  () => `Contact Dhamodhara Kannan (DK) ${info.value?.city ? `in ${info.value.city}, ` : ''}about engineering roles, contract work and collaboration. Replies within a couple of days.`)
 
 useSeoMeta({
   title: seoTitle,
@@ -92,7 +92,7 @@ useSeoMeta({
     title: seoTitle.value,
     description: seoDescription.value,
     url: `${BASE}/contact`,
-    image: absoluteUrl('/img/share/contact.jpg'),
+    image: share('/img/share/contact.jpg'),
   }),
 })
 
@@ -284,7 +284,7 @@ input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offs
 form.contactform p.arrived { scroll-margin-top: 96px; }
 /* The default layout names the part in the address before the scripts arrive. Browsers alone do that late, or not at all once the visitor scrolls. */
 .arrived:is(:target, .named) { display: block; }
-.send { justify-self: start; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
+.send { justify-self: start; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 22px; border: 2px solid var(--brand-line); border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
 .send:enabled:hover { background: var(--brand-light); }
 .send:disabled { cursor: default; } .send.sent { background: #8edfc0; }
 .send svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

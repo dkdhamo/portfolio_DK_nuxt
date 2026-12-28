@@ -32,11 +32,12 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stage canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
   .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .tags span {
-    position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; white-space: nowrap;
+    position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s;
+    max-width: min(24em, 100% - 12px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 3px 9px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .8125rem; font-weight: 500;
   }
   /* The visitor's own words, carried by the capsule. */
-  .tags .words { max-width: min(300px, 70vw); overflow: hidden; text-overflow: ellipsis; background: var(--brand); color: #1a0f07; font-weight: 650; }
+  .tags .words { max-width: min(300px, 70vw); background: var(--brand); color: #1a0f07; font-weight: 650; }
   .tags .strong { background: var(--paper); color: #14201e; font-size: .9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   .stop:focus { outline: none; }
@@ -83,7 +84,8 @@ body.home { margin: 0; background: var(--sky-intro); }
   .request input:focus { outline: none; }
   .request div:focus-within { outline: 3px solid var(--brand); outline-offset: 3px; }
   .stop :is(.request button, .main) { background: var(--brand); color: #1a0f07; }
-  .stop :is(.request button, button.main) { border: 2px solid var(--brand); }
+  .stop :is(.request button, button.main) { border: 2px solid transparent; }
+  .stop .request button { border-color: var(--brand-line); }
   .stop :is(.moves > *, .request button, .switch button) {
     display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 7px;
     font-size: 1rem; font-weight: 650; line-height: 1.2; text-decoration: none; cursor: pointer; box-shadow: none;
@@ -93,7 +95,7 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop .moves { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .stop .moves > :not(.main, .switch) { background: none; border: 1.5px solid #ffffff73; color: var(--paper); }
   .stop .moves > :not(.main, .switch):hover { border-color: var(--paper); background: #ffffff14; }
-  .stop :is(.main, .request button):hover { background: var(--brand-light); border-color: var(--brand-light); }
+  .stop :is(.main, .request button):hover { background: var(--brand-light); }
   .stop button:disabled { opacity: .55; cursor: default; }
   .stop .tools { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 20px 0 0; font-size: .9375rem; color: #cfdcd5; }
   .stop .more { display: flex; flex-wrap: wrap; gap: 4px 22px; }
@@ -155,7 +157,7 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop .kicker { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0 0 12px; font-weight: 600; color: var(--paper); }
   .kicker span { font-weight: 450; color: #d5d8d2; }
   .walk { margin-top: 22px; padding: 14px 18px 16px; border-radius: 10px; background: #0000004d; }
-  .walk ol { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .walk ol { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
   .walk li { flex: 1; padding-top: 8px; border-top: 4px solid #ffffff38; font-size: .875rem; font-weight: 550; color: #d5d8d2; }
   .walk .lit { border-color: var(--brand); color: var(--paper); }
   .stop .walk p { margin-top: 12px; min-height: 4.2em; color: var(--paper); font-weight: 600; line-height: 1.4; }
@@ -164,10 +166,10 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop .note a:hover { color: var(--paper); }
 
   .roles { list-style: none; margin: 20px 0 0; padding: 0; }
-  .roles li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid #ffffff38; }
+  .roles li { display: grid; overflow-wrap: anywhere; grid-template-columns: 1fr fit-content(60%); gap: 2px 16px; padding: 12px 0; border-top: 1px solid #ffffff38; }
   .roles b { font-size: 1.0625rem; }
   .roles span { grid-area: 2 / 1 / 3 / -1; color: #dbe4ec; }
-  .roles time { grid-column: 2; font-size: .9375rem; color: #dbe4ec; white-space: nowrap; }
+  .roles time { grid-column: 2; font-size: .9375rem; color: #dbe4ec; text-align: right; }
   .skills { margin: 12px 0 0; display: grid; gap: 8px; }
   .skills div { display: grid; grid-template-columns: 170px 1fr; gap: 14px; font-size: .9375rem; }
   .skills dt { font-weight: 600; }
@@ -186,10 +188,10 @@ body.home { margin: 0; background: var(--sky-intro); }
   /* Text that a visitor made much larger than usual for this width: columns become rows, so nothing is cut off. */
   @container (max-width: 16em) {
     .crew, .skills div, .roles li, .receipt dl div { grid-template-columns: minmax(0, 1fr); }
-    .roles :is(span, time) { grid-area: auto; white-space: normal; }
+    .roles :is(span, time) { grid-area: auto; text-align: left; }
     .picks button { flex-wrap: wrap; gap: 0 14px; }
     .picks small { max-width: 100%; text-align: left; }
-    .dial label, .walk ol { flex-wrap: wrap; }
+    .dial label { flex-wrap: wrap; }
     .walk li { flex: 1 0 auto; }
   }
 
@@ -222,8 +224,9 @@ body.home { margin: 0; background: var(--sky-intro); }
     .trace { position: fixed; inset: auto 0 0; z-index: 5; display: flex; gap: 14px; align-items: stretch; background: var(--shade); padding: 0 var(--gutter); container-type: inline-size; }
     .trace ol { flex: 1; display: flex; list-style: none; margin: 0; padding: 0; }
     .trace a { display: flex; justify-content: space-between; align-items: center; gap: 6px; height: 54px; padding: 0 10px 0 0; margin-right: 6px; border-top: 4px solid #ffffff2e; color: #cdd5d0; text-decoration: none; font-size: min(.875rem, 1.56vw); font-weight: 550; }
-    /* Equal parts, but a long name keeps the room it needs. */
-    .trace li { flex: 1 1 0; min-width: max-content; }
+    /* Equal parts, but a longer word gets more room, up to a tenth of the bar. A longer name takes two lines, and ends with dots after that. */
+    .trace li { flex: 1 1 0; min-width: min-content; }
+    .trace li:not(.part) span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; max-width: 9.6cqi; overflow-wrap: break-word; }
     /* Project stops are ticks after "Projects". Pointing at one shows its name. */
     .trace .part { flex: 0 1 28px; min-width: 10px; position: relative; }
     .trace .part a { padding: 0; margin-right: 4px; }

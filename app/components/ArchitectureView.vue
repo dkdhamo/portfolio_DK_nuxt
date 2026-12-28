@@ -85,7 +85,7 @@ button { min-height: 46px; padding: 0 16px; border-radius: 7px; font: inherit; f
 .advance { display: flex; flex-wrap: wrap; gap: 8px; }
 .advance button { border: 1.5px solid #14201e; background: none; color: #14201e; }
 .advance button:enabled:hover { background: #14201e14; }
-.advance .next { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
+.advance .next { background: var(--brand); border-color: var(--brand-line); color: #1a0f07; }
 .advance .next:enabled:hover { background: var(--brand-light); }
 .advance button:disabled { opacity: .45; cursor: default; }
 .stages { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff1c; margin: 18px 0 0; }

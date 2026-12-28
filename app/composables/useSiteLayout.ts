@@ -14,5 +14,7 @@ export function useSiteLayout() {
       seoDescription: computed(() => site.value.pages[page].description.trim() || metaDescription(description())),
     }
   }
-  return { blocks, copy: computed(() => site.value.layout.copy), links: computed(() => site.value.links), theme: computed(() => site.value.theme), seo }
+  /** The picture for shared links. One from the Site editor counts for every page. */
+  const share = (card: string) => absoluteUrl(site.value.seo?.image || card)
+  return { blocks, share, copy: computed(() => site.value.layout.copy), links: computed(() => site.value.links), theme: computed(() => site.value.theme), seo }
 }

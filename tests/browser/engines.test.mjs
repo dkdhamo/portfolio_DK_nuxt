@@ -18,7 +18,7 @@ for (const engine of [firefox, webkit]) {
       return url.pathname.startsWith('/api/track') ? route.fulfill({ status: 204 }) : route.continue()
     })
     await page.goto(base.href, { waitUntil: 'networkidle' })
-    const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width)
     await fits()
     await page.locator('#request').fill('Why did a test fail?')
     await page.keyboard.press('Enter')

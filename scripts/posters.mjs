@@ -1,6 +1,7 @@
 // Makes the still pictures that visitors see before 3D loads and whenever it is off.
 // Each file holds two pictures, one below the other: the neutral scene, and a mark of the parts in the accent colour,
 // which the browser colours. Names that end in "-phone" are for the band above the text on phones and tablets.
+// "-plain" pictures have no employers and no numbers. The page shows them once these change in the admin.
 // Run it after changing a scene, against the development server:
 //   npm run dev:local      then      node scripts/posters.mjs http://localhost:3000 [part of a name]
 import { chromium } from 'playwright-core'
@@ -21,13 +22,11 @@ await page.evaluate(() => document.fonts.ready)
 
 const names = await page.evaluate(async only => {
   const [viewer, pictures, { keepApart }] = await Promise.all(['viewer', 'pictures', 'tags'].map(name => import(`/_nuxt/world/${name}.ts`)))
-  const get = path => fetch(path).then(answer => answer.json())
-  const [home, projects, entries] = await Promise.all(['/api/content/home', '/api/projects', '/api/content/experience'].map(get))
+  const projects = await (await fetch('/api/projects')).json()
   const list = pictures.pictures({
-    ...home.world, scenes: pictures.builtIn(),
+    scenes: pictures.builtIn(),
     // The homepage shows the first six.
     projects: projects.slice(0, 6).map(project => ({ title: project.title, model: pictures.modelOf(project) })),
-    roles: entries.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0].trim() || entry.title),
   })
   // White parts multiplied by the accent colour look like the live ones. Not quite white, because other parts are white too.
   document.querySelector('.public-site').style.setProperty('--brand', '#fffffe')

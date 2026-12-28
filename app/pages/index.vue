@@ -41,7 +41,8 @@
 <script setup lang="ts">
 import '~/assets/css/journey.css'
 import { homepageIntro } from '#shared/intro'
-import { yearsWorked } from '#shared/career'
+import { careerSteps, yearsWorked } from '#shared/career'
+import { outdatedStills } from '#shared/journey'
 import { resumeUrl } from '#shared/resume'
 import { originOf, projectMeta } from '#shared/projectMeta'
 import { projectScenes, stepAt } from '#shared/scenes'
@@ -110,12 +111,14 @@ const labels = computed<Record<string, string>>(() => ({
   ...Object.fromEntries(Object.entries(home.value.stops).map(([key, stop]) => [key, stop.label])),
 }))
 const names = computed(() => blocks('homepage').flatMap(name => name === 'scenes' ? Object.keys(scenes.value) : [name]))
-const stops = computed(() => names.value.map(name => scenes.value[name] ? { name, label: scenes.value[name]!.title, part: true } : { name, label: labels.value[name]! }))
+const steps = computed(() => careerSteps(entries.value))
+const old = computed(() => outdatedStills(home.value.world, steps.value))
+const stops = computed(() => names.value.map(name => scenes.value[name] ? { name, label: scenes.value[name]!.title, part: true } : { name, label: labels.value[name]!, outdated: old.value.includes(name) }))
 const afterScenes = computed(() => { const list = blocks('homepage'); return list[list.indexOf('scenes') + 1] })
 provide(stopsKey, stops)
 const content = computed(() => ({
   projects: projects.value.map(project => ({ title: project.title, model: project.meta.model })),
-  roles: entries.value.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0]!.trim() || entry.title),
+  roles: steps.value,
   scenes: Object.fromEntries(Object.entries(scenes.value).map(([name, { slug, meta, flow }]) => [name, { slug, model: meta.model, flow }])),
   idle: home.value.world.idleMotion,
 }))

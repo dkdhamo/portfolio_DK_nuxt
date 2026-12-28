@@ -57,6 +57,8 @@ export function canLose3D() {
   window.take3D = away => { for (const one of switches) if (away) one.loseContext(); else one.restoreContext() }
 }
 
-export async function checkWidth(page) {
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+/** `innerWidth` is no measure here: on a phone it grows together with a page that is too wide. */
+export async function checkWidth(page, message) {
+  const { width } = page.viewportSize(), wide = await page.evaluate(() => document.documentElement.scrollWidth)
+  assert.ok(wide <= width, message ?? `the page is ${wide} px wide in a window of ${width} px`)
 }
