@@ -18,6 +18,26 @@ export function describeChange(action: string, target: string): string {
   return verb + ' ' + thing[0]
 }
 
+const sources: Record<string, string[]> = {
+  LinkedIn: ['linkedin', 'linkedin app', 'linkedin.com', 'lnkd.in', 'com.linkedin.android'],
+  GitHub: ['github', 'github.com', 'com.github.android'],
+  Gmail: ['gmail', 'mail.google.com', 'com.google.android.gm'],
+  'Google Docs': ['docs.google.com'],
+  Google: ['google', 'google app', 'google.com', 'com.google.android.googlequicksearchbox'],
+  WhatsApp: ['whatsapp', 'whatsapp.com', 'wa.me', 'com.whatsapp', 'com.whatsapp.w4b'],
+  Telegram: ['telegram', 'telegram app', 'telegram.org', 't.me', 'org.telegram.messenger', 'org.telegram.messenger.web'],
+  Instagram: ['instagram', 'instagram app', 'instagram.com', 'com.instagram.android'],
+  Facebook: ['facebook', 'facebook app', 'facebook.com', 'com.facebook.katana'],
+  X: ['twitter', 'x', 'x.com', 'twitter.com', 't.co', 'com.twitter.android'],
+}
+const known = new Map(Object.entries(sources).flatMap(([name, all]) => all.map(one => [one, name] as const)))
+
+/** One name for a site, its short links, its app, and a tag like ?utm_source=linkedin. Any other source keeps its own name. */
+export function sourceName(source: string): string {
+  const plain = source.trim().toLowerCase().replace(/^(?:www\.)?google\.[a-z.]+$/, 'google')
+  return known.get(plain) ?? known.get(plain.replace(/^[^.]+\./, '')) ?? source
+}
+
 const links: Record<string, string> = {
   cta_explore_work: 'Projects', cta_get_in_touch: 'Contact', cta_more_about_me: 'About', cv_download: 'Resume',
   email_click: 'Email address', phone_click: 'Phone number', 'social:linkedin': 'LinkedIn', 'social:github': 'GitHub',

@@ -1,9 +1,7 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   if (!to.path.startsWith('/admin')) return
-  if (to.path === '/admin/login') return
 
-  const { loggedIn } = useUserSession()
-  if (!loggedIn.value) {
-    return navigateTo('/admin/login')
-  }
+  const { ready, loggedIn, fetch } = useUserSession()
+  if (!ready.value) await fetch()
+  if (to.path !== '/admin/login' && !loggedIn.value) return navigateTo('/admin/login')
 })

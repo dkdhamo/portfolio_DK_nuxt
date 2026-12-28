@@ -3,8 +3,8 @@
     <h2 id="tests-title">{{ stop.title }}</h2>
     <p>{{ stop.detail }}</p>
     <div class="dial">
-      <label for="people">People online <output for="people">{{ count(Math.round(crowd.shown)) }}</output></label>
-      <input id="people" type="range" min="0" :max="crowd.tested" step="50" :value="crowd.goal" @input="journey.setCrowd(+($event.target as HTMLInputElement).value)" />
+      <label for="people">People online <output for="people" aria-live="off">{{ count(Math.round(crowd.shown)) }}</output></label>
+      <input id="people" type="range" min="0" :max="crowd.tested" step="50" :value="crowd.goal" :aria-valuetext="count(crowd.goal) + ' people'" @input="journey.setCrowd(+($event.target as HTMLInputElement).value)" />
     </div>
     <div class="moves"><div class="switch" role="group" aria-label="How many people">
       <button type="button" :aria-pressed="crowd.goal === crowd.people" @click="show(crowd.people)">Live exam: {{ count(crowd.people) }}</button>

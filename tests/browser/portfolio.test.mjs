@@ -363,6 +363,18 @@ test('only the public email address leaves the server', async t => {
   assert.equal(info.email, '')
 })
 
+test('public pages never know who is signed in, and the admin asks for it', async t => {
+  const page = await visit(t, '/about', 1280), asked = []
+  page.on('request', request => { if (request.url().includes('/_auth/')) asked.push(request.url()) })
+  for (const path of ['/', '/about', '/portfolio', '/portfolio/azure-devops-mcp-server', '/contact']) {
+    assert.doesNotMatch(await (await page.request.get(new URL(path, page.url()).href)).text(), /nuxt-session|nuxt-auth/, path)
+  }
+  await page.reload({ waitUntil: 'networkidle' })
+  assert.deepEqual([asked, await page.context().cookies()], [[], []])
+  await page.goto(new URL('/admin/analytics', page.url()).href)
+  assert.equal(new URL(page.url()).pathname, '/admin/login')
+})
+
 test('a message the server refuses says what to do', async t => {
   const page = await visit(t, '/contact', 1280, { disableGL: true })
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)

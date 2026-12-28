@@ -104,7 +104,7 @@ const photo = computed(() => {
 // ── The journey ──
 const journey = createJourney(home.value.world)
 provide(journeyKey, journey)
-provide(publishedKey, computed(() => new Set((projectsFetch.data.value ?? []).map(project => project.slug))))
+provide(publishedKey, computed(() => new Map((projectsFetch.data.value ?? []).map(project => [project.slug, project.title]))))
 // The admin preview changes these while the page is open.
 watch(() => home.value.world, settings => { journey.configure(settings); if (!settings.enabled) wanted.value = false }, { deep: true })
 const labels = computed<Record<string, string>>(() => ({

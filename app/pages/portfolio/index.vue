@@ -155,7 +155,7 @@ h2 { font-size: min(clamp(1.3rem, 1.6vw, 1.5rem), 9vw); font-weight: 670; font-s
 p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
 .stack-list { font-size: .9375rem; color: #d4d5ce; }
 .pathway { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 0; margin: 14px 0 0; list-style: none; font-size: .9375rem; font-weight: 600; }
-.pathway li + li::before { content: '→'; margin-inline: 9px; font-weight: 400; }
+.pathway li + li::before { content: '→'; content: '→' / ''; margin-inline: 9px; font-weight: 400; }
 .read { margin-top: auto; padding-top: 20px; font-weight: 650; }
 .read { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .pf-card:is(:hover, :focus-visible) .read { color: var(--brand-soft); }

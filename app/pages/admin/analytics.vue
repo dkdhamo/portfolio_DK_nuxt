@@ -117,6 +117,7 @@
               <span class="an-bar__count">{{ fmt(row.count) }}</span>
             </li>
           </ul>
+          <p v-if="panel.tags" class="an-note">Do you want to see how often one of your own links is used? End it with a name, for example <code class="an-tag">?utm_source=resume</code> in your resume. Its visits are then listed as “resume”.</p>
         </div>
       </div>
     </div>
@@ -149,7 +150,8 @@
       Cookie-free and no permission prompts: no cookie is set, no IP address is stored, and
       visitors are counted with a salted hash that changes every day, so the same person is
       not traceable across days. Location is city-level from the CDN, never GPS. Bots are
-      filtered out and <code>/admin</code> is never recorded.
+      filtered out, <code>/admin</code> is never recorded, and your own visits do not count
+      while you are signed in here.
     </p>
     </div>
   </div>
@@ -205,9 +207,10 @@ const yTicks = computed(() => {
 const panels = computed(() => [
   { title: 'Top pages', rows: breakdowns.value.pages ?? [] },
   {
-    title: 'Referrers',
+    title: 'Where visits come from',
     rows: breakdowns.value.referrers ?? [],
-    format: (v: string) => v || 'Direct / typed in',
+    format: (v: string) => v || 'Typed in, or an app that does not say',
+    tags: true,
   },
   {
     title: 'Countries',
@@ -344,8 +347,10 @@ function countryName(code: string) {
   margin-top: 4px;
 }
 .an-note code { background: #eee; padding: 1px 5px; border-radius: 3px; }
+.an-bars + .an-note { margin: 12px 0 0; }
 .an-more { margin-top: 14px; }
 .an-note code { white-space:normal; overflow-wrap:anywhere; }
+.an-note .an-tag { white-space:nowrap; }
 .an-header { gap:8px; }
 .an-range { flex-wrap:wrap; }
 @media(max-width:640px) {

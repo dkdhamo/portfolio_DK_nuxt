@@ -6,6 +6,8 @@ button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 img, svg { vertical-align: middle; }
 /* Line breaks and empty lines typed in the admin show on the page. Every other rule wins over this one. */
 :where(.public-site p, .public-site dd) { white-space: pre-line; }
+/* No single word on a last line, in browsers that know how. */
+:where(.public-site p, .public-site dd, .public-site li) { text-wrap: pretty; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--brand, #ffb400); outline-offset: 3px; border-radius: 3px; }
 

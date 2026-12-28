@@ -8,12 +8,12 @@
         </button>
         <div v-show="i === journey.chosen.value">
           <p>{{ project.summary }}</p>
-          <NuxtLink prefetch-on="interaction" :to="'/portfolio/' + project.slug" :data-track="'case_study:' + project.slug">Read the case study <span aria-hidden="true">→</span></NuxtLink>
+          <NuxtLink prefetch-on="interaction" :to="'/portfolio/' + project.slug" :data-track="'case_study:' + project.slug">Read the case study<span class="sr-only">: {{ project.title }}</span> <span aria-hidden="true">→</span></NuxtLink>
         </div>
       </li>
     </ul>
     <p v-if="!projects.length">Projects are on their way.</p>
-    <p class="more"><NuxtLink prefetch-on="interaction" to="/portfolio">{{ total > projects.length ? 'See all ' + total + ' projects' : 'Compare all projects' }} <span aria-hidden="true">→</span></NuxtLink></p>
+    <p class="more"><NuxtLink prefetch-on="interaction" to="/portfolio">{{ total > projects.length ? 'See all ' + total + ' projects' : 'Compare all projects' }}&nbsp;<span aria-hidden="true">→</span></NuxtLink></p>
   </JourneyStop>
 </template>
 

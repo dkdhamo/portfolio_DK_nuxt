@@ -33,6 +33,10 @@ export default defineEventHandler(async (event) => {
 
   enforceLimit(event, limit, 'Too many events')
 
+  // My own visits say nothing about the audience, so they do not count while I am signed in.
+  // Without the cookie nobody is asked: looking for a session would start one, and visitors get no cookie.
+  if (getCookie(event, 'nuxt-session') && (await getUserSession(event)).user) return { ok: true }
+
   const body = await readJson(event, 8192).catch(() => null) as Record<string, any> | null
   if (!body || typeof body !== 'object') {
     throw createError({ statusCode: 400, message: 'Invalid payload' })

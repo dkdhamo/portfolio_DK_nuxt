@@ -3,7 +3,7 @@
     <h2 id="search-title">{{ stop.title }}</h2>
     <p>{{ stop.detail }}</p>
     <div class="dial">
-      <label for="values">Values to search <output for="values">{{ count(bulk.values) }}</output></label>
+      <label for="values">Values to search <output for="values" aria-live="off">{{ count(bulk.values) }}</output></label>
       <input id="values" type="range" min="0" max="100" :value="position" :aria-valuetext="count(bulk.values) + ' values'" @input="pick" />
     </div>
     <dl ref="results" class="fates">

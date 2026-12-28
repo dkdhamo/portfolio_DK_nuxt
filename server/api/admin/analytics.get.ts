@@ -2,6 +2,7 @@ import { useDb } from '../../database/client'
 import { analyticsEvents } from '../../database/schema'
 import { and, desc, eq, gte, ne, sql } from 'drizzle-orm'
 import { dayAt, homeOffset, startOfDay } from '../../../shared/time'
+import { sourceName } from '../../../shared/activity'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -21,8 +22,8 @@ export default defineEventHandler(async (event) => {
   // to go through SQLite's date functions rather than string slicing.
   const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch', ${sql.raw(`'+${homeOffset} minutes'`)})`
 
-  /** The site that led here, or the utm_source tag of a shared link. */
-  const source = sql<string>`coalesce(nullif(${analyticsEvents.referrerHost}, ''), ${analyticsEvents.utmSource})`
+  /** The utm_source tag of a shared link, the site that led here, or the app that opened the page. */
+  const source = sql<string>`coalesce(nullif(${analyticsEvents.utmSource}, ''), nullif(${analyticsEvents.referrerHost}, ''), case when ${analyticsEvents.browser} like '% app' then ${analyticsEvents.browser} else '' end)`
 
   const [
     daily,
@@ -67,14 +68,14 @@ export default defineEventHandler(async (event) => {
       .orderBy(desc(sql`count(*)`))
       .limit(15),
 
-    // Without both, the visitor typed the address or came from an app that does not name itself.
+    // Without all three, the visitor typed the address or came from an app that does not name itself.
     db
       .select({ label: source, count: sql<number>`count(*)` })
       .from(analyticsEvents)
       .where(and(inRange, eq(analyticsEvents.eventType, 'pageview'), ne(analyticsEvents.referrerHost, own)))
       .groupBy(source)
       .orderBy(desc(sql`count(*)`))
-      .limit(15),
+      .limit(500),
 
     db
       .select({ label: analyticsEvents.country, count: sql<number>`count(*)` })
@@ -142,6 +143,10 @@ export default defineEventHandler(async (event) => {
       .limit(100),
   ])
 
+  /** A site, its short links and its app are one source. */
+  const sources = new Map<string, number>()
+  for (const { label, count } of topReferrers) sources.set(sourceName(label), (sources.get(sourceName(label)) ?? 0) + count)
+
   // SQLite only returns days that actually have rows; the chart needs a
   // continuous axis, so fill the gaps with zeroes.
   const series: { day: string; views: number; visitors: number }[] = []
@@ -163,7 +168,7 @@ export default defineEventHandler(async (event) => {
     },
     breakdowns: {
       pages: topPages,
-      referrers: topReferrers,
+      referrers: [...sources].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count).slice(0, 15),
       countries: topCountries,
       browsers,
       devices,
@@ -171,6 +176,6 @@ export default defineEventHandler(async (event) => {
       clickTargets,
     },
     // Within the site, the page before is not a source.
-    recent: recent.map(row => ({ ...row, source: row.eventType === 'click' || row.source === own ? '' : row.source || 'direct' })),
+    recent: recent.map(row => ({ ...row, source: row.eventType === 'click' || row.source === own ? '' : sourceName(row.source) || 'direct' })),
   }
 })

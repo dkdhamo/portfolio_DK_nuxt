@@ -75,14 +75,14 @@ export function createJourney(settings: WorldSettings) {
     },
     choose(index: number) { chosen.value = index; wake() },
     /** Shows the result of a press. On phones the scene or the bottom bar can cover it. */
-    show(result?: Element | null) { this.heading = ''; reveal(result) },
+    show(result?: Element | null, core?: Element | null) { this.heading = ''; reveal(result, core) },
   }
 }
 export type ProjectStop = { slug: string; /** The name its still picture is saved under. */ origin: string; title: string; summary: string; employer?: string; meta: ProjectMeta; flow?: Walkthrough }
 export type Journey = ReturnType<typeof createJourney>
 export const journeyKey: InjectionKey<Journey> = Symbol('journey')
-/** Slugs of the projects visitors can open. */
-export const publishedKey: InjectionKey<Ref<Set<string>>> = Symbol('published')
+/** Slugs and titles of the projects visitors can open. */
+export const publishedKey: InjectionKey<Ref<Map<string, string>>> = Symbol('published')
 /** The stops in page order, with their names. */
 export const stopsKey: InjectionKey<Ref<{ name: string; label: string; part?: boolean; /** Its still picture is out of date. */ outdated?: boolean }[]>> = Symbol('stops')
 export const useJourney = () => inject(journeyKey)!

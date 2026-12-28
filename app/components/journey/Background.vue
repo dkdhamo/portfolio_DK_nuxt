@@ -18,7 +18,7 @@
         <dl class="skills"><div v-for="item in expertise" :key="item.name"><dt>{{ item.name }}</dt><dd>{{ item.stack }}</dd></div></dl>
       </template>
     </SiteBlocks>
-    <p class="more"><NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">{{ copy.about }} <span aria-hidden="true">→</span></NuxtLink>
+    <p class="more"><NuxtLink prefetch-on="interaction" to="/about" data-track="cta_more_about_me">{{ copy.about }}&nbsp;<span aria-hidden="true">→</span></NuxtLink>
       <a :href="resume" target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a></p>
   </JourneyStop>
 </template>

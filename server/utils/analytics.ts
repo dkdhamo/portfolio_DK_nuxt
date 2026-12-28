@@ -17,6 +17,13 @@ export function parseUserAgent(ua: string, touchPoints: unknown = 0) {
   let browser = 'Unknown'
   let browserVersion = ''
   const browserTests: [string, RegExp][] = [
+    // Apps open links in a window of their own. It looks like Chrome on Android and has no browser name on an iPhone.
+    ['LinkedIn app', /LinkedInApp/],
+    ['Instagram app', /Instagram/],
+    ['Facebook app', /FBA[NV]\//],
+    ['Telegram app', /Telegram/],
+    ['Google app', /GSA\//],
+    ['App without a name', /; wv\)/],
     ['Edge', /Edg(?:e|A|iOS)?\/([\d.]+)/],
     ['Opera', /(?:OPR|Opera)\/([\d.]+)/],
     ['Samsung Internet', /SamsungBrowser\/([\d.]+)/],
@@ -24,6 +31,7 @@ export function parseUserAgent(ua: string, touchPoints: unknown = 0) {
     // Chrome on iOS is CriOS; real Safari has Version/x before Safari/x
     ['Chrome', /(?:Chrome|CriOS)\/([\d.]+)/],
     ['Safari', /Version\/([\d.]+).*Safari/],
+    ['App without a name', /(?:iPhone|iPad|iPod).*AppleWebKit/],
   ]
   for (const [name, re] of browserTests) {
     const m = s.match(re)
@@ -57,12 +65,15 @@ export function parseUserAgent(ua: string, touchPoints: unknown = 0) {
 /**
  * Crawlers and uptime checks would otherwise dominate the numbers for a
  * small site — a portfolio gets more bot traffic than human traffic.
+ *
+ * Every browser starts with "Mozilla/5.0". A program that fetches a link
+ * preview for a chat starts with its own name. The names of chat apps are not
+ * in the list, because people open links inside those apps. Cubot is a phone.
  */
-const BOT_RE = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|showyoubot|outbrain|pinterest|vkshare|W3C_Validator|whatsapp|telegram|discord|slack|lighthouse|headless|preview|monitor|uptime|curl|wget|python-requests|axios|got\/|node-fetch/i
+const BOT_RE = /(?<!cu)bot|crawl|spider|compatible;|https?:|facebookexternalhit|preview|headless|lighthouse|screenshot|gtmetrix|ptst\/|monitor|uptime/i
 
 export function isBot(ua: string): boolean {
-  if (!ua) return true // no UA at all is not a real browser
-  return BOT_RE.test(ua)
+  return !ua.startsWith('Mozilla/5.0') || BOT_RE.test(ua)
 }
 
 /**

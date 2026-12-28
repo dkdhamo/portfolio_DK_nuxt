@@ -109,6 +109,9 @@ export default defineNuxtConfig({
     },
   },
 
+  // Only the admin asks who is signed in (app/middleware/admin-auth.global.ts). A public page is built once and kept for every visitor, so it must not know.
+  auth: { loadStrategy: 'none' },
+
   runtimeConfig: {
     session: { password: '', maxAge: 28800, cookie: { httpOnly: true, sameSite: 'lax' } },
     tursoUrl: process.env.TURSO_DATABASE_URL,

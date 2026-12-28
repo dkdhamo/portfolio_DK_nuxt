@@ -4,7 +4,7 @@
       <StillPicture :name="file" :width="model ? 512 : 900" :height="model ? 384 : 776" :phone="!model" :eager="first" :urgent="first" />
       <p v-if="hint" class="hint"><TouchText :text="hint" /></p>
     </div>
-    <div class="panel"><slot /><a v-if="next" class="next" :href="'#' + next.name">Next: {{ next.label }} <span aria-hidden="true">↓</span></a></div>
+    <div class="panel"><slot /><a v-if="next" class="next" :href="'#' + next.name">Next: {{ next.label }}&nbsp;<span aria-hidden="true">↓</span></a></div>
   </section>
 </template>
 

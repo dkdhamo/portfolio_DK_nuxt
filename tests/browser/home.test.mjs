@@ -114,7 +114,7 @@ test('a typed question travels to the assistant and gets a sourced answer', asyn
   await arrived(page, 'ai')
   const answer = page.locator('.answer')
   await answer.getByText('Source:').waitFor()
-  assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), 'Where can I check a build canary?')
+  assert.equal(await answer.locator('.asked').innerText(), '“Where can I check a build canary?”')
   assert.ok(!sent.some(text => text.includes('canary')), 'the question stays in the browser')
   await page.getByRole('button', { name: 'How do I undo a release?' }).press('Enter')
   await answer.getByText('redeploy the last stable version').waitFor()
@@ -381,7 +381,7 @@ test('the example in the start field fits a small phone, the assistant can answe
   await arrived(page)
   await show(page, 'ai')
   await answer.getByText('Source: my skills').waitFor()
-  assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), example)
+  assert.equal(await answer.locator('.asked').innerText(), `“${example}”`)
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await field.fill('whats ur linkedin?')
   await field.press('Enter')
@@ -396,7 +396,7 @@ test('the example in the start field fits a small phone, the assistant can answe
 test('more questions can be typed at the assistant, also before the scripts arrive, and the same question can be sent again', async t => {
   let release
   const wait = new Promise(done => { release = done })
-  const page = await visit(t, '/about', 1366, { ...no3D, reducedMotion: 'reduce' }), field = page.locator('#ask'), answer = page.locator('.answer strong'), pressed = page.locator('.questions [aria-pressed=true]')
+  const page = await visit(t, '/about', 1366, { ...no3D, reducedMotion: 'reduce' }), field = page.locator('#ask'), answer = page.locator('.answer strong'), asked = page.locator('.asked')
   await page.route(/\/_nuxt\/.*\.js/, async route => { await wait; await route.fallback() })
   await page.goto(new URL('/', page.url()).href, { waitUntil: 'commit' })
   // Nobody can type before the styles are there, because the page is still empty.
@@ -406,7 +406,7 @@ test('more questions can be typed at the assistant, also before the scripts arri
   await field.press('Enter')
   release()
   await answer.filter({ hasText: 'I am based in' }).waitFor()
-  assert.equal(await pressed.innerText(), 'Where do you live?')
+  assert.equal(await asked.innerText(), '“Where do you live?”')
   // With a real keyboard the next question follows at once. An empty field asks its example.
   await field.fill('Can I see your resume?')
   await field.press('Enter')
@@ -415,8 +415,7 @@ test('more questions can be typed at the assistant, also before the scripts arri
   assert.equal(await page.evaluate(() => document.activeElement.id), 'ask')
   await page.keyboard.press('Enter')
   await answer.filter({ hasText: /^Mostly / }).waitFor()
-  assert.equal(await pressed.innerText(), await field.getAttribute('placeholder'))
-  assert.equal(await page.locator('.questions button').count(), 4)
+  assert.equal(await asked.innerText(), `“${await field.getAttribute('placeholder')}”`)
   // From the start, twice the same question with another one in between.
   for (const between of ['Did build 42 pass?', '']) {
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
@@ -426,6 +425,57 @@ test('more questions can be typed at the assistant, also before the scripts arri
     await answer.filter({ hasText: 'Kafka' }).waitFor()
     if (between) { await page.getByRole('button', { name: between }).click(); await answer.filter({ hasNotText: 'Kafka' }).waitFor() }
   }
+  await checkWidth(page)
+})
+
+test('the assistant fits a laptop window, and only what is below an answer moves', async t => {
+  const place = page => page.evaluate(() => {
+    const box = part => document.querySelector(part).getBoundingClientRect()
+    return { above: ['#ai h2', '#ai .questions', '#ai .answer'].map(part => Math.round(box(part).top + scrollY)), field: box('#ask').top + scrollY, end: box('#ai .note').bottom, fieldEnd: box('#ai .request').bottom, bar: box('.trace').top, view: box('#ai .view').height }
+  })
+  for (const [width, height] of [[1440, 789], [1366, 641], [1280, 593]]) {
+    const page = await visit(t, '/', width, { ...no3D, viewport: { width, height } })
+    await page.evaluate(() => document.getElementById('ai').scrollIntoView({ behavior: 'instant' }))
+    const start = await place(page)
+    assert.ok(start.fieldEnd <= start.bar && (height < 600 || start.end <= start.bar), `${width} x ${height}: the field ends at ${start.fieldEnd}, the text at ${start.end}, the bar starts at ${start.bar}`)
+    // The picture and its hint belong to the window, however long the text is.
+    assert.ok(start.view <= height + 1, 'the scene is ' + start.view + ' px high')
+    let last = start
+    for (const question of ['Which databases do you know?', 'Where do you live?']) {
+      await page.locator('#ask').fill(question)
+      await page.locator('#ask').press('Enter')
+      await page.locator('.talk').getByText('Looking it up').waitFor()
+      const waiting = await place(page)
+      if (last !== start) assert.ok(Math.abs(waiting.field - last.field) < 1, `the field moved from ${last.field} to ${waiting.field}`)
+      await page.locator('.talk').getByText('Source:').waitFor()
+      last = await place(page)
+      assert.deepEqual([waiting.above, last.above], [start.above, start.above])
+    }
+    await page.close()
+  }
+})
+
+test('every link says where it leads, changing numbers stay quiet, and no arrow stands alone', async t => {
+  const page = await visit(t, '/', 320, { ...no3D, reducedMotion: 'reduce' })
+  await page.evaluate(() => { for (const part of document.querySelectorAll('.picks li > div')) part.style.display = 'block' })
+  await page.locator('#ask').fill('What is your favourite pizza?')
+  await page.locator('#ask').press('Enter')
+  await page.getByRole('button', { name: 'Send this question to me instead' }).waitFor()
+  const { twice, loud, alone } = await page.evaluate(() => {
+    const places = {}, alone = []
+    for (const link of document.querySelectorAll('main a')) {
+      const name = [...link.childNodes].filter(node => node.ariaHidden !== 'true').map(node => node.textContent).join('').trim()
+      ;(places[name] ??= new Set()).add(link.getAttribute('href'))
+    }
+    for (const arrow of document.querySelectorAll('main :is(a, button) > [aria-hidden=true]:last-child')) {
+      const words = arrow.previousSibling, line = document.createRange()
+      if (!arrow.getClientRects().length || words?.nodeType !== 3 || !words.data.trim()) continue
+      line.selectNodeContents(words)
+      if (arrow.getBoundingClientRect().top > [...line.getClientRects()].at(-1).bottom - 4) alone.push(arrow.parentElement.textContent)
+    }
+    return { twice: Object.keys(places).filter(name => !name || places[name].size > 1), loud: [...document.querySelectorAll('output')].filter(output => output.ariaLive !== 'off').length, alone }
+  })
+  assert.deepEqual([twice, loud, alone], [[], 0, []])
   await checkWidth(page)
 })
 
@@ -448,7 +498,8 @@ test('on a phone every press shows its result, and a typed question its answer',
   await arrived(page, 'ai')
   // The focus goes along, so the keyboard of the phone closes.
   assert.equal(await page.evaluate(() => document.activeElement.id), 'ai')
-  await seen('ai', '.answer')
+  await seen('ai', '.talk')
+  await seen('ai', '.answer .request div')
   // An empty field starts the journey instead. Someone who scrolls to the answer later keeps their place.
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.locator('#request').fill('')
@@ -460,7 +511,7 @@ test('on a phone every press shows its result, and a typed question its answer',
     await page.locator('.answer').getByText('Source:').waitFor()
     assert.equal(await page.evaluate(() => scrollY), y)
   }
-  for (const [stop, control, result] of [['ai', '.questions button:first-child', '.answer'], ['ai', '.questions button:last-child', '.answer'], ['search', '.main', '.fates'], ['workers', '.main', '.result'], ['tests', '.switch button:last-child', '.result']]) {
+  for (const [stop, control, result] of [['ai', '.questions button:first-child', '.talk'], ['ai', '.questions button:last-child', '.talk'], ['search', '.main', '.fates'], ['workers', '.main', '.result'], ['tests', '.switch button:last-child', '.result']]) {
     const button = page.locator('#' + stop + ' ' + control)
     await place(button, true)
     await button.tap()

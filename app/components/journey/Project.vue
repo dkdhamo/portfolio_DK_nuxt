@@ -9,7 +9,7 @@
     </div>
     <div class="moves">
       <button v-if="flow" type="button" class="main" @click="journey.step(project.slug, flow.trace.length)">{{ step === flow.trace.length - 1 ? 'Start again' : 'Next step' }}</button>
-      <NuxtLink prefetch-on="interaction" :to="'/portfolio/' + project.slug" :data-track="'case_study:' + project.slug">Read the case study <span aria-hidden="true">→</span></NuxtLink>
+      <NuxtLink prefetch-on="interaction" :to="'/portfolio/' + project.slug" :data-track="'case_study:' + project.slug">Read the case study<span class="sr-only">: {{ project.title }}</span> <span aria-hidden="true">→</span></NuxtLink>
     </div>
     <p class="note"><template v-if="flow">A simplified example of how it works. </template><a v-if="after" :href="'#' + after">Skip the projects</a></p>
   </JourneyStop>

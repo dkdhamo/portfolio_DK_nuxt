@@ -243,8 +243,13 @@ the projects page are not new views. The first view waits for the page to load,
 so it knows the real load time. Only that first view names the site the visitor
 came from. Later views name the page before them, and the admin list leaves the
 site's own pages out. A link that you share as `https://your-domain.com/?utm_source=resume`
-is listed under `resume` when the visitor's app does not name itself. Days and
-times in the admin follow Indian time (`shared/time.ts`), wherever the server runs.
+is listed under `resume`, wherever it was opened. Without such a tag, the site that
+led here counts, and then the app that opened the page. A site, its short links and
+its app have one name (`shared/activity.ts`). Days and times in the admin follow
+Indian time (`shared/time.ts`), wherever the server runs.
+
+Your own visits do not count while you are signed in to the admin. To see your own
+visit in the list, open the site in a private window.
 
 **What is deliberately not recorded:** no cookie is set, no raw IP is stored,
 and nothing that needs a browser permission (GPS location, camera, microphone,
