@@ -71,8 +71,9 @@ async function keepPlace(change: () => void) {
   const panel = scrollY > 0 ? document.querySelector('#' + CSS.escape(journey.current.value) + ' .panel') : null
   const before = panel?.getBoundingClientRect().top ?? 0
   change()
-  if (!panel && !goal) return
   await nextTick()
+  world?.resize()
+  if (!panel && !goal) return
   if (goal || !panel) {
     goal?.scrollIntoView({ behavior: 'instant' })
     // A scroll that was still running can push the page a little further, so this looks once more.
@@ -166,10 +167,11 @@ function stop() {
 watch(() => props.wanted, wanted => { if (wanted) start(); else stop() })
 const { theme } = useSiteLayout()
 watch(() => JSON.stringify([theme.value, props.stops]), () => { if (world) { stop(); start() } }, { flush: 'post' })
+function calmer() { journey.reduced.value = motion!.matches; if (world) { stop(); start() } }
 onMounted(() => {
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   journey.reduced.value = motion.matches
-  motion.addEventListener('change', () => { journey.reduced.value = motion!.matches; if (world) { stop(); start() } })
+  motion.addEventListener('change', calmer)
   depart()
   for (const start of ['click', 'hashchange']) addEventListener(start, depart)
   addEventListener('scrollend', arrive)
@@ -188,6 +190,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   gone = true
   sizes?.disconnect()
+  motion?.removeEventListener('change', calmer)
   clearTimeout(arrival)
   for (const start of ['click', 'hashchange']) removeEventListener(start, depart)
   removeEventListener('scrollend', arrive)

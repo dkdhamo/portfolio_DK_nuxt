@@ -136,7 +136,7 @@ export default defineNuxtConfig({
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/img/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // These are drawn again under the same names when a scene or the theme changes.
-      '/img/scenes/**': { headers: { 'cache-control': 'public, max-age=86400' } },
+      '/img/stills/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/img/share/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/js/**':    { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // API routes: short cache, revalidate in background

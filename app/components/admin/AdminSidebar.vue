@@ -20,12 +20,12 @@
     <ul class="admin-nav list-unstyled">
       <li>
         <NuxtLink to="/admin" exact-active-class="active">
-          <i class="fa fa-tachometer"></i> Dashboard
+          <i class="fa fa-tachometer" aria-hidden="true"></i> Dashboard
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/analytics" active-class="active">
-          <i class="fa fa-bar-chart"></i> Analytics
+          <i class="fa fa-bar-chart" aria-hidden="true"></i> Analytics
         </NuxtLink>
       </li>
       <li>
@@ -35,44 +35,44 @@
       </li>
       <li>
         <NuxtLink to="/admin/personal" active-class="active">
-          <i class="fa fa-user"></i> Profile
+          <i class="fa fa-user" aria-hidden="true"></i> Profile
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/skills" active-class="active">
-          <i class="fa fa-pie-chart"></i> Skills
+          <i class="fa fa-pie-chart" aria-hidden="true"></i> Skills
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/experience" active-class="active">
-          <i class="fa fa-briefcase"></i> Experience
+          <i class="fa fa-briefcase" aria-hidden="true"></i> Experience
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/projects" active-class="active">
-          <i class="fa fa-folder"></i> Projects
+          <i class="fa fa-folder" aria-hidden="true"></i> Projects
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/resume" active-class="active">
-          <i class="fa fa-file-pdf-o"></i> Resume
+          <i class="fa fa-file-pdf-o" aria-hidden="true"></i> Resume
         </NuxtLink>
       </li>
       <li>
         <NuxtLink to="/admin/contacts" active-class="active">
-          <i class="fa fa-envelope"></i> Messages
+          <i class="fa fa-envelope" aria-hidden="true"></i> Messages
         </NuxtLink>
       </li>
       <li><NuxtLink to="/admin/media" active-class="active"><i class="fa fa-picture-o" aria-hidden="true"></i> Media library</NuxtLink></li>
       <li><NuxtLink to="/admin/activity" active-class="active"><i class="fa fa-history" aria-hidden="true"></i> Activity</NuxtLink></li>
     </ul>
     <div class="admin-sidebar-footer">
-      <a :href="user?.avatar" class="admin-user-info" v-if="user">
+      <div v-if="user" class="admin-user-info">
         <img v-if="user.avatar" :src="user.avatar" alt="" class="admin-avatar" />
         <span>{{ user.name || user.login }}</span>
-      </a>
+      </div>
       <button type="button" class="admin-logout" @click="logout">
-        <i class="fa fa-sign-out"></i> Logout
+        <i class="fa fa-sign-out" aria-hidden="true"></i> Logout
       </button>
     </div>
   </nav>
@@ -153,7 +153,7 @@ async function logout() {
 }
 .admin-user-info {
   display: flex; align-items: center; gap: 10px;
-  color: #ccc; text-decoration: none; font-size: 13px;
+  color: #ccc; font-size: 13px;
 }
 .admin-avatar { width: 32px; height: 32px; border-radius: 50%; }
 .admin-logout { background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; color: #aaa; text-decoration: none; font-size: 13px; }

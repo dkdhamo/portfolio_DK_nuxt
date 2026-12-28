@@ -9,14 +9,15 @@
     <div class="metrics">
       <div class="metric" v-for="card in cards" :key="card.label">
         <NuxtLink :to="card.link" class="admin-dash-card">
-          <i :class="`fa ${card.icon} admin-dash-icon`"></i>
+          <i :class="`fa ${card.icon} admin-dash-icon`" aria-hidden="true"></i>
           <div>
             <div class="admin-dash-label">{{ card.label }}</div>
-            <div class="admin-dash-count">{{ card.count }}</div>
+            <div class="admin-dash-count">{{ card.count ?? '–' }} <small v-if="card.fresh">{{ card.fresh }} new</small></div>
           </div>
         </NuxtLink>
       </div>
     </div>
+    <p v-if="cards.some(card => card.count === undefined)" class="admin-alert-error" role="alert">Some numbers could not be loaded. Reload the page and check that you are signed in.</p>
     <section class="admin-card">
       <h2>Manage content</h2>
       <div class="shortcuts">
@@ -48,11 +49,12 @@ const [{ data: skillsData }, { data: expData }, { data: projectsData }, { data: 
   useFetch('/api/admin/contacts'),
 ])
 
+/** A missing number means that the list could not be loaded. */
 const cards = computed(() => [
-  { label: 'Skills', count: (skillsData.value as any[])?.length ?? 0, icon: 'fa-pie-chart', link: '/admin/skills' },
-  { label: 'Experience', count: (expData.value as any[])?.length ?? 0, icon: 'fa-briefcase', link: '/admin/experience' },
-  { label: 'Projects', count: (projectsData.value as any[])?.length ?? 0, icon: 'fa-folder', link: '/admin/projects' },
-  { label: 'Messages', count: (contactsData.value as any[])?.length ?? 0, icon: 'fa-envelope', link: '/admin/contacts' },
+  { label: 'Skills', count: skillsData.value?.length, icon: 'fa-pie-chart', link: '/admin/skills' },
+  { label: 'Experience', count: expData.value?.length, icon: 'fa-briefcase', link: '/admin/experience' },
+  { label: 'Projects', count: projectsData.value?.length, icon: 'fa-folder', link: '/admin/projects' },
+  { label: 'Messages', count: contactsData.value?.length, fresh: contactsData.value?.filter(message => !message.isRead).length, icon: 'fa-envelope', link: '/admin/contacts' },
 ])
 </script>
 
@@ -82,6 +84,7 @@ h2 { font-size: 1.2rem; }
 .admin-dash-icon { font-size: 28px; color: #1a1a2e; }
 .admin-dash-label { font-size: 12px; color: #526361; text-transform: uppercase; letter-spacing: 1px; }
 .admin-dash-count { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+.admin-dash-count small { display: inline-block; vertical-align: middle; padding: 3px 9px; border-radius: 8px; background: #12473e; color: #fff; font-size: 13px; font-weight: 600; }
 .metrics, .shortcuts { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:20px; }
 .metric .admin-dash-card { height:100%; padding:16px; margin:0; gap:10px; color:#133d36; border:1px solid #dae6e2; border-radius:14px; }
 .metric .admin-dash-icon { font-size:20px; color:#286457; }

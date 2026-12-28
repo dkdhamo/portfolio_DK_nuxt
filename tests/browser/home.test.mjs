@@ -94,7 +94,9 @@ test('the search, the workers and the exam hall respond without WebGL', async t 
   for (let i = 0; i < 3; i++) await workers.nth(i).click()
   assert.match(await page.locator('#workers [role=status]').innerText(), /Everything is stopped/)
   await workers.first().click()
-  assert.equal(await workers.first().getAttribute('aria-pressed'), 'false')
+  await workers.first().getByText('Running').waitFor()
+  // The words change, so the button must not also say that it is pressed.
+  assert.equal(await page.locator('.crew [aria-pressed]').count(), 0)
   await page.getByRole('button', { name: 'Send a bad event' }).click()
   await page.locator('.crew').getByText('Try 2 of 3').waitFor()
   await page.locator('#workers [role=status]').getByText(/The bad event fails/).waitFor()
@@ -170,6 +172,21 @@ test('the 3D world starts on demand, takes clicks and turns off for good', async
   await page.mouse.move(600, 200)
   await page.getByRole('button', { name: '3D off' }).waitFor()
   assert.equal(await page.locator('.journey.live').count(), 0)
+})
+
+test('3D takes over from the still picture without an empty moment', async t => {
+  const page = await visit(t, '/', 1366, { world: 'on', init: () => new MutationObserver(() => {
+    if (window.first || !document.querySelector('.journey.live')) return
+    const stage = getComputedStyle(document.querySelector('.stage')), still = getComputedStyle(document.querySelector('.stop.first .still'))
+    window.first = { stage: stage.visibility + ' ' + stage.opacity, still: still.display !== 'none' && Number(still.opacity) > .5 }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] }) })
+  await page.locator('.stage.on').waitFor()
+  assert.deepEqual(await page.evaluate(() => window.first), { stage: 'visible 1', still: true })
+  // Afterwards the still pictures are gone, and the ones further down are never loaded.
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.stop.first .still')).display === 'none')
+  await show(page, 'background')
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(file => file.name.endsWith('/background.webp'))), false)
 })
 
 test('the 3D world returns by itself after the browser took it away', async t => {

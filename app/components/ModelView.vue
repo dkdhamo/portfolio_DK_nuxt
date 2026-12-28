@@ -1,6 +1,6 @@
 <template>
   <div class="model-view" :class="{ ready }" aria-hidden="true" v-on="events" @click.capture="click" @dragstart.prevent>
-    <StillPicture :name="'model-' + model" :width="640" :height="520" :eager="eager" />
+    <StillPicture :name="'model-' + model" :width="512" :height="384" :eager="eager" />
     <canvas ref="surface" />
   </div>
 </template>

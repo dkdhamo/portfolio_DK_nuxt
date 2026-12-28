@@ -1,6 +1,6 @@
 import { useDb } from '../../database/client'
 import { analyticsEvents } from '../../database/schema'
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, ne, sql } from 'drizzle-orm'
 import { dayAt, homeOffset, startOfDay } from '../../../shared/time'
 
 export default defineEventHandler(async (event) => {
@@ -11,12 +11,18 @@ export default defineEventHandler(async (event) => {
 
   const since = startOfDay(new Date(), days - 1)
 
+  /** Moving from page to page inside the site is not a visit from another site. */
+  const own = safeHost('https://' + getRequestHeader(event, 'host'))
+
   const db = useDb()
   const inRange = gte(analyticsEvents.createdAt, since)
 
   // created_at is stored as a unix timestamp (seconds), so date grouping has
   // to go through SQLite's date functions rather than string slicing.
   const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch', ${sql.raw(`'+${homeOffset} minutes'`)})`
+
+  /** The site that led here, or the utm_source tag of a shared link. */
+  const source = sql<string>`coalesce(nullif(${analyticsEvents.referrerHost}, ''), ${analyticsEvents.utmSource})`
 
   const [
     daily,
@@ -61,13 +67,12 @@ export default defineEventHandler(async (event) => {
       .orderBy(desc(sql`count(*)`))
       .limit(15),
 
-    // Empty referrerHost means the visitor typed the URL or came from a
-    // client that strips it — surfaced as "Direct" in the UI.
+    // Without both, the visitor typed the address or came from an app that does not name itself.
     db
-      .select({ label: analyticsEvents.referrerHost, count: sql<number>`count(*)` })
+      .select({ label: source, count: sql<number>`count(*)` })
       .from(analyticsEvents)
-      .where(and(inRange, eq(analyticsEvents.eventType, 'pageview')))
-      .groupBy(analyticsEvents.referrerHost)
+      .where(and(inRange, eq(analyticsEvents.eventType, 'pageview'), ne(analyticsEvents.referrerHost, own)))
+      .groupBy(source)
       .orderBy(desc(sql`count(*)`))
       .limit(15),
 
@@ -112,7 +117,25 @@ export default defineEventHandler(async (event) => {
       .limit(20),
 
     db
-      .select()
+      .select({
+        id: analyticsEvents.id,
+        createdAt: analyticsEvents.createdAt,
+        eventType: analyticsEvents.eventType,
+        target: analyticsEvents.target,
+        path: analyticsEvents.path,
+        source,
+        country: analyticsEvents.country,
+        city: analyticsEvents.city,
+        deviceType: analyticsEvents.deviceType,
+        browser: analyticsEvents.browser,
+        browserVersion: analyticsEvents.browserVersion,
+        os: analyticsEvents.os,
+        screenWidth: analyticsEvents.screenWidth,
+        screenHeight: analyticsEvents.screenHeight,
+        language: analyticsEvents.language,
+        timezone: analyticsEvents.timezone,
+        loadTimeMs: analyticsEvents.loadTimeMs,
+      })
       .from(analyticsEvents)
       .where(inRange)
       .orderBy(desc(analyticsEvents.createdAt))
@@ -147,6 +170,7 @@ export default defineEventHandler(async (event) => {
       operatingSystems,
       clickTargets,
     },
-    recent,
+    // Within the site, the page before is not a source.
+    recent: recent.map(row => ({ ...row, source: row.eventType === 'click' || row.source === own ? '' : row.source || 'direct' })),
   }
 })

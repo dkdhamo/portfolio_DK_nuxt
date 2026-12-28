@@ -13,7 +13,7 @@
             <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
             <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
           </ul>
-          <SceneView ref="scene" poster="scene-mail" :make="scenes => scenes.mailScenery(letter)" :tip="tip" @pick="writeNext" />
+          <SceneView ref="scene" poster="scene-mail" phone :make="scenes => scenes.mailScenery(letter)" :tip="tip" @pick="writeNext" />
         </div>
       </template>
       <template #form>
@@ -244,6 +244,8 @@ async function submitForm() {
     refuse()
     const status = (error as { statusCode?: number }).statusCode
     showToast(status === 429 ? 'Too many messages. Please wait a few minutes and try again.'
+      : status === 400 ? 'The site did not accept this message. Please check every line and try again.'
+      : status === 413 ? 'This message is too long. Please shorten it and try again.'
       : 'Unable to send your message. Please try again.', 'error')
   } finally {
     sending.value = false

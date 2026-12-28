@@ -4,7 +4,7 @@
     <p>{{ stop.detail }}</p>
     <ul class="crew">
       <li v-for="(worker, i) in pool.workers" :key="i">
-        <button type="button" :aria-pressed="!worker.on" @click="journey.toggleWorker(i)">
+        <button type="button" :class="{ off: !worker.on }" @click="journey.toggleWorker(i)">
           <span>Worker {{ i + 1 }}</span><b>{{ !worker.on ? 'Stopped' : worker.bad ? 'Try ' + worker.tries + ' of 3' : 'Running' }}</b><em>{{ worker.on ? 'Stop' : 'Resume' }}</em>
         </button>
       </li>

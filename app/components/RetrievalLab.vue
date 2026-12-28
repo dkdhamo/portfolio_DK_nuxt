@@ -48,5 +48,6 @@ meter::-moz-meter-bar { background: #6d7a75; }
 .reply small { display: block; font-weight: 450; }
 .lab small { color: #4c5753; font-size: .875rem; }
 .lab > small { display: block; margin-top: 14px; }
+@media (max-width: 599px) { .lab { padding: 18px 14px; } input { padding: 0 8px; } form button { padding: 0 13px; } }
 @media (scripting: none) { form, .tries { display: none; } }
 </style>

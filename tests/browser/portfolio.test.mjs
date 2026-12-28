@@ -40,7 +40,7 @@ test('private revision history requires authentication', async t => {
   const page = await visit(t, '/', 1024)
   const refused = await page.evaluate(async () => {
     const calls = [
-      ['GET', 'home'], ['GET', 'projects'], ['GET', 'contacts'], ['GET', 'media'], ['GET', 'files'], ['GET', 'entries/skills'],
+      ['GET', 'home'], ['GET', 'projects'], ['GET', 'contacts'], ['GET', 'media'], ['GET', 'files'], ['GET', 'entries/skills'], ['GET', 'personal'], ['GET', 'activity'], ['GET', 'analytics'],
       ['PUT', 'home'], ['POST', 'entries/skills'], ['PUT', 'entries/skills/order'], ['PUT', 'entries/skills/1/visibility'], ['DELETE', 'entries/skills/1'],
       ['PUT', 'projects/order'], ['PUT', 'projects/1/visibility'], ['DELETE', 'projects/1'], ['POST', 'files'], ['DELETE', 'files/1'],
       ['POST', 'media'], ['PUT', 'media/1'], ['DELETE', 'media/1'], ['PUT', 'contacts/1'], ['DELETE', 'contacts/1'],
@@ -281,6 +281,98 @@ test('a filter answers at once, even while the page data is slow, and the way ba
   await page.waitForFunction(() => document.querySelectorAll('.pf-card').length === 2)
 })
 
+test('the keyboard stays on a chosen filter, and a new page starts at its top', async t => {
+  const page = await visit(t, '/portfolio', 1280, { disableGL: true })
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const chosen = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim())
+  await page.getByRole('navigation', { name: 'Filter projects' }).getByRole('link', { name: 'Backend' }).press('Enter')
+  await page.waitForURL('**/portfolio?type=Backend')
+  await page.waitForTimeout(250)
+  assert.equal(await chosen(), 'Backend')
+  await page.locator('.pf-card').first().press('Enter')
+  await page.locator('.cs-back').waitFor()
+  await page.waitForTimeout(250)
+  assert.equal(await chosen(), 'main')
+})
+
+test('still pictures have their colour before the scripts arrive, and phones get their own', async t => {
+  for (const [width, file] of [[390, 'search-phone.webp'], [1366, 'search.webp']]) {
+    const page = await visit(t, '/about', width, { world: 'off' })
+    let release
+    const wait = new Promise(done => { release = done })
+    await page.route('**/_nuxt/**', async route => { if (/\.js$/.test(new URL(route.request().url()).pathname)) await wait; await route.fallback() })
+    await page.goto(new URL('/', base).href, { waitUntil: 'commit' })
+    const still = page.locator('#search .still')
+    await still.scrollIntoViewIfNeeded()
+    await page.locator('#search .still.tinted').waitFor()
+    assert.equal(await still.locator('img').evaluate(img => img.currentSrc.split('/').pop()), file)
+    assert.equal(await still.locator('i').evaluate(mark => getComputedStyle(mark).maskImage.match(/[^/]+webp/)[0]), file, 'the mark comes from the same file')
+    // Pictures far below wait until the visitor comes near.
+    assert.equal(await page.locator('#connect .still.tinted').count(), 0)
+    release()
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    assert.equal(await page.locator('#search .still.tinted').count(), 1)
+  }
+})
+
+test('a small scene shows its still picture until the first drawing is there', async t => {
+  const page = await visit(t, '/contact', 1280, { world: 'on', init: () => new MutationObserver(() => {
+    const scene = document.querySelector('.scene-view.ready'), canvas = scene?.querySelector('canvas')
+    if (!canvas || window.first) return
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+    let filled = 0
+    for (let i = 3; i < data.length; i += 4) if (data[i]) filled++
+    window.first = { drawn: filled / (data.length / 4) > .15, placed: !!scene.querySelector('.tags span').style.transform }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] }) })
+  await page.locator('.scene-view.ready').waitFor()
+  assert.deepEqual(await page.evaluate(() => window.first), { drawn: true, placed: true })
+})
+
+test('every page but the first ends with ways to reach DK', async t => {
+  const page = await visit(t, '/about', 390)
+  const links = page.locator('.site-footer .onward a'), names = async () => (await links.allInnerTexts()).map(text => text.replace(/\W+$/, ''))
+  assert.deepEqual((await names()).slice(0, 4), ['Contact', 'Resume', 'LinkedIn', 'GitHub'])
+  assert.ok((await links.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))).every(height => height >= 44))
+  await checkWidth(page)
+  await links.first().click()
+  await page.waitForURL('**/contact')
+  await page.waitForFunction(() => document.querySelector('.site-footer .onward a')?.textContent.startsWith('Resume'))
+  await page.goto(base.href)
+  await page.locator('.site-footer').waitFor()
+  assert.equal(await links.count(), 0)
+})
+
+test('the sign-in page says why it did not work', async t => {
+  for (const [end, text] of [['?error=account', /has no access/], ['?error=1', /did not finish/]]) {
+    const page = await visit(t, '/admin/login' + end, 390)
+    assert.match(await page.getByRole('alert').innerText(), text)
+    await checkWidth(page)
+  }
+  const page = await visit(t, '/admin/login', 1280)
+  assert.equal(await page.getByRole('alert').count(), 0)
+})
+
+test('only the public email address leaves the server', async t => {
+  const page = await visit(t, '/contact', 1280)
+  const { info } = await page.evaluate(async () => (await fetch('/api/content/personal')).json())
+  assert.ok(info.contactEmail)
+  assert.equal(info.email, '')
+})
+
+test('a message the server refuses says what to do', async t => {
+  const page = await visit(t, '/contact', 1280, { disableGL: true })
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  await page.locator('#contact-name').fill('Test visitor')
+  await page.locator('#contact-email').fill('visitor@example.invalid')
+  await page.locator('#contact-message').fill('A local preview message for the contact form.')
+  for (const [status, text] of [[400, /check every line/], [413, /too long/], [429, /wait a few minutes/], [500, /Unable to send/]]) {
+    await page.route('**/api/contact', route => route.fulfill({ status, json: {} }), { times: 1 })
+    await page.locator('.send').click()
+    await page.locator('.toast-item', { hasText: text }).waitFor()
+    assert.equal(await page.locator('#contact-name').inputValue(), 'Test visitor')
+  }
+})
+
 test('short, guessed and former addresses lead to the right place', async t => {
   const page = await visit(t, '/about', 1280)
   const go = async path => {
@@ -313,12 +405,12 @@ test('capital letters in an address lead to the page', async t => {
 
 test('every page opened counts once, and moving inside a page does not count', async t => {
   const page = await visit(t, '/contact', 1280, { disableGL: true, reducedMotion: 'reduce' })
-  const views = []
+  const views = [], from = []
   page.on('request', request => {
     if (!request.url().endsWith('/api/track')) return
     const body = JSON.parse(request.postData() ?? '{}')
     // The page before this test begins may report late.
-    if (body.eventType === 'pageview' && body.path !== '/contact') views.push([body.path, body.loadTimeMs])
+    if (body.eventType === 'pageview' && body.path !== '/contact') { views.push([body.path, body.loadTimeMs]); from.push(body.referrer) }
   })
   await page.goto(new URL('/', page.url()).href, { waitUntil: 'load' })
   await page.waitForTimeout(400)
@@ -334,6 +426,8 @@ test('every page opened counts once, and moving inside a page does not count', a
   await page.waitForURL('**/about')
   await page.waitForTimeout(300)
   assert.deepEqual(views, [views[0], ['/portfolio', undefined], ['/about', undefined]])
+  // Only the first view may name another site.
+  assert.deepEqual(from.slice(1).map(address => address.replace(/^https?:\/\/[^/]+/, '')), ['/', '/portfolio'])
 })
 
 test('a contact form sent before the scripts arrive goes out by itself, and early text stays', async t => {

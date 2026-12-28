@@ -19,9 +19,11 @@
                     <ul class="links">
                       <li v-if="info?.city">{{ info.city }}</li>
                       <li v-if="info?.contactEmail || info?.email"><a :href="'mailto:' + (info.contactEmail || info.email)">{{ info.contactEmail || info.email }}</a></li>
-                      <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
-                      <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
-                      <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
+                      <li v-if="info?.linkedinUrl || info?.githubUrl || links.length" class="profiles">
+                        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a>
+                        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a>
+                        <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a>
+                      </li>
                     </ul>
                   </div>
                   <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', ' + role.toLowerCase()" :width="440" :height="440" sizes="132px 600px:210px 900px:400px" loading="eager" fetchpriority="high" :quality="78" />
@@ -41,7 +43,7 @@
       <template #skills>
         <section v-if="skillGroups.length" class="skills" aria-labelledby="skills-title">
           <div class="inner">
-            <SceneView ref="scene" poster="scene-pile" :make="scenes => scenes.pileScenery(layers, 'tests', pile)" tip="One tile per skill. Pick a layer, or drag to turn" @pick="choose" />
+            <SceneView ref="scene" poster="scene-pile" high :make="scenes => scenes.pileScenery(layers, 'tests', pile)" tip="One tile per skill. Pick a layer, or drag to turn" @pick="choose" />
             <div>
               <h2 id="skills-title">{{ copy.skills }}</h2>
               <ul class="groups">
@@ -215,6 +217,8 @@ p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; m
 .moves .main:hover { background: var(--brand-light); border-color: var(--brand-light); }
 .links { list-style: none; display: flex; flex-wrap: wrap; gap: 0 22px; margin: 18px 0 0; padding: 0; }
 .links li { display: flex; align-items: center; min-height: 44px; }
+/* These stay together, so no single one ends up alone in a line. */
+.links .profiles { flex-wrap: wrap; column-gap: 22px; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .links a:hover { color: var(--brand-soft); }
 .impact { margin-top: clamp(36px, 5vw, 64px); }
@@ -260,7 +264,8 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
   .portrait { order: 0; width: 210px; justify-self: end; }
   dl { grid-template-columns: 1fr 1fr; }
   .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
-  .path li { grid-template-columns: 160px minmax(0, 1fr); }
+  /* Wide enough for two dates in one line. With much larger text the work itself keeps its room. */
+  .path li { grid-template-columns: min(11.5rem, 34%) minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) { .groups li { transition: background-color .2s; } .moves a { transition: background-color .15s, border-color .15s; } }
 </style>

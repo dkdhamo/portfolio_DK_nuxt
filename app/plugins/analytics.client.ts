@@ -24,7 +24,6 @@ export default defineNuxtPlugin(() => {
     const url = new URL(window.location.href)
 
     return {
-      referrer: document.referrer || '',
       utmSource: url.searchParams.get('utm_source') || '',
       utmMedium: url.searchParams.get('utm_medium') || '',
       utmCampaign: url.searchParams.get('utm_campaign') || '',
@@ -72,7 +71,7 @@ export default defineNuxtPlugin(() => {
 
   /** The first view waits until the page has loaded. The browser knows how long that took only after its "load" event has ended. */
   function trackPageview(path: string) {
-    const report = () => setTimeout(() => send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() }))
+    const report = () => setTimeout(() => send({ eventType: 'pageview', path, referrer: document.referrer, loadTimeMs: loadTimeMs() }))
     if (document.readyState === 'complete') report()
     else window.addEventListener('load', report, { once: true })
   }
@@ -88,7 +87,7 @@ export default defineNuxtPlugin(() => {
     const href = link.getAttribute('href') || ''
     if (!href || href.startsWith('#')) return null
 
-    if (/\.pdf($|\?)/i.test(href) || href.includes('/assets/resume/')) return 'cv_download'
+    if (/\.pdf($|\?)/i.test(href) || href === '/resume') return 'cv_download'
     if (href.startsWith('mailto:')) return 'email_click'
     if (href.startsWith('tel:')) return 'phone_click'
 
@@ -114,8 +113,9 @@ export default defineNuxtPlugin(() => {
   // jumps to a part of the same page, and the filter on the projects page.
   router.afterEach((to, from, failure) => {
     if (failure || from === START_LOCATION || to.path === from.path || isAdmin(to.path)) return
+    // The browser keeps naming the site that led to the first page. A later page comes from the one before it.
     // Let the new page commit before recording it.
-    nextTick(() => send({ eventType: 'pageview', path: to.path }))
+    nextTick(() => send({ eventType: 'pageview', path: to.path, referrer: location.origin + from.path }))
   })
 
   document.addEventListener(

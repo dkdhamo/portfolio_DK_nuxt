@@ -27,8 +27,8 @@ body.home { margin: 0; background: var(--sky-intro); }
 
 /* Nested, so these short names cannot affect other pages. */
 .journey {
-  .stage { position: fixed; inset: 0; z-index: 0; opacity: 0; visibility: hidden; transition: opacity .5s; }
-  .stage.on { opacity: 1; visibility: visible; }
+  .stage { position: fixed; inset: 0; z-index: 0; visibility: hidden; }
+  .stage.on { visibility: visible; }
   .stage canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
   .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .tags span {
@@ -43,11 +43,14 @@ body.home { margin: 0; background: var(--sky-intro); }
     position: relative; z-index: 1; min-height: 100svh; display: flex; align-items: center;
     background: var(--sky); padding: 96px var(--gutter) 112px; overflow-wrap: break-word;
   }
+  /* 3D runs behind the page before the still pictures fade, so a scene never disappears in between. */
   &.live .stop { background: none; pointer-events: none; }
   .panel { width: min(41%, 560px); pointer-events: auto; position: relative; container-type: inline-size; }
   .view { position: absolute; inset: 0 0 0 auto; width: 55%; overflow: hidden; }
   .view .still { width: 100%; height: 100%; }
-  &.live .view .still { visibility: hidden; }
+  &.live .view .still { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+  /* Pictures further down are then never loaded. */
+  @supports (transition-behavior: allow-discrete) { &.live .view .still { visibility: visible; display: none; transition: opacity .4s, display .4s allow-discrete; } }
   .hint { display: none; }
   &.live .hint {
     display: block; position: absolute; bottom: 84px; left: 50%; translate: -50% 0; margin: 0; white-space: nowrap;
@@ -90,15 +93,15 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop button:disabled { opacity: .55; cursor: default; }
   .stop .tools { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 20px 0 0; font-size: .9375rem; color: #cfdcd5; }
   .stop .more { display: flex; flex-wrap: wrap; gap: 4px 22px; }
-  .stop .more a, .picks a { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .stop .more a, .picks a { display: inline-block; min-height: 44px; padding-block: 10px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .stop .more a:hover, .picks a:hover { color: var(--brand-soft); }
 
   .crew { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .crew button { width: 100%; min-height: 92px; display: grid; gap: 2px; text-align: left; padding: 12px; border-radius: 9px; cursor: pointer; background: #ffffff14; border: 1.5px solid #8fe0c4; color: var(--paper); font-size: .9375rem; }
   .crew b { color: #a9f0d6; }
   .crew em { font-style: normal; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  .crew [aria-pressed=true] { border-color: #ffffff59; border-style: dashed; }
-  .crew [aria-pressed=true] b { color: #e3d6e6; }
+  .crew .off { border-color: #ffffff59; border-style: dashed; }
+  .crew .off b { color: #e3d6e6; }
   .crew button:hover { background: #ffffff24; }
 
   .dial { margin-top: 20px; }
@@ -129,7 +132,7 @@ body.home { margin: 0; background: var(--sky-intro); }
   .answer select { min-height: 44px; border-radius: 7px; background: var(--shade); color: var(--paper); border: 1px solid #ffffff73; padding: 0 10px; font: inherit; }
 
   .onward { display: flex; flex-wrap: wrap; gap: 0 22px; }
-  .handoff { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--paper); font-size: 1rem; font-weight: 650; text-align: left; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
+  .handoff { display: inline-block; min-height: 44px; margin-top: 8px; padding: 10px 0; border: 0; background: none; color: var(--paper); font-size: 1rem; font-weight: 650; text-align: left; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
   .handoff:hover { color: var(--brand-soft); }
 
   .picks { list-style: none; margin: 22px 0 0; padding: 0; }
@@ -138,7 +141,8 @@ body.home { margin: 0; background: var(--sky-intro); }
   .picks button { width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left; border: 0; background: none; color: var(--paper); font-size: 1.0625rem; font-weight: 600; padding: 8px 0; cursor: pointer; }
   .picks button:hover { color: var(--brand-soft); }
   .picks small { font-weight: 450; font-size: .875rem; color: #ccd8c4; text-align: right; }
-  .picks .open button { font-size: 1.25rem; font-stretch: 112%; }
+  .picks .open button { flex-wrap: wrap; align-content: center; gap: 1px 14px; font-size: 1.25rem; font-stretch: 112%; line-height: 1.3; }
+  .picks .open small { flex-basis: 100%; max-width: none; text-align: left; }
   .stop .picks p { margin: 0; font-size: 1rem; }
   .picks li > div { padding-bottom: 12px; }
 
@@ -204,7 +208,7 @@ body.home { margin: 0; background: var(--sky-intro); }
     .trace li small { color: #cdd5d0; font-size: .8125rem; font-weight: 500; }
     .trace .here small { color: inherit; }
     .depth { position: absolute; z-index: 3; top: calc(var(--head) + 8px); right: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--shade), transparent 25%); color: var(--paper); font-size: .8125rem; font-weight: 600; }
-    .stop .next { display: inline-flex; gap: 6px; align-items: center; min-height: 48px; margin-top: 22px; color: var(--paper); font-weight: 650; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    .stop .next { display: inline-block; min-height: 48px; margin-top: 22px; padding-block: 12px; color: var(--paper); font-weight: 650; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
   }
   @media (min-width: 1101px) and (min-height: 521px), (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 4/5) {
     .trace { position: fixed; inset: auto 0 0; z-index: 5; display: flex; gap: 14px; align-items: stretch; background: var(--shade); padding: 0 var(--gutter); container-type: inline-size; }
@@ -292,7 +296,6 @@ body.home { margin: 0; background: var(--sky-intro); }
   @media (max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
     --band: 31svh;
     .view, .stop.first .view { position: sticky; top: var(--head); z-index: 2; height: var(--band); padding: 0; background: var(--sky); overflow: visible; }
-    .stop:not(.first) .view .still { --fit: cover; }
     .panel, .stop.first .panel { padding: 38px var(--gutter) 104px; min-height: calc(100svh - var(--head) - var(--band)); }
     .stop { scroll-margin-top: var(--head); }
     &.live .stage { inset: var(--head) 0 auto; height: var(--band); z-index: 2; }
@@ -303,7 +306,7 @@ body.home { margin: 0; background: var(--sky-intro); }
     &.live .stop:not(.first) { scroll-margin-top: calc(var(--head) + var(--band)); min-height: 0; }
     .tags span { padding: 2px 6px; font-size: .6875rem; }
     .tags .strong { font-size: .8125rem; }
-    &.live .view .still { display: none; }
+    &.live .view .still { display: none; transition: none; }
     &.live .hint { inset: 100% auto auto 50%; margin-top: 7px; padding: 0; background: none; color: #dbe3dd; }
     .panel :is(a, button, input, select) { scroll-margin: calc(var(--head) + var(--band) + 16px) 0 110px; }
   }

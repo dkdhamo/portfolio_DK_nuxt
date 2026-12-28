@@ -36,5 +36,5 @@ test('picking a part goes to its next step, then back to its first', () => {
   assert.equal(stepAt(trace, 0, 1), 1); assert.equal(stepAt(trace, 1, 1), 3); assert.equal(stepAt(trace, 3, 1), 1)
 })
 test('every built-in project scene has its still picture', () => {
-  for (const slug of Object.keys(walkthroughs)) for (const end of ['', '-tint']) assert.ok(existsSync(`public/img/scenes/project-${slug}${end}.webp`), slug + end)
+  for (const slug of Object.keys(walkthroughs)) for (const end of ['', '-phone']) assert.ok(existsSync(`public/img/stills/project-${slug}${end}.webp`), slug + end)
 })

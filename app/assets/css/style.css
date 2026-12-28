@@ -23,7 +23,7 @@ img, svg { vertical-align: middle; }
     color: #16211f !important; background: none !important; border-color: #c9cfcb !important; box-shadow: none !important;
     animation: none !important; transition: none !important;
   }
-  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
+  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .onward, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
   .public-site .stop .note { display: none !important; }
   /* These buttons are headings, so they stay as text. */
   .public-site :is(.groups, .picks) button { display: block !important; min-height: 0 !important; padding: 0 !important; }

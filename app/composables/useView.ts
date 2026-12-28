@@ -27,8 +27,9 @@ export function useView({ canvas, tags, make, pick }: Options) {
         canvas: canvas.value!, tags: tags?.value, scenery: make(scenes),
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, force: control.force.value,
         failed: control.fail,
+        // Until then the still picture stays, so nothing blinks.
+        shown: () => { ready.value = true },
       })
-      ready.value = true
     } catch { control.fail() }
   }
   function stop() { view?.dispose(); view = undefined; ready.value = false }

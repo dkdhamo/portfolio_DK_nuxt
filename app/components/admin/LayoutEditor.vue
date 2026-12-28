@@ -47,7 +47,7 @@ const names:Record<string,string> = {
   bio:'Biography', timeline:'Work and education', filters:'Category filters',
   path:'Architecture stages', technology:'Technology stack', artwork:'Image or model', next:'Next project',
   diagram:'3D walkthrough', story:'Engineering story', example:'Interactive example', channels:'Contact details',
-  form:'Message form', portfolio:'Projects', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', projects:'Projects',
+  form:'Message form', portfolio:'Projects', linkedin:'LinkedIn', github:'GitHub', identity:'Name and alias', links:'Contact, resume and profile links', projects:'Projects',
 }
 const fieldNames:Record<string,string> = {
   name:'Name field',email:'Email field',subject:'Optional subject field',message:'Message field',
@@ -67,6 +67,7 @@ const hint = computed(() => {
   if(group.value==='fields') return 'Name, email and message are required. The subject line can be hidden.'
   if(group.value==='hero') return 'Choose whether your photo appears above or below the introduction.'
   if(group.value==='navigation') return 'The same order applies to the desktop links and mobile navigation bar.'
+  if(group.value==='footer') return 'The homepage leaves out the links, because its last stop already shows them.'
   if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene. Choose the projects inside “Project scenes” below.'
   if(['card','details','study','story'].includes(group.value)) return 'This sets the common layout. Edit individual content and display order in Projects.'
   return 'At least one item stays visible. An item without content may be omitted. Hidden content remains public data.'

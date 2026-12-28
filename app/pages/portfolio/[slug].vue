@@ -292,12 +292,13 @@ footer { background: var(--sky); }
   .hero-model { order: 0; aspect-ratio: 1; }
   h1 { font-size: min(2.3rem, 7vw); }
   h2 { font-size: min(1.5rem, 29px); }
-  .story section { grid-template-columns: 180px minmax(0, 1fr); }
+  .story section { grid-template-columns: min(12.25rem, 36%) minmax(0, 1fr); }
   .story section > * { grid-column: 2; }
   .story section > h2 { grid-column: 1; grid-row: 1 / span 9; }
   .story section > h2 + p { margin-top: 0; }
 }
 @media (max-width: 599px) { h1 { font-size: min(2rem, 11.5vw); } h2 { font-size: min(1.5rem, 10.5vw); } }
+@media (max-width: 599px) { .study-jumps { column-gap: min(20px, 2.9vw); } }
 @media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .cs-next__link i { display: inline-block; transition: translate .25s var(--motion); }

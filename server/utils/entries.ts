@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
-import { experience, hidden, highlights, skills } from '../database/schema'
+import { experience, hidden, highlights, personalInfo, skills } from '../database/schema'
 import { entryProblems, type EntryKind } from '../../shared/publishing'
 
 const tables = { skills, experience, highlights }
@@ -38,6 +38,15 @@ export function allEntries<K extends EntryKind>(kind: K) {
 export async function publicEntries<K extends EntryKind>(kind: K) {
   const [rows, skip] = await Promise.all([allEntries(kind), hiddenIds(kind)])
   return rows.filter(row => !skip.has(row.id))
+}
+
+/** The profile as it is saved, with the results visitors may see. */
+export async function fullProfile() {
+  const [info, highlights] = await Promise.all([
+    useDb().select().from(personalInfo).where(eq(personalInfo.id, 1)).get(),
+    publicEntries('highlights'),
+  ])
+  return { info, highlights }
 }
 
 const columns = { skills: ['name', 'category'], highlights: ['value', 'label'], experience: ['year', 'title', 'company', 'description', 'type'] }

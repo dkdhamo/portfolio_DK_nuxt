@@ -116,7 +116,7 @@ Open `/admin` and sign in with GitHub. Only the account in `ADMIN_GITHUB_LOGIN` 
 | Page | What you can do |
 |------|----------------|
 | Site editor | Order and visibility of every section, all headings and buttons, homepage stops and their numbers, colours, 3D settings, extra links, search title and description per page. Each publish is a revision you can load again |
-| Profile | Name, role, bio, portrait, contact details, LinkedIn, GitHub, selected impact |
+| Profile | Name, role, bio, portrait, contact details, LinkedIn, GitHub, selected impact. The second email is only a reserve: visitors get it when the public one is empty |
 | Skills, Experience | Add, edit, reorder, hide, delete |
 | Projects | Add, edit, reorder, hide, delete. Case study text, cover, gallery, category, 3D model, walkthrough, sharing |
 | Resume | Upload a PDF, switch between uploads, or use a link |
@@ -157,7 +157,7 @@ Every published project has a 3D scene, built from its model and its three walkt
 
 ## Colours
 
-Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/scenes` are neutral, and the browser tints them. The browser tab icon, the home screen icons and the install file come from `server/routes`, which draw the logo in `shared/mark.ts` with the published colours. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
+Choose them in Site editor > Colours. `shared/site.ts` holds the defaults and refuses combinations that are hard to read. `app/utils/skies.ts` works out every other colour from those two, and the layout sets them as CSS variables that the pages and the 3D read. The still pictures in `public/img/stills` are neutral, and the browser colours them: each file holds the scene and, below it, a mark of the parts in the accent colour. The browser tab icon, the home screen icons and the install file come from `server/routes`, which draw the logo in `shared/mark.ts` with the published colours. Only the pictures for shared links keep their colours until `scripts/share.mjs` runs again.
 
 ---
 
@@ -240,21 +240,25 @@ permission prompt, and nothing here is shared with a third party.
 
 A page counts once each time it is opened. A jump inside a page and a filter on
 the projects page are not new views. The first view waits for the page to load,
-so it knows the real load time. Days and times in the admin follow Indian time
-(`shared/time.ts`), wherever the server runs.
+so it knows the real load time. Only that first view names the site the visitor
+came from. Later views name the page before them, and the admin list leaves the
+site's own pages out. A link that you share as `https://your-domain.com/?utm_source=resume`
+is listed under `resume` when the visitor's app does not name itself. Days and
+times in the admin follow Indian time (`shared/time.ts`), wherever the server runs.
 
 **What is deliberately not recorded:** no cookie is set, no raw IP is stored,
 and nothing that needs a browser permission (GPS location, camera, microphone,
 clipboard, notifications) is touched.
 
-Unique visitors are counted with `visitorHash` — a salted SHA-256 of
+Daily visitors are counted with `visitorHash` — a salted SHA-256 of
 IP + User-Agent + the current date in India. Because the date is part of the input,
-the hash changes daily and cannot be used to follow anyone between days. This
+the hash changes daily and cannot be used to follow anyone between days. Someone
+who comes back on three days therefore counts three times. This
 is the Plausible/Fathom approach and is what keeps the setup consent-exempt
 under most EU readings; storing a raw IP or a persistent cookie would not be.
 
 Set `ANALYTICS_SALT` in the environment (see `.env.example`). Changing it
-resets unique-visitor counts but is otherwise harmless.
+resets the visitor counts but is otherwise harmless.
 
 Bots are filtered by User-Agent, `/admin` is never recorded, and events older
 than 180 days are pruned opportunistically on write.
@@ -323,7 +327,7 @@ The visitor is a request that travels through 3D stops, each showing one result 
 - `app/composables/use3D.ts` decides when 3D may start. Pages are complete without it. It waits for the first input, respects the visitor's switch, data saver, weak computers and reduced motion. Every new scene, and every stop the visitor reaches on the homepage, is on trial for three seconds: if the browser hangs, crashes or cannot draw in that time, later pages open without 3D for a day, and the switch still starts it. If the browser takes 3D away, as phones do in the background, the homepage starts it again and small scenes keep their last picture until it returns.
 - `SceneView.vue` shows one small scene from `scenery.ts` (the skill layers on About, the envelope on Contact). `useView.ts` handles starting, dragging and picking for every small scene.
 - `app/assets/css/style.css` is a short shared base. Each page keeps its own styles, and Bootstrap loads only in `/admin`.
-- After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures. `node scripts/share.mjs http://localhost:3000` refreshes the pictures shown when someone shares a link.
+- After changing a scene run `npm run dev:local` and then `node scripts/posters.mjs http://localhost:3000` to refresh the still pictures. Pictures whose names end in `-phone` are for the band above the text on phones and tablets, with labels that stay readable there. `node scripts/share.mjs http://localhost:3000` refreshes the pictures shown when someone shares a link.
 - `shared/architecture.ts` holds the default walkthrough of each project. Use fictional examples and keep employer details out.
 
 ## Local regression checks

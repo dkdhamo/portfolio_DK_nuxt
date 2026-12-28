@@ -47,7 +47,8 @@ const route = useRoute()
 const active = computed(() => links.value.findIndex(item =>
   route.path === item.to || route.path.startsWith(item.to + '/')))
 const { data: profile } = await useFetch('/api/content/personal', { key: 'personal' })
-watch(() => route.fullPath, () => {
+/** A new page starts at its top, also for the keyboard. The project filter changes only the end of the address, so the focus stays there. */
+watch(() => route.path, () => {
   if (!route.hash) document.getElementById('main')?.focus({ preventScroll: true })
 }, { flush: 'post' })
 </script>

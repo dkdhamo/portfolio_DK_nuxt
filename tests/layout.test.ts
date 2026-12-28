@@ -18,6 +18,13 @@ test('a saved layout keeps its choices when slots are added or removed',()=>{
   assert.ok(layout.blocks.homepage.order.includes('tests'))
   assert.ok(validLayout(normalizeLayout(null)))
 })
+test('a footer saved before it had links gets them between its two lines',()=>{
+  const saved={blocks:{...initialLayout().blocks,footer:{order:['identity','copyright'],hidden:['copyright']}},copy:{}}
+  const layout=normalizeLayout(saved)
+  assert.deepEqual(layout.blocks.footer,{order:['identity','links','copyright'],hidden:['copyright']})
+  assert.deepEqual(visible(layout,'footer'),['identity','links'])
+  assert.ok(validLayout(layout))
+})
 test('every placement group accepts new order and rejects duplicate or unknown slots',()=>{
   for (const key of groupKeys) {
     const layout=initialLayout()

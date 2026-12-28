@@ -56,11 +56,6 @@ export default defineEventHandler(async (event) => {
     64,
   )
 
-  const ip =
-    getRequestHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
-    getRequestHeader(event, 'x-real-ip') ||
-    'unknown'
-
   const config = useRuntimeConfig()
   const salt = (config.analyticsSalt as string) || processSalt
 
@@ -74,7 +69,7 @@ export default defineEventHandler(async (event) => {
     path,
     target: clampStr(body.target, 200),
     // The IP is used to derive this and then discarded — never stored.
-    visitorHash: dailyVisitorHash(ip, ua, salt),
+    visitorHash: dailyVisitorHash(clientAddress(event), ua, salt),
     referrer,
     referrerHost: safeHost(referrer),
     utmSource: clampStr(body.utmSource, 100),

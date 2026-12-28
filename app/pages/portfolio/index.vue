@@ -18,7 +18,7 @@
       </div>
       <p v-else-if="!projectList.length">No projects are available yet.</p>
     </header>
-    <p class="sr-only" role="status">{{ filtered.length }} projects in {{ active }}</p>
+    <p class="sr-only" role="status">{{ filtered.length === 1 ? '1 project' : filtered.length + ' projects' }} in {{ active }}</p>
     <ul class="collection">
       <li v-for="(item, index) in filtered" :key="item.id" :class="{ lead: filtered.length === 1 }">
         <NuxtLink prefetch-on="interaction" class="pf-card" :style="{ '--sky': item.sky }" :to="'/portfolio/' + item.slug" :data-track="'case_study:' + item.slug">
@@ -176,7 +176,7 @@ p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
   .read { padding-top: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .read span { display: inline-block; transition: translate .25s var(--motion); }
+  .read span { display: inline-block; text-decoration: inherit; transition: translate .25s var(--motion); }
   .pf-card:is(:hover, :focus-visible) .read span { translate: 6px; }
 }
 </style>

@@ -104,7 +104,7 @@
         <summary>Recent revisions</summary>
         <p v-if="!history?.length">Your first publish will start the history.</p>
         <div v-for="item in history" :key="item.revision" class="revision">
-          <span>#{{ item.revision }} · {{ item.author }} · {{ new Date(item.published).toISOString().slice(0, 10) }}</span>
+          <span>#{{ item.revision }} · {{ item.author }} · {{ atHome(item.published) }}</span>
           <button type="button" class="admin-btn admin-btn-secondary" @click="load(item.content)">Load into editor</button>
         </div>
       </details>
@@ -125,11 +125,13 @@
 
 <script setup lang="ts">
 import { mostPeople, stopKeys } from '#shared/journey'
+import { atHome } from '#shared/time'
 import { collections, defaults, homeProblems, upgradeHome, validHome, type Homepage } from '#shared/home'
 import { maxLinks, seoPages, themePresets, themeProblems, type Theme } from '#shared/site'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Site editor · DK Studio' })
-const { data: projects } = await useFetch('/api/projects', { key: 'projects' })
+// The public list may be some minutes old. This one has a project as soon as it is saved.
+const { data: projects } = await useFetch('/api/admin/projects', { key: 'editor-projects', transform: list => list.filter(project => project.active).map(({ slug, title }) => ({ slug, title })) })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
 const saved = computed(() => history.value?.[0]?.content ?? {})

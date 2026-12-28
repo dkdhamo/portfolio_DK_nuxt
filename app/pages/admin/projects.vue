@@ -26,7 +26,7 @@
       <li v-for="(project, i) in projects" :key="project.id" class="admin-card" :class="{ target: over === project.id }"
         @dragover.prevent="over = project.id" @dragleave="over = 0" @drop.prevent="drop(i)">
         <span class="grip" draggable="true" title="Drag to reorder" aria-hidden="true" @dragstart="lift($event, i)" @dragend="over = 0">⠿</span>
-        <StillPicture class="shape" :name="'model-' + meta(project).model" :width="104" :height="84" :style="{ background: modelSky(meta(project).model) }" />
+        <StillPicture class="shape" :name="'model-' + meta(project).model" :width="512" :height="384" :style="{ background: modelSky(meta(project).model) }" />
         <div class="text">
           <strong>{{ project.title }}</strong>
           <span>{{ meta(project).category }}, {{ meta(project).context }}</span>

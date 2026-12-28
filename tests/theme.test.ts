@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import sharp from 'sharp'
 import { contrast, defaultTheme, themePresets } from '../shared/site'
 import { failure, modelTones, skies, themeVars } from '../app/utils/skies'
 
@@ -22,9 +23,16 @@ test('a failure never looks like the accent', () => {
   assert.equal(failure('#ff914e'), '#ff5f8f')
   assert.notEqual(failure('#ff9bc2'), '#ff5f8f')
 })
-test('every still picture has a mark for the accent colour', () => {
-  const names = [...Object.keys(modelTones).map(name => 'model-' + name), 'intro', 'search', 'workers', 'tests', 'ai', 'projects', 'background', 'connect', 'scene-pile', 'scene-mail', 'scene-lost']
-  for (const name of names) for (const part of ['', '-tint']) assert.ok(existsSync(`public/img/scenes/${name}${part}.webp`), name + part)
+test('every still picture holds the scene and, below it, the mark for the accent colour', async () => {
+  const stops = ['intro', 'search', 'workers', 'tests', 'ai', 'projects', 'background', 'connect']
+  const shapes: Record<string, number> = {
+    ...Object.fromEntries([...Object.keys(modelTones).map(name => 'model-' + name), 'scene-mail', 'scene-lost'].map(name => [name, 4 / 3])), 'scene-pile': 8 / 7,
+    ...Object.fromEntries(stops.map(name => [name, 900 / 776])), ...Object.fromEntries([...stops, 'scene-mail'].map(name => [name + '-phone', 1.5])),
+  }
+  for (const [name, shape] of Object.entries(shapes)) {
+    const { width, height } = await sharp(`public/img/stills/${name}.webp`).metadata()
+    assert.ok(Math.abs(width! / (height! / 2) - shape) < .01, `${name}: ${width} x ${height}`)
+  }
 })
 test('no page fixes the original accent colour', () => {
   const files = (readdirSync('app', { recursive: true }) as string[]).filter(name => /\.(vue|css)$/.test(name) && !/admin/.test(name))

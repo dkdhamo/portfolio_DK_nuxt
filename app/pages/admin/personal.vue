@@ -61,7 +61,7 @@ const parts: { title: string; portrait?: boolean; fields: Field[] }[] = [
   ] },
 ]
 const keys = ['profileImageUrl', ...parts.flatMap(part => part.fields.map(field => field.key))]
-const { data, refresh, error } = await useFetch('/api/content/personal')
+const { data, refresh, error } = await useFetch('/api/admin/personal')
 const shown = computed(() => data.value?.highlights ?? [])
 const saved = computed(() => (data.value?.info ?? {}) as Record<string, unknown>)
 const pick = (values: Record<string, unknown>) => Object.fromEntries(keys.map(key => [key, String(values[key] ?? '')]))

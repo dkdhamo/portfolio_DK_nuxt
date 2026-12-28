@@ -80,9 +80,9 @@ const drawer = ref(false)
 /* The old library draws an orange ring after a click. Only the keyboard needs one. */
 .admin-layout :is(a,button):focus:not(:focus-visible) { outline:none; }
 .admin-main code { color:#12473e; }
-.admin-main .admin-table td { white-space:normal; overflow-wrap:anywhere; vertical-align:middle; }
-.admin-main .admin-table td:last-child { min-width:180px; }
-.admin-main .admin-table td .admin-btn { margin-block:3px; }
+.admin-main .admin-table td { white-space:normal; overflow-wrap:anywhere; vertical-align:top; }
+.admin-main .admin-table td:first-child { white-space:nowrap; }
+.admin-main .admin-table small { display:block; font-size:12px; line-height:1.5; color:#52645f; }
 .admin-main input[type=checkbox] { width:20px; height:20px; vertical-align:middle; accent-color:#176157; }
 .admin-main .admin-search { display:block; max-width:540px; font-weight:600; margin-bottom:12px; }
 .admin-main .admin-search input { margin-top:6px; }
@@ -100,20 +100,13 @@ const drawer = ref(false)
   .admin-main .admin-card .row > [class*=col-] { flex:0 0 100%; max-width:100%; }
 }
 @media(max-width:1100px) {
-  .admin-main .admin-table:not(.wide), .admin-main .admin-table:not(.wide) tbody { display:block; }
-  .admin-main .admin-table:not(.wide) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-  .admin-main .admin-table:not(.wide) tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); padding:10px 0; gap:8px; border-bottom:1px solid #dce7e3; }
-  .admin-main .admin-table:not(.wide) td { border:none; padding:0; min-width:0; }
-  .admin-main .admin-table:not(.wide) td:first-child,.admin-main .admin-table:not(.wide) td:last-child { grid-column:1/-1; }
-  .admin-main .admin-table td .admin-input { width:100% !important; }
-}
-.admin-main .admin-table.wide, .admin-main .wide tbody { display:block; }
-.admin-main .wide thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-.admin-main .wide tr { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:10px; border-bottom:1px solid #cbdcd7; padding-block:16px; }
-.admin-main .admin-table.wide td { min-width:0; padding:0; border:none; }
-.admin-main .admin-table.wide td::before { content:attr(data-label); display:block; font-size:12px; color:#516660; font-weight:600; }
-@media(max-width:1100px) {
- .admin-main .admin-table td::before { content:attr(data-label); display:block; font-size:12px; font-weight:600; color:#516660; }
+  /* Small screens: the time with the third column beside it, and everything else below at full width. */
+  .admin-main .admin-table, .admin-main .admin-table tbody { display:block; }
+  .admin-main .admin-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .admin-main .admin-table tr { display:grid; grid-template-columns:max-content minmax(0,1fr); grid-auto-flow:dense; gap:6px 14px; padding:12px 0; border-bottom:1px solid #dce7e3; }
+  .admin-main .admin-table td { grid-column:1/-1; padding:0; border:none; }
+  .admin-main .admin-table td:first-child { grid-column:1; }
+  .admin-main .admin-table td:nth-child(3) { grid-column:2; text-align:right; }
 }
 @media(prefers-reduced-motion:no-preference){
  .admin-main .admin-btn { transition: background-color .18s, transform .18s, box-shadow .18s; }
@@ -122,12 +115,7 @@ const drawer = ref(false)
 }
 @media(prefers-reduced-motion:reduce){ .admin-layout * { animation:none!important; transition:none!important; } }
 .admin-main .admin-table-wrap { min-width:0; }
-.admin-main .wide tr > td { overflow-wrap:anywhere; white-space:normal; }
 .admin-main .admin-card :is(.admin-btn,.admin-input) { max-width:100%; }
 .admin-main :is(summary,button,a) { scroll-margin-block:84px 138px; }
 .admin-main .admin-card .row .col-md-1 { min-width:100px; }
-.admin-main .admin-table tr:has(.admin-input) td:last-child { min-width:0; }
-@media(max-width:640px){
-  .admin-main .admin-table.wide tr { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
 </style>

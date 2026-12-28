@@ -55,7 +55,7 @@ function start({ idle }: Content): Station {
   const object = group(plinth(tone), mark)
   let press = 0
   return {
-    object, tone, view: { turn: -.42, lift: .3, size: 7.8, height: 1.75 }, labels: [],
+    object, tone, view: { turn: -.42, lift: .3, size: 7.8, height: 1.5 }, labels: [],
     update(dt, time, pointer) {
       const goal = pointer ? 1 : 0
       press = ease(press, goal, dt)
@@ -366,7 +366,7 @@ function background({ roles }: Content): Station {
   })
   const flag = group(tube(.04, 1, ink.paper, [0, .5, 0]), box(.62, .38, .05, ink.request, [.33, .8, 0], .04, .3))
   if (steps.length) object.add(at(flag, (steps.length - 1) / 2 * width * 1.04 + .3, .76 + (steps.length - 1) * .85, -.6))
-  return { object, tone, view: { turn: -.38, lift: .42, size: 8, height: 1.35 }, labels, update: () => false }
+  return { object, tone, view: { turn: -.38, lift: .42, size: 8, height: 1.1 }, labels, update: () => false }
 }
 
 /** The visitor's capsule drops into the inbox and the flag goes up. Then the pencil starts a letter, as an invitation. */

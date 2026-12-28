@@ -16,7 +16,7 @@ export const groups = {
   fields: ['name','email','subject','message'],
   navigation: ['home','about','portfolio','contact'],
   connect: ['about','linkedin','github','contact'],
-  footer: ['identity','copyright'],
+  footer: ['identity','links','copyright'],
 }
 export type Group = keyof typeof groups
 export const groupNames:Record<Group,string> = {

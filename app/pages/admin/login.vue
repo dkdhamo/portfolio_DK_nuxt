@@ -6,7 +6,7 @@
       </svg>
       <h1>DK Studio</h1>
       <p>Sign in to edit the portfolio.</p>
-      <p v-if="route.query.error" class="refused" role="alert">Access denied. Only the portfolio owner can sign in.</p>
+      <p v-if="route.query.error" class="refused" role="alert">{{ route.query.error === 'account' ? 'That GitHub account has no access. Only the portfolio owner can sign in.' : 'GitHub sign-in did not finish. Please try again.' }}</p>
       <a href="/auth/github" class="button"><i class="fa fa-github" aria-hidden="true"></i> Sign in with GitHub</a>
       <a href="/">Back to the site</a>
     </div>

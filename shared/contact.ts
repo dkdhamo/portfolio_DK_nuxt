@@ -1,4 +1,6 @@
 export const contactLimits = { name: 100, email: 254, subject: 160, message: 5000 } as const
+/** The admin shows this many messages, newest first. */
+export const messageLimit = 200
 export type ContactField = keyof typeof contactLimits
 export type ContactMessage = Record<ContactField, string>
 
