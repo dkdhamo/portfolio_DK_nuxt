@@ -3,7 +3,7 @@
     <div class="frame">
       <picture>
         <source v-if="phone" media="(max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5)" :srcset="file('-phone')" />
-        <img ref="picture" :src="file()" alt="" crossorigin="anonymous" :loading="eager ? 'eager' : 'lazy'" :fetchpriority="urgent ? 'high' : undefined" decoding="sync" @load="loaded = true" />
+        <img ref="picture" :src="file()" alt="" crossorigin="anonymous" :loading="eager ? 'eager' : 'lazy'" :fetchpriority="urgent ? 'high' : undefined" decoding="sync" @load="loaded = true" @error="broken" />
       </picture>
       <i />
     </div>
@@ -21,6 +21,8 @@ const file = (end = '') => `/img/stills/${props.name}${end}.webp`
 const picture = ref<HTMLImageElement>()
 /** The mark waits for the picture. Otherwise every mark on the page would load at once. */
 const loaded = ref(false)
+/** Without a connection there is no picture. An empty place looks better than the browser's sign for it. */
+const broken = (event: Event) => { (event.target as HTMLElement).style.visibility = 'hidden' }
 onMounted(() => { if (picture.value?.complete && picture.value.naturalWidth) loaded.value = true })
 // A picture that arrives before this script gets its colour at once too.
 if (import.meta.server) useHead({ script: [{ key: 'still', tagPosition: 'head', innerHTML: "document.addEventListener('load',e=>e.target.closest?.('.still')?.classList.add('tinted'),!0)" }] })

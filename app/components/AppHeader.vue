@@ -44,8 +44,16 @@ const destinations = [
 ]
 const links = computed(() => blocks('navigation').map(key => destinations.find(item => item.key === key)!))
 const route = useRoute()
-const active = computed(() => links.value.findIndex(item =>
-  route.path === item.to || route.path.startsWith(item.to + '/')))
+/** The page on its way is marked at once, so a press shows right away, also on a slow line. */
+const next = ref<string>()
+const active = computed(() => {
+  const path = next.value ?? route.path
+  return links.value.findIndex(item => path === item.to || path.startsWith(item.to + '/'))
+})
+if (import.meta.client) {
+  const stop = [useRouter().beforeEach(to => { next.value = to.path }), useNuxtApp().hook('page:loading:end', () => { next.value = undefined })]
+  onBeforeUnmount(() => { for (const end of stop) end() })
+}
 const { data: profile } = await useFetch('/api/content/personal', { key: 'personal' })
 /** A new page starts at its top, also for the keyboard. The project filter changes only the end of the address, so the focus stays there. */
 watch(() => route.path, () => {
@@ -86,11 +94,11 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   gap: 10px;
   padding: 0 19px;
   border: 1.5px solid var(--brand);
-  border-radius: 4px;
+  border-radius: 7px;
   font-weight: 600;
   transition: background .18s ease;
 }
-.resume-link:hover { background: color-mix(in srgb, var(--brand), transparent 88%); }
+.resume-link:hover { background: var(--brand-faint); }
 
 .glyph, .quick-resume { display: none; }
 .wordmark path:last-child, .resume-link svg { transition: transform .25s ease; }
@@ -102,7 +110,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
   nav {
     position: fixed; width: min(420px, calc(100% - 24px)); left: 50%; transform: translateX(-50%);
     bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px;
-    background: color-mix(in srgb, var(--raised), transparent 4%); border: 1px solid var(--rule); border-radius: 24px;
+    background: var(--raised); border: 1px solid var(--rule); border-radius: 24px;
     box-shadow: 0 8px 32px #0007;
   }
   ul { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }

@@ -77,7 +77,7 @@ test('every walkthrough explains each part and fits a phone without 3D', async t
   }
 })
 
-test('a chosen part, filter or question keeps its colours while the mouse is on it', async t => {
+test('a chosen part, filter or question keeps its colours under the mouse, others answer it, and no button has the raised border of the browser', async t => {
   const page = await visit(t, '/portfolio/rag-knowledge-assistant', 1280, { reducedMotion: 'reduce', disableGL: true })
   const colours = chosen => chosen.evaluate(n => { const s = getComputedStyle(n); return s.color + ' on ' + s.backgroundColor })
   const stays = async chosen => {
@@ -85,6 +85,7 @@ test('a chosen part, filter or question keeps its colours while the mouse is on 
     const under = await colours(chosen)
     await page.mouse.move(0, 0)
     assert.equal(under, await colours(chosen))
+    assert.deepEqual(await page.locator('button').evaluateAll(all => all.filter(n => getComputedStyle(n).borderStyle === 'outset').map(n => n.innerText)), [])
   }
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
   const part = page.locator('.stages button').nth(1)
@@ -97,6 +98,9 @@ test('a chosen part, filter or question keeps its colours while the mouse is on 
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
   await page.locator('.questions button').first().click()
   await stays(page.locator('.questions [aria-pressed=true]'))
+  const other = page.locator('.switch [aria-pressed=false]'), before = await colours(other)
+  await other.hover()
+  assert.notEqual(await colours(other), before)
 })
 
 test('3D parts can be clicked and dragging a project model does not open it', async t => {
@@ -454,6 +458,105 @@ test('a contact form sent before the scripts arrive goes out by itself, and earl
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
   await page.waitForTimeout(200)
   assert.deepEqual(await page.locator('#contact-name, #contact-email, #contact-message').evaluateAll(nodes => nodes.map(node => node.value)), ['Test Person', 'test@example.invalid', 'Hello from the browser test'])
+})
+
+test('after a form sent early, the thanks are in sight at once, below the picture of a phone, and stay', async t => {
+  for (const [width, height] of [[390, 844], [320, 568], [1366, 768]]) {
+    const page = await visit(t, '/about', width, { disableGL: true, viewport: { width, height } }), thanks = page.locator('#sent'), scripts = /\/_nuxt\/.*\.js/
+    const inSight = () => thanks.evaluate(line => { const { left, top, bottom } = line.getBoundingClientRect(); return line.getClientRects().length > 0 && [top + 12, bottom - 12].every(y => document.elementFromPoint(left + 30, y) === line) })
+    let arrive
+    const wait = new Promise(done => { arrive = done })
+    await page.route(scripts, async route => { await wait; await route.continue() })
+    await page.goto(new URL('/contact#sent', base).href, { waitUntil: 'commit' })
+    await page.locator('.send').waitFor()
+    await page.waitForTimeout(300)
+    assert.ok(await inSight(), width + ': at once')
+    await page.mouse.move(width / 2, height - 200)
+    await page.mouse.wheel(0, 24)
+    await page.waitForTimeout(300)
+    const before = await page.evaluate(() => Math.round(scrollY))
+    arrive()
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    await page.waitForTimeout(500)
+    assert.ok(await inSight(), width + ': also after a scroll and when the scripts are there')
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), before)
+  }
+})
+
+test('a slow page change shows at once where it goes, a fast one without a line, and a lost connection says so', async t => {
+  const page = await visit(t, '/portfolio', 390, { disableGL: true }), nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const marked = () => nav.locator('.current').innerText(), line = () => page.evaluate(() => document.documentElement.classList.contains('loading'))
+  await page.evaluate(() => { window.lines = 0; new MutationObserver(() => { if (document.documentElement.classList.contains('loading')) window.lines++ }).observe(document.documentElement, { attributeFilter: ['class'] }) })
+  await page.locator('a[href*="?type="]').first().click()
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => window.lines), 0, 'the filter needs no line')
+  let arrive
+  const wait = new Promise(done => { arrive = done }), slow = /\/_nuxt\/|\/api\/content\//
+  await page.route(slow, async route => { await wait; await route.fallback() })
+  await nav.getByRole('link', { name: 'About' }).click()
+  assert.equal((await marked()).trim(), 'About')
+  await page.waitForTimeout(500)
+  assert.equal(new URL(page.url()).pathname, '/portfolio')
+  assert.ok(await line())
+  arrive()
+  await page.waitForURL('**/about')
+  await page.waitForTimeout(500)
+  assert.equal(await line(), false)
+  assert.equal((await marked()).trim(), 'About')
+  await page.unroute(slow)
+  // The code of a case study is there, its content is not.
+  await page.goto(new URL('/portfolio/azure-devops-mcp-server', base).href, { waitUntil: 'networkidle' })
+  await page.context().setOffline(true)
+  await page.locator('.cs-next__link').click()
+  await page.getByText('no connection to the internet').waitFor()
+  assert.equal(await line(), false)
+  assert.deepEqual(await page.locator('.lost img').evaluateAll(list => list.map(image => image.naturalWidth > 0 || getComputedStyle(image).visibility)), ['hidden'])
+  await page.context().setOffline(false)
+  await page.getByRole('link', { name: 'Try again' }).click()
+  await page.locator('.study h1').waitFor()
+})
+
+test('the pictures of a case study have their place before they arrive, and are shown whole', async t => {
+  const page = await visit(t, '/portfolio', 390, { disableGL: true }), pictures = page.locator('.gallery img')
+  const shape = () => pictures.evaluateAll(list => list.map(picture => +(picture.clientWidth / picture.clientHeight).toFixed(1)))
+  await page.route(/_ipx|_vercel\/image/, route => route.abort())
+  await page.goto(new URL('/portfolio/multi-vendor-ecommerce', base).href)
+  assert.deepEqual(await shape(), [2.2, 2.2])
+  const load = async () => {
+    await page.reload()
+    await pictures.last().scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => [...document.querySelectorAll('.gallery img')].every(picture => picture.naturalWidth))
+  }
+  await page.unroute(/_ipx|_vercel\/image/)
+  await load()
+  assert.deepEqual(await shape(), [2.2, 2.2])
+  assert.deepEqual(await pictures.evaluateAll(list => list.map(picture => +(picture.naturalWidth / picture.naturalHeight).toFixed(1))), [2.2, 2.2], 'nothing is cut off')
+  await page.route(/_ipx|_vercel\/image/, route => route.fulfill({ path: 'public/img/light.jpg' }))
+  await load()
+  assert.deepEqual(await shape(), [.7, .7], 'an upright picture gets its own shape')
+})
+
+test('browsers from spring 2022 on can read the styles and scripts, and the browser paints its own parts dark', async t => {
+  const read = async path => (await fetch(new URL(path, base))).text()
+  const names = text => [...text.matchAll(/[\w-]{8}\.(?:js|css)|[\w-]+\.[\w-]{8}\.css/g)].map(found => found[0]), files = new Map(), html = await read('/')
+  assert.doesNotMatch(html, /importmap/)
+  for (const queue = names(html); queue.length;) {
+    const name = queue.pop()
+    if (files.has(name)) continue
+    files.set(name, await read('/_nuxt/' + name))
+    queue.push(...names(files.get(name)))
+  }
+  const styles = [...files].filter(([name]) => name.endsWith('.css')), scripts = [...files].filter(([name]) => name.endsWith('.js'))
+  assert.ok(styles.length > 5 && scripts.length > 20, styles.length + ' styles, ' + scripts.length + ' scripts')
+  for (const [name, text] of styles) assert.doesNotMatch(text, /[{;}]\s*&|color-mix\(/, name)
+  for (const [name, text] of scripts) assert.doesNotMatch(text, /\bstatic\s*\{|URL\.canParse/, name)
+  const page = await visit(t, '/contact', 1366, { disableGL: true })
+  const text = part => page.locator(part).evaluate(item => { const probe = item.appendChild(document.createElement('i')); probe.style.color = 'CanvasText'; const { color } = getComputedStyle(probe); probe.remove(); return color })
+  assert.equal(await text('body'), 'rgb(255, 255, 255)')
+  assert.equal(await text('.contactform'), 'rgb(0, 0, 0)', 'fields on the light card stay light')
+  await page.goto(new URL('/admin/login', base).href)
+  assert.equal(await text('body'), 'rgb(0, 0, 0)', 'the admin is light')
 })
 
 test('very wide, tall and narrow windows keep one left edge, the footer at the bottom and whole words', async t => {

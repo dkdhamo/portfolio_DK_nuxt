@@ -45,7 +45,12 @@ export default defineNuxtConfig({
   // The first page brings its own data. The separate data file is only for moving between pages.
   experimental: { payloadExtraction: 'client' },
 
-  vite: { optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] } },
+  vite: {
+    optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] },
+    // Browsers from spring 2022 on, for example iOS 15.4. Without this line, styles and scripts are written for the newest ones only,
+    // and in older ones the layout falls apart and nothing answers.
+    $client: { build: { target: ['chrome100', 'edge100', 'firefox100', 'safari15.4'] } },
+  },
 
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {

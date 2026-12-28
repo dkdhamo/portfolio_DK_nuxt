@@ -122,13 +122,8 @@ const content = computed(() => ({
 
 const question = ref('')
 const sent = ref('')
-// "Send it" may be pressed before this script has arrived. Until then the page only remembers it, in one line of its own.
-if (import.meta.server) useHead({ script: [{ innerHTML: `addEventListener('submit',e=>{if(e.target.matches('.request'))window.early=1},{once:true})`, tagPosition: 'bodyClose' }] })
-const early = useEarlyText({ question: '#request' }), loading = import.meta.client && useNuxtApp().isHydrating
-onMounted(() => {
-  if (early.question) question.value = early.question
-  if (loading && (window as { early?: number }).early) launch()
-})
+const early = useEarlyText({ question: '#request' })
+onMounted(() => { if (early.question) question.value = early.question })
 function launch() {
   sent.value = question.value.trim() || home.value.passages[0]?.question || ''
   journey.words.value = sent.value

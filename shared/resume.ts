@@ -12,6 +12,7 @@ export function resumeUrl(raw: unknown): string {
   const value = typeof raw === 'string' ? raw.trim() : ''
   if (leadsBack(value)) return bundledResume
   if (/^\/(?![\\/])/.test(value) && !/[\u0000-\u001f\\]/.test(value)) return value
-  if (/^https?:\/\//i.test(value) && URL.canParse(value)) return value
+  // Not URL.canParse: this runs in the header of every page, and Safari before 17 and Chrome before 120 do not know it.
+  try { if (/^https?:\/\//i.test(value) && new URL(value)) return value } catch { /* No address. */ }
   return bundledResume
 }

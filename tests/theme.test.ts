@@ -19,6 +19,13 @@ test('the default theme keeps every stop colour, and other themes stay readable'
     }
   }
 })
+test('all mixed colours are plain values, which older browsers understand too', () => {
+  const colours = themeVars({ accent: '#5fe0b0', background: '#141414' })
+  assert.deepEqual(['--brand-light', '--brand-soft', '--brand-deep', '--brand-faint', '--rule', '--raised', '--shade-rgb'].map(name => colours[name]),
+    ['#82e7c1', '#b2f0d9', '#4aaf89', '#5fe0b01f', '#454545', '#202020', '16 16 16'])
+  const files = (readdirSync('app', { recursive: true }) as string[]).filter(name => /\.(vue|css)$/.test(name))
+  for (const name of files) assert.doesNotMatch(readFileSync(join('app', name), 'utf8'), /color-mix\(/, name)
+})
 test('a failure never looks like the accent', () => {
   assert.equal(failure('#ff914e'), '#ff5f8f')
   assert.notEqual(failure('#ff9bc2'), '#ff5f8f')

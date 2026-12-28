@@ -22,5 +22,4 @@ export default defineNuxtPlugin(nuxtApp => {
   router.options.scrollBehavior = withPlace(router.options.scrollBehavior)
   // Nuxt sets its own rules once more after the first page.
   nuxtApp.hook('app:mounted', () => { router.options.scrollBehavior = withPlace(router.options.scrollBehavior) })
-  nuxtApp.hooks.hookOnce('app:suspense:resolve', () => { setTimeout(() => Object.assign(window, { acted: 0 })) })
 })

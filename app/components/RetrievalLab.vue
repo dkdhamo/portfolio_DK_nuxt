@@ -1,6 +1,6 @@
 <template>
   <div class="lab">
-    <form @submit.prevent="closeKeyboard(); search(text)">
+    <form method="dialog" @submit.prevent="closeKeyboard(); search(text)">
       <label for="lab-question">Ask the sample guide</label>
       <div><input id="lab-question" v-model="text" type="search" maxlength="120" autocomplete="off" /><button type="submit">Search</button></div>
     </form>
@@ -20,6 +20,8 @@
 import { retrieve } from '#shared/retrieval'
 const props = defineProps<{ passages: { title: string; question: string; text: string }[] }>()
 const text = ref(props.passages[0]!.question)
+const early = useEarlyText({ text: '#lab-question' })
+onMounted(() => { if (early.text) text.value = early.text })
 const asked = ref(text.value)
 const samples = computed(() => [props.passages[1]!.question, 'What is the weather?'])
 const found = computed(() => retrieve(asked.value, props.passages))
@@ -28,15 +30,17 @@ function search(question: string) { text.value = asked.value = question; reveal(
 </script>
 
 <style scoped>
-.lab { padding: 22px; border-radius: 12px; background: var(--paper); color: #14201e; margin-top: 18px; }
+.lab { color-scheme: light; padding: 22px; border-radius: 12px; background: var(--paper); color: #14201e; margin-top: 18px; }
 label { display: block; font-weight: 600; margin-bottom: 8px; }
 form div { display: flex; border: 1.5px solid #14201e; border-radius: 9px; padding: 4px; }
 input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: inherit; padding: 0 12px; }
 input:focus { outline: none; }
 form div:focus-within { outline: 3px solid var(--brand-deep); outline-offset: 2px; }
 form button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; cursor: pointer; }
+form button:hover { background: var(--brand-light); }
 .lab p { color: inherit; font-size: 1rem; margin: 12px 0 0; }
 .tries button { border: 0; background: none; padding: 8px 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: #14201e; }
+.tries button:hover { text-decoration-thickness: 2px; }
 ol { list-style: none; margin: 14px 0 0; padding: 0; }
 li { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2px 14px; align-items: center; padding: 10px 0; border-top: 1px solid #d3d0c6; }
 li span { grid-column: 1 / -1; font-size: .875rem; color: #4c5753; }

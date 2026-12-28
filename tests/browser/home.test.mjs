@@ -46,6 +46,48 @@ test('a slow connection: an address with a stop opens there at once, and whoever
   await scrollOn()
 })
 
+test('a slow connection: the last button pressed and a moved slider count as soon as the scripts are there', async t => {
+  const page = await visit(t, '/about', 390, { ...no3D, reducedMotion: 'reduce' }), scripts = /\/_nuxt\/.*\.js/
+  const projects = page.locator('.picks button'), open = () => projects.evaluateAll(list => list.findIndex(button => button.getAttribute('aria-expanded') === 'true'))
+  let arrive
+  const start = async () => {
+    const wait = new Promise(done => { arrive = done })
+    await page.unroute(scripts)
+    await page.route(scripts, async route => { await wait; await route.continue() })
+    await page.goto(new URL('/', base).href, { waitUntil: 'commit' })
+    await projects.nth(2).waitFor()
+  }
+  const ready = async () => {
+    arrive()
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    await page.waitForTimeout(400)
+  }
+  await start()
+  await page.locator('#people').press('End')
+  for (const i of [1, 2]) await projects.nth(i).click()
+  assert.equal(await open(), 0, 'the code has not arrived yet')
+  assert.deepEqual(await page.locator('.waiting').evaluateAll((list, buttons) => list.map(button => [...document.querySelectorAll(buttons)].indexOf(button)), '.picks button'), [2], 'one button waits, and shows it')
+  await ready()
+  assert.equal(await open(), 2)
+  assert.equal(await page.locator('.waiting').count(), 0)
+  assert.equal(await page.locator('#people').inputValue(), await page.locator('#people').getAttribute('max'))
+  assert.equal(await page.locator('#tests button[aria-pressed=true]').count(), 1)
+  assert.match(await page.locator('#tests button[aria-pressed=true]').innerText(), /Load test/)
+  // Whoever has scrolled away does not wait for the answer any more.
+  await start()
+  await projects.nth(1).click()
+  await page.mouse.move(200, 500)
+  await page.mouse.wheel(0, -3000)
+  await page.waitForTimeout(400)
+  await ready()
+  assert.equal(await open(), 0)
+  // A press that the code has answered must not count a second time. Vue marks such events, and this shows whether it still does.
+  await page.evaluate(() => { window.acted = undefined })
+  await projects.nth(2).click()
+  assert.equal(await open(), 2)
+  assert.equal(await page.evaluate(() => window.pressed), null)
+})
+
 test('Back and Forward between parts of the homepage return to the line the visitor left', async t => {
   const page = await visit(t, '/', 1440, { ...no3D, reducedMotion: 'reduce' }), y = () => page.evaluate(() => Math.round(scrollY))
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)

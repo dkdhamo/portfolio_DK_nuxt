@@ -4,12 +4,13 @@
       <div>
         <h1>{{ missing ? 'This request has nowhere to go' : 'Something broke on the way' }}</h1>
         <p v-if="missing">There is no page at <code>{{ path }}</code>. It may have moved, or the link has a typo.</p>
+        <p v-else-if="offline">Your device has no connection to the internet right now. Try again when it is back.</p>
         <p v-else>The server could not answer. Try again in a moment.</p>
         <nav aria-label="Where to go next">
           <a v-if="!missing" class="main" :href="path">Try again</a>
           <a :class="{ main: missing }" href="/">Start page</a><a href="/portfolio">Projects</a><a href="/about">About</a><a href="/contact">Contact</a>
         </nav>
-        <small>Status {{ error?.statusCode || 500 }}</small>
+        <small v-if="!offline">Status {{ error?.statusCode || 500 }}</small>
       </div>
       <StillPicture name="scene-lost" :width="640" :height="480" eager />
     </section>
@@ -20,6 +21,7 @@
 // Plain links load the next page from scratch, which also works when the app itself is what failed.
 const props = defineProps<{ error: { statusCode?: number; url?: string } | null }>()
 const missing = computed(() => props.error?.statusCode === 404)
+const offline = import.meta.client && !navigator.onLine
 // The server renders this page at an internal address, so the requested one comes from the error.
 const path = (props.error?.url || useRequestURL().pathname).split('?')[0]!
 useHead({ title: () => missing.value ? 'Page not found | Dhamodhara Kannan (DK)' : 'Temporarily unavailable | Dhamodhara Kannan (DK)', meta: [{ name: 'robots', content: 'noindex' }] })

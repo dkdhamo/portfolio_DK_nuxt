@@ -70,8 +70,9 @@
       </template>
       <template #gallery>
         <div v-if="gallery.length" class="gallery">
-          <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img"
-            :alt="project.title + ' screenshot ' + (i + 1)" :width="1000" :height="620" sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:1280px" />
+          <!-- Browsers keep a picture for a year. When a file in public/img changes under its old name, another quality gives it a new address. -->
+          <AppProjectImage v-for="(img, i) in gallery" :key="img" :src="img" :quality="82"
+            :alt="project.title + ' screenshot ' + (i + 1)" :width="1280" :sizes="gallery.length > 1 ? 'xs:100vw lg:48vw xxl:640px' : 'xs:100vw xxl:1280px'" />
         </div>
       </template>
       <template #next>
@@ -270,7 +271,8 @@ h2 { font-size: min(clamp(1.5rem, 2.4vw, 2.1rem), 4.5vw); font-weight: 670; font
 .story section[id] { scroll-margin-top: 28px; }
 .story section[id]:focus-visible { outline: 2px solid var(--brand); outline-offset: 8px; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; padding: 0 var(--gutter) clamp(44px, 6vw, 84px); max-width: 1440px; margin: auto; }
-.gallery img { width: 100%; height: auto; border-radius: 10px; display: block; }
+/* The place is there before the picture, so nothing moves when it arrives. An upright picture then gets its own shape, up to the height of the window. */
+.gallery img { width: 100%; height: auto; aspect-ratio: auto 80 / 37; max-height: 96vh; object-fit: contain; border-radius: 10px; display: block; }
 footer { background: var(--sky); }
 .cs-next__link { display: grid; grid-template-columns: minmax(min(380px, 42%), 1fr) minmax(0, 2.1fr); align-items: center; gap: 30px clamp(24px, 4vw, 60px); max-width: 1440px; margin: auto; padding: 26px var(--gutter); color: var(--paper); text-decoration: none; }
 .cs-next__link .model-view { aspect-ratio: 8 / 6; }

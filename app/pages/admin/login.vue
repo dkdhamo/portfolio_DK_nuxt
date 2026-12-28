@@ -37,6 +37,6 @@ p { margin: 0; color: #d9ded9; }
 a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .button { gap: 10px; min-height: 52px; margin-top: 12px; padding: 0 26px; border-radius: 9px; background: var(--brand); color: #1a0f07; font-weight: 650; text-decoration: none; }
 .button .fa { font-size: 1.3rem; }
-.button:hover { background: color-mix(in srgb, var(--brand), #fff 22%); }
+.button:hover { background: linear-gradient(#ffffff38 0 0) var(--brand); }
 a:focus-visible { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 6px; }
 </style>

@@ -133,7 +133,7 @@ useHead({
 .work { padding: 44px var(--gutter) 88px; max-width: 1440px; margin: auto; overflow-wrap: anywhere; }
 .work, .work :deep(*) { box-sizing: border-box; }
 /* The second value of min() keeps the longest word whole when a visitor makes all text larger. */
-h1 { font-size: min(clamp(2.2rem, 5vw, 4.2rem), 12vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
+h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 12vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
 .lede { max-width: 56ch; margin: 18px 0 0; font-size: 1.125rem; line-height: 1.55; color: #e3e2da; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; padding: 4px; background: #ffffff14; border-radius: 11px; width: fit-content; }
 nav a, button { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; padding: 0 18px; font-size: 1rem; font-weight: 600; color: var(--paper); text-decoration: none; }

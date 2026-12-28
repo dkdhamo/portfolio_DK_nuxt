@@ -63,18 +63,18 @@ function seek(index: number) {
 </script>
 
 <style scoped>
-.architecture { background: color-mix(in srgb, var(--sky), #000 32%); padding: clamp(40px, 6vw, 84px) var(--gutter); }
+.architecture { background: linear-gradient(#00000052 0 0) var(--sky); padding: clamp(40px, 6vw, 84px) var(--gutter); }
 .inner { max-width: 1280px; margin: auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); gap: 10px clamp(28px, 4vw, 64px); align-items: center; }
 h2 { grid-column: 1 / -1; font-size: min(clamp(1.6rem, 2.7vw, 2.4rem), 10vw); font-weight: 680; font-stretch: 118%; line-height: 1.12; letter-spacing: -.02em; margin: 0; max-width: 24ch; text-wrap: balance; }
 .model { position: relative; aspect-ratio: 8 / 5.4; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; visibility: hidden; }
 canvas.ready { visibility: visible; }
 .tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.tags :deep(span) { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 5px; background: color-mix(in srgb, var(--shade), transparent 15%); color: var(--paper); font-size: .8125rem; font-weight: 550; }
+.tags :deep(span) { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .8125rem; font-weight: 550; }
 .stills { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; }
 .stills img { width: 100%; height: auto; opacity: .62; }
 .stills .on { opacity: 1; }
-.tip { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 96%; margin: 0; padding: 5px 12px; border-radius: 5px; background: color-mix(in srgb, var(--shade), transparent 15%); color: var(--paper); font-size: .875rem; line-height: 1.4; text-align: center; pointer-events: none; }
+.tip { position: absolute; bottom: 0; left: 50%; translate: -50%; width: max-content; max-width: 96%; margin: 0; padding: 5px 12px; border-radius: 5px; background: rgb(var(--shade-rgb) / .85); color: var(--paper); font-size: .875rem; line-height: 1.4; text-align: center; pointer-events: none; }
 .trace { padding: 20px; border-radius: 12px; background: var(--paper); color: #14201e; }
 .readout { min-height: 5.4em; }
 .readout small { font-size: .875rem; color: #4c5753; }
@@ -84,8 +84,9 @@ canvas.ready { visibility: visible; }
 button { min-height: 46px; padding: 0 16px; border-radius: 7px; font: inherit; font-weight: 600; font-size: 1rem; cursor: pointer; }
 .advance { display: flex; flex-wrap: wrap; gap: 8px; }
 .advance button { border: 1.5px solid #14201e; background: none; color: #14201e; }
+.advance button:enabled:hover { background: #14201e14; }
 .advance .next { background: var(--brand); border-color: var(--brand); color: #1a0f07; }
-.advance .next:hover { background: var(--brand-light); }
+.advance .next:enabled:hover { background: var(--brand-light); }
 .advance button:disabled { opacity: .45; cursor: default; }
 .stages { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff1c; margin: 18px 0 0; }
 /* Each name gets the room it needs, so long ones stay whole on narrow phones. */

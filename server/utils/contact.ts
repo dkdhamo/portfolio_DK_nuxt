@@ -53,8 +53,8 @@ async function readText(event: H3Event, maxBytes: number) {
 export function refusalPage(status: number) {
   const reason = status === 429 ? 'There were too many messages. Please wait a few minutes and try again.'
     : status === 400 ? 'Please check your name, your email address and your message of at least 10 characters.' : 'Something went wrong on this site. Please try again.'
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Message not sent</title>
-<body style="margin:0;padding:12vh 24px;background:#0d1a17;color:#fbf9f5;font:18px/1.6 Arial,sans-serif"><h1 style="line-height:1.1">Your message was not sent</h1><p>${reason}</p><p>Go back with your browser’s Back button to keep your text, or <a href="/contact" style="color:#ffd9bd">open the contact page again</a>.</p></body></html>`
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Message not sent</title>
+<body style="margin:0;padding:12vh 24px;background:#141414;color:#fbf9f5;font:18px/1.6 Arial,sans-serif"><h1 style="line-height:1.1">Your message was not sent</h1><p>${reason}</p><p>Go back with your browser’s Back button to keep your text, or <a href="/contact" style="color:inherit">open the contact page again</a>.</p></body></html>`
 }
 
 export const createContactLimiter = () => createLimiter(5, 600_000)

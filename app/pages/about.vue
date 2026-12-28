@@ -204,7 +204,7 @@ useHead({
 .portrait { width: min(100%, 400px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; justify-self: end; display: block; }
 /* The second value of min() keeps the longest word whole when a visitor makes all text larger. */
 h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 6.9vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
-h1 span { color: color-mix(in srgb, var(--sky-background), #fff 72%); }
+h1 span { color: #ffffffb8; }
 h2 { font-size: min(clamp(1.6rem, 2.8vw, 2.4rem), 11vw); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
 h3 { font-size: min(1.25rem, 9vw); font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
 p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; max-width: 66ch; }

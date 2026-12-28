@@ -33,7 +33,8 @@ const props = withDefaults(defineProps<{
   src: string
   alt: string
   width: number
-  height: number
+  /** Leave it out to keep the shape of the file. */
+  height?: number
   loading?: 'lazy' | 'eager'
   fetchpriority?: 'high' | 'low' | 'auto'
   quality?: number

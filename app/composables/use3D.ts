@@ -86,7 +86,9 @@ export function use3D(enabled: () => boolean = () => true, { quiet = false } = {
   onMounted(() => {
     const saved = read(preference)
     const hints = navigator as Navigator & { connection?: { saveData?: boolean } }
-    if (!enabled() || saved === 'off') return
+    // Browsers from before 2023 may not know the unit for the height of the scenes. Their pages stay with the pictures.
+    if (!CSS.supports('height', '1svh')) failed.value = true
+    if (failed.value || !enabled() || saved === 'off') return
     force.value = saved === 'on'
     if (saved !== 'on' && (hints.connection?.saveData || (navigator.hardwareConcurrency || 4) <= 2)) return
     // They switched it on themselves before, so there is nothing to wait for.

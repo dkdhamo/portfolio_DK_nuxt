@@ -266,7 +266,7 @@ ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(-
 ul a:hover { color: var(--brand-soft); }
 .city { display: flex; align-items: center; min-height: 44px; }
 .scene-view { width: 100%; max-width: 640px; aspect-ratio: 8 / 6.2; margin-top: 14px; }
-.contactform { position: relative; overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
+.contactform { color-scheme: light; position: relative; overflow: clip; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; background: var(--paper); color: #14201e; border-radius: 18px; padding: clamp(20px, 3vw, 38px); }
 .wide, .receipt { grid-column: 1 / -1; }
 .trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .filled { position: absolute; inset: 0 0 auto; height: 7px; background: linear-gradient(var(--brand-deep) 0 0) 0 / calc(var(--done) * 100%) 100% no-repeat #dfdcd0; }
@@ -280,8 +280,10 @@ input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offs
 .problem { display: block; margin-top: 6px; color: #a11d16; font-weight: 550; font-size: .9375rem; }
 .receipt { scroll-margin-bottom: 24px; margin: 0; max-width: none; color: #14201e; font-weight: 550; font-size: 1.0625rem; }
 .receipt:empty { display: none; }
-.arrived { grid-column: 1 / -1; display: none; margin: 0; max-width: none; padding: 14px 16px; border-radius: 9px; background: #d5efe4; color: #14201e; font-weight: 600; font-size: 1.0625rem; scroll-margin-top: 96px; }
-.arrived:target { display: block; }
+.arrived { grid-column: 1 / -1; display: none; margin: 0; max-width: none; padding: 14px 16px; border-radius: 9px; background: #d5efe4; color: #14201e; font-weight: 600; font-size: 1.0625rem; }
+form.contactform p.arrived { scroll-margin-top: 96px; }
+/* The default layout names the part in the address before the scripts arrive. Browsers alone do that late, or not at all once the visitor scrolls. */
+.arrived:is(:target, .named) { display: block; }
 .send { justify-self: start; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--brand); color: #1a0f07; font: inherit; font-weight: 650; font-size: 1.0625rem; cursor: pointer; }
 .send:enabled:hover { background: var(--brand-light); }
 .send:disabled { cursor: default; } .send.sent { background: #8edfc0; }
@@ -291,11 +293,11 @@ input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offs
 @media (max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   .contact-page { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
   .channels { display: contents; }
-  .channels .scene-view { width: auto; max-width: none; aspect-ratio: auto; flex: none; height: clamp(168px, 23svh, 300px); margin: 10px calc(-1 * var(--gutter)) 0; background: var(--sky-connect); }
+  .channels .scene-view { width: auto; max-width: none; aspect-ratio: auto; flex: none; height: 190px; height: clamp(168px, 23svh, 300px); margin: 10px calc(-1 * var(--gutter)) 0; background: var(--sky-connect); }
   .contactform { margin-top: 12px; }
   @media (min-height: 600px) {
     .channels .scene-view { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--rule); }
-    .contactform :is(input, textarea, button):focus-visible { scroll-margin-top: calc(clamp(168px, 23svh, 300px) + 48px); }
+    .contactform :is(input, textarea, button):focus-visible, form.contactform p.arrived { scroll-margin-top: calc(clamp(168px, 23svh, 300px) + 48px); }
   }
 }
 @media (min-width: 600px) and (max-height: 520px) {
@@ -321,6 +323,8 @@ input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offs
   @media (scripting: enabled) {
     h1, .channels > p, ul { animation: come-in .6s var(--motion) backwards; }
     .contactform:not(.refused, .delivered) { animation: come-up .7s var(--motion) backwards; }
+    /* The page opens at the line of thanks. A moving form would end up elsewhere. */
+    .contactform:has(.named) { animation: none; }
   }
   @keyframes come-in { from { translate: -28px 0; } }
   @keyframes come-up { from { translate: 0 44px; rotate: 1.2deg; } }

@@ -58,7 +58,7 @@ test('configured CV and safe fallback', () => {
   assert.equal(resumeUrl(' https://example.invalid/cv '), 'https://example.invalid/cv')
   assert.equal(resumeUrl('/api/files/4.pdf'), '/api/files/4.pdf')
   // The site redirects the former names, so a saved one must never lead back to itself.
-  for (const bad of [null, 123, '  ', ...formerResumes, '//example.invalid', 'invalid']) {
+  for (const bad of [null, 123, '  ', ...formerResumes, '//example.invalid', 'invalid', 'https://', 'https://two words.invalid']) {
     assert.equal(resumeUrl(bad), bundledResume)
   }
   for (const circle of ['/resume', '/cv/', '/resume?from=mail', 'https://www.dkthecoder.online/resume', 'http://dkthecoder.online/cv', 'https://some-name.vercel.app/resume',
