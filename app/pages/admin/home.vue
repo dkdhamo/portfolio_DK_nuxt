@@ -1,7 +1,7 @@
 <template>
   <div>
     <h1 class="admin-title">Site editor</h1>
-    <p v-if="error" class="admin-alert-error" role="alert">Unable to load revisions. Check the homepage migration and your session.</p>
+    <p v-if="error" class="admin-alert-error" role="alert">The site content could not be loaded. Reload the page and check that you are signed in.</p>
     <form v-else novalidate @submit.prevent="publish">
       <AdminDraftShelf scope="home" :value="draft" @restore="restoreDraft" />
       <AdminLayoutEditor :layout="draft.layout" />

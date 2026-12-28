@@ -103,14 +103,14 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
 const [{ data, error }, content] = await Promise.all([
-  useFetch(() => `/api/projects/${slug.value}`, { key: 'project-' + slug.value }),
+  useFetch(() => `/api/projects/${slug.value}`, piece('project-' + slug.value)),
   useNuxtData<import('#shared/home').Homepage>('published-home'),
 ])
 const buildExamples = computed(() => content?.data.value?.builds ?? defaultHome().builds)
 const passages = computed(() => content?.data.value?.passages ?? defaultHome().passages)
 provide(switch3DKey, use3D(() => content?.data.value?.world.enabled ?? true))
 
-if (error.value || !data.value) {
+if (!data.value) {
   const status = error.value?.statusCode ?? error.value?.status
   const statusCode = status === 404 ? 404 : status && status >= 500 && status <= 599 ? status : 503
   throw createError({
@@ -119,6 +119,7 @@ if (error.value || !data.value) {
     fatal: true,
   })
 }
+needs()
 
 // A project with a new web address name answers under its old one too.
 if (data.value.slug !== slug.value) await navigateTo({ path: '/portfolio/' + data.value.slug, hash: route.hash }, { redirectCode: 301, replace: true })

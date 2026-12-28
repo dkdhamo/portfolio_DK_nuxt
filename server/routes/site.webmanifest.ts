@@ -1,5 +1,5 @@
 export default defineEventHandler(async event => {
-  const { background } = await publishedTheme()
+  const { background } = await publishedTheme(event)
   return sendBrand(event, 'application/manifest+json', JSON.stringify({
     name: 'Dhamodhara Kannan (DK)',
     short_name: 'DK',

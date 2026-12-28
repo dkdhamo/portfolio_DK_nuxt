@@ -10,7 +10,7 @@
 <script setup lang="ts">
 import { defaultHome, type Homepage } from '#shared/home'
 /** The studio shows the accent colour that visitors see. */
-const { data: published } = await useFetch<Homepage>('/api/content/home', { key: 'published-home' })
+const { data: published } = await useFetch<Homepage>('/api/content/home', piece('published-home'))
 const accent = computed(() => (published.value ?? defaultHome()).theme.accent)
 const drawer = ref(false)
 </script>

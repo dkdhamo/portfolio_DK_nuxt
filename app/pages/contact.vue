@@ -61,6 +61,7 @@
           </SiteBlocks>
           <div class="trap" aria-hidden="true"><label for="contact-website">Leave this empty</label><input id="contact-website" v-model="trap" name="website" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" /></div>
           <button type="submit" :disabled="sending || sent" class="send" @pointerdown="pressed = $event.timeStamp" :class="{ sending, sent }"><span>{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path :d="sent ? 'M4 10.5l4 4L16 6' : 'M3 10h13M11 5l5 5-5 5'" /></svg></button>
+          <p v-if="lost" class="lost" role="alert">Your message has not arrived. Your text is still here, so please try again<template v-if="info?.contactEmail">, or <a :href="ownMail">send it with your own email app</a></template>.</p>
           <p class="receipt" role="status">{{ receipt }}</p>
         </form>
       </template>
@@ -77,7 +78,8 @@ import type { Letter } from '~/world/scenery'
 
 const BASE = SITE_URL
 
-const { data } = await useFetch('/api/content/personal', { key: 'personal' })
+const { data } = await useFetch('/api/content/personal', piece('personal'))
+needs()
 const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const info = computed(() => data.value?.info)
@@ -215,6 +217,14 @@ function refuse() {
 }
 
 const { show: showToast } = useToast()
+/** The message did not reach the server, or the server could not take it. */
+const lost = ref(false)
+/** The same message for the visitor's own email app. Some systems cut long links, so a long text only stays in the form. */
+const ownMail = computed(() => {
+  const link = `mailto:${info.value?.contactEmail}?subject=${encodeURIComponent(form.subject.trim() || 'Message from ' + form.name.trim())}`
+  const full = link + '&body=' + encodeURIComponent(form.message.trim().replace(/\r?\n/g, '\r\n'))
+  return full.length < 2000 ? full : link
+})
 
 async function submitForm() {
   if (sending.value || sent.value) return
@@ -226,8 +236,9 @@ async function submitForm() {
     return
   }
   sending.value = true
+  lost.value = false
   try {
-    await $fetch('/api/contact', { method: 'POST', body: { ...form, website: trap.value } })
+    await $fetch('/api/contact', { method: 'POST', body: { ...form, website: trap.value }, timeout: 30_000 })
     sent.value = true
     receipt.value = `Thank you, ${form.name.trim()}. I will reply to ${form.email.trim()}.`
     form.name = ''
@@ -243,10 +254,12 @@ async function submitForm() {
   } catch (error) {
     refuse()
     const status = (error as { statusCode?: number }).statusCode
-    showToast(status === 429 ? 'Too many messages. Please wait a few minutes and try again.'
-      : status === 400 ? 'The site did not accept this message. Please check every line and try again.'
+    lost.value = !status || status >= 500
+    await nextTick()
+    if (lost.value) reveal(paper.value?.querySelector('.lost'))
+    else showToast(status === 429 ? 'Too many messages. Please wait a few minutes and try again.'
       : status === 413 ? 'This message is too long. Please shorten it and try again.'
-      : 'Unable to send your message. Please try again.', 'error')
+      : 'The site did not accept this message. Please check every line and try again.', 'error')
   } finally {
     sending.value = false
   }
@@ -278,6 +291,8 @@ textarea { resize: vertical; max-height: 60vh; field-sizing: content; min-height
 input:focus, textarea:focus { outline: 3px solid var(--brand-deep); outline-offset: 2px; border-color: #14201e; }
 [aria-invalid=true] { border-color: #b3261e; }
 .problem { display: block; margin-top: 6px; color: #a11d16; font-weight: 550; font-size: .9375rem; }
+.lost { scroll-margin-bottom: 24px; grid-column: 1 / -1; margin: 0; max-width: none; padding: 14px 16px; border-radius: 9px; background: #fbe4e0; color: #7d1710; font-weight: 550; font-size: 1.0625rem; }
+.lost a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
 .receipt { scroll-margin-bottom: 24px; margin: 0; max-width: none; color: #14201e; font-weight: 550; font-size: 1.0625rem; }
 .receipt:empty { display: none; }
 .arrived { grid-column: 1 / -1; display: none; margin: 0; max-width: none; padding: 14px 16px; border-radius: 9px; background: #d5efe4; color: #14201e; font-weight: 600; font-size: 1.0625rem; }

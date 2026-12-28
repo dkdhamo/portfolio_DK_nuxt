@@ -103,6 +103,12 @@ vercel --prod
 ### Server location
 The server functions run in Mumbai (`bom1`), next to the database. `nitro.vercel.functions.regions` in `nuxt.config.ts` sets it. Without that line Vercel uses Washington, and every question to the database travels around the world. If you move the Turso database, choose the region next to it. Vercel serves the cached pages from a location near each visitor in any case.
 
+### When the database or a connection fails
+- A public page never leaves out content. `needs()` in `app/composables/useContent.ts` answers with status 503 instead. Vercel then keeps the complete page it has and tries again after 30 seconds. With status 200 it would keep the incomplete one.
+- `ask()` in `server/database/client.ts` asks a second time when the connection to Turso breaks, and gives up after 8 seconds.
+- A message from the contact form is saved and sent by email. It has arrived when one of the two worked. When both fail, the visitor can send the text with their own email app.
+- Without a connection a visitor keeps the page they are reading, and pages they had open before open again complete (`app/plugins/offline.client.ts`).
+
 ### Custom Domain
 In Vercel project → **Settings** → **Domains** → add your domain.  
 Then update the GitHub OAuth App callback URL to `https://your-domain.com/auth/github`.
@@ -343,6 +349,8 @@ Run `npm ci` and `npm test` with Node 24. The database tests use temporary or in
 `overrides` in `package.json` raises `tar`, `minimatch` and `esbuild` inside the build tools of Nuxt and Drizzle to versions without known security problems. After an update of Nuxt or Drizzle, remove an entry, run `npm install` and `npm audit`, and leave it out if the audit stays at 0.
 
 For browser checks, start the local preview with the sample MCP and RAG projects, email disabled and a local database. Install Chromium with `npx playwright-core install chromium` or set `CHROME_PATH` to an installed Chrome executable. Run `npm run test:browser`. The default preview is http://127.0.0.1:3011. Set `PORTFOLIO_URL` for another local port.
+
+`outage.test.mjs` starts the built site by itself, with a database that takes no calls, so it needs a build for Node: `npx nuxt build --preset node-server`.
 
 The suite blocks external requests, skips analytics and expects a signed-out preview built from the sample projects. Contact form success is simulated, so nothing is sent or stored. `npm run test:engines` checks Firefox and WebKit when Playwright has them installed.
 

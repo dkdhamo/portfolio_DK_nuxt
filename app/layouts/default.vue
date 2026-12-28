@@ -15,7 +15,11 @@
 import { defaultHome, type Homepage } from '#shared/home'
 import { markTile } from '#shared/mark'
 import { siteContentKey } from '~/composables/useSiteLayout'
-const { data: published } = await useFetch<Homepage>('/api/content/home', {key:'published-home'})
+// The header and the footer need the profile. Every page can rely on both, see needs().
+const [{ data: published }] = await Promise.all([
+  useFetch<Homepage>('/api/content/home', piece('published-home')),
+  useFetch('/api/content/personal', piece('personal')),
+])
 const site = computed(() => published.value ?? defaultHome())
 provide(siteContentKey, site)
 const colours = computed(() => themeVars(site.value.theme))

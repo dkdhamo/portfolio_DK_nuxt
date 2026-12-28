@@ -55,12 +55,13 @@ import { createJourney, journeyKey, publishedKey, stopsKey, type ProjectStop } f
 const { blocks, copy } = useSiteLayout()
 const BASE = SITE_URL
 const [{ data }, skillsFetch, experienceFetch, projectsFetch, homeFetch] = await Promise.all([
-  useFetch('/api/content/personal', { key: 'personal' }),
-  useFetch('/api/content/skills', { key: 'skills' }),
-  useFetch('/api/content/experience', { key: 'experience' }),
-  useFetch('/api/projects', { key: 'projects' }),
+  useFetch('/api/content/personal', piece('personal')),
+  useFetch('/api/content/skills', piece('skills')),
+  useFetch('/api/content/experience', piece('experience')),
+  useFetch('/api/projects', piece('projects')),
   useNuxtData<Homepage>('published-home'),
 ])
+needs('skills', 'experience', 'projects')
 const home = computed<Homepage>(() => homeFetch.data.value ?? defaultHome())
 const info = computed(() => data.value?.info)
 const firstName = computed(() => info.value?.firstName?.trim() || 'Dhamodhara')

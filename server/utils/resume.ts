@@ -5,8 +5,8 @@ import { personalInfo } from '../database/schema'
 import { bundledResume, resumeUrl } from '../../shared/resume'
 
 /** The address of the resume in use, or of the included one while the database cannot answer. */
-export async function currentResume() {
-  const row = await useDb().select({ url: personalInfo.cvUrl }).from(personalInfo).where(eq(personalInfo.id, 1)).get().catch(() => undefined)
+export async function currentResume(event: H3Event) {
+  const row = await orSubstitute(event, useDb().select({ url: personalInfo.cvUrl }).from(personalInfo).where(eq(personalInfo.id, 1)).get())
   return resumeUrl(row?.url)
 }
 /** The PDF that comes with the site. */
@@ -16,10 +16,8 @@ export async function includedResume() {
 
 /** `open` is false for a PDF that only the owner may see. The shared caches never keep that one. */
 export function sendPdf(event: H3Event, { name, bytes }: { name: string; bytes: Uint8Array }, open = true) {
-  setResponseHeaders(event, {
-    'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': open ? 'public, max-age=300, s-maxage=60' : 'private, no-store', 'Content-Disposition': `inline; filename="${name}"`,
-  })
+  setResponseHeaders(event, { 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': `inline; filename="${name}"` })
+  cacheReal(event, open ? 'public, max-age=300, s-maxage=60' : 'private, no-store')
   return Buffer.from(bytes)
 }
 /**

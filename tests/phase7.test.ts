@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net'
 import { contactLimits, looksAutomatic, parseContact } from '../shared/contact'
 import { bundledResume, formerResumes, leadsBack, resumeUrl } from '../shared/resume'
 import { assertEmptyContent, localSeedUrl } from '../server/database/seed-guards'
-import { contactNotification, createContactLimiter, isPlainForm, readContactBody, readPlainForm, refusalPage } from '../server/utils/contact'
+import { contactNotification, createContactLimiter, deliver, isPlainForm, readContactBody, readPlainForm, refusalPage } from '../server/utils/contact'
 
 const valid = { name: ' DK ', email: ' test@example.invalid ', message: ' Hello from a test. ' }
 
@@ -44,6 +44,19 @@ test('notification leaves markup as plain text', () => {
   assert.ok(mail.text.endsWith(message))
   assert.equal('html' in mail, false)
   assert.equal(mail.replyTo, 'test@example.invalid')
+})
+
+test('a message arrives when the database or the email works, and the log repeats nothing', async t => {
+  const input = parseContact(valid)!, log = t.mock.method(console, 'error', () => {})
+  const works = async () => {}, fails = async () => { throw Object.assign(new Error('Failed query, params: ' + JSON.stringify(input)), { cause: new TypeError('fetch failed') }) }
+  for (const [store, mailed, told] of [[works, true, true], [works, false, true], [fails, true, false]] as const) {
+    let stored: boolean | undefined
+    await deliver(store, async yes => { stored = yes; return mailed })
+    assert.equal(stored, told)
+  }
+  await assert.rejects(deliver(fails, async () => false), { statusCode: 503 })
+  assert.deepEqual(log.mock.calls.map(call => call.arguments), Array(2).fill(['Contact message not stored:', 'TypeError: fetch failed']))
+  assert.match(contactNotification(input, 'test@example.invalid', false).text, /only copy\.$/)
 })
 
 test('limit is per address and expires after ten minutes', () => {

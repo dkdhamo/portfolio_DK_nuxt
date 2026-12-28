@@ -381,12 +381,28 @@ test('a message the server refuses says what to do', async t => {
   await page.locator('#contact-name').fill('Test visitor')
   await page.locator('#contact-email').fill('visitor@example.invalid')
   await page.locator('#contact-message').fill('A local preview message for the contact form.')
-  for (const [status, text] of [[400, /check every line/], [413, /too long/], [429, /wait a few minutes/], [500, /Unable to send/]]) {
+  for (const [status, text] of [[400, /check every line/], [413, /too long/], [429, /wait a few minutes/]]) {
     await page.route('**/api/contact', route => route.fulfill({ status, json: {} }), { times: 1 })
     await page.locator('.send').click()
     await page.locator('.toast-item', { hasText: text }).waitFor()
     assert.equal(await page.locator('#contact-name').inputValue(), 'Test visitor')
   }
+  // When the message cannot arrive, the visitor's own email app gets it.
+  const { info } = await page.evaluate(async () => (await fetch('/api/content/personal')).json())
+  for (const lost of [route => route.fulfill({ status: 503, json: {} }), route => route.abort()]) {
+    await page.route('**/api/contact', lost, { times: 1 })
+    await page.locator('.send').click()
+    const link = page.getByRole('alert').filter({ hasText: 'has not arrived' }).getByRole('link')
+    const mail = new URL(await link.getAttribute('href'))
+    assert.equal(mail.pathname, info.contactEmail)
+    assert.equal(mail.searchParams.get('subject'), 'Message from Test visitor')
+    assert.equal(mail.searchParams.get('body'), 'A local preview message for the contact form.')
+    assert.equal(await page.locator('#contact-message').inputValue(), 'A local preview message for the contact form.')
+  }
+  await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
+  await page.locator('.send').click()
+  await page.locator('button.sent').waitFor()
+  assert.equal(await page.locator('.lost').count(), 0)
 })
 
 test('short, guessed and former addresses lead to the right place', async t => {
@@ -496,7 +512,7 @@ test('after a form sent early, the thanks are in sight at once, below the pictur
   }
 })
 
-test('a slow page change shows at once where it goes, a fast one without a line, and a lost connection says so', async t => {
+test('a slow page change shows at once where it goes, and a fast one without a line', async t => {
   const page = await visit(t, '/portfolio', 390, { disableGL: true }), nav = page.getByRole('navigation', { name: 'Main navigation' })
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
   const marked = () => nav.locator('.current').innerText(), line = () => page.evaluate(() => document.documentElement.classList.contains('loading'))
@@ -517,17 +533,63 @@ test('a slow page change shows at once where it goes, a fast one without a line,
   await page.waitForTimeout(500)
   assert.equal(await line(), false)
   assert.equal((await marked()).trim(), 'About')
-  await page.unroute(slow)
-  // The code of a case study is there, its content is not.
-  await page.goto(new URL('/portfolio/azure-devops-mcp-server', base).href, { waitUntil: 'networkidle' })
-  await page.context().setOffline(true)
-  await page.locator('.cs-next__link').click()
-  await page.getByText('no connection to the internet').waitFor()
-  assert.equal(await line(), false)
-  assert.deepEqual(await page.locator('.lost img').evaluateAll(list => list.map(image => image.naturalWidth > 0 || getComputedStyle(image).visibility)), ['hidden'])
-  await page.context().setOffline(false)
+})
+
+test('without a connection the visitor keeps the page, and pages that were open before open again complete', async t => {
+  const page = await visit(t, '/', 390, { disableGL: true, hasTouch: true }), nav = page.getByRole('navigation', { name: 'Main navigation' }), web = page.context()
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const words = () => page.locator('main').innerText(), at = () => new URL(page.url()).pathname, note = page.locator('.toast-item', { hasText: 'no internet connection' })
+  const go = async (name, part) => { await nav.getByRole('link', { name }).tap(); await page.locator(part).waitFor() }
+  const home = await words()
+  await go('Projects', '.work')
+  const projects = await page.locator('.pf-card').count()
+  await web.setOffline(true)
+  await go('Home', '.journey')
+  assert.equal(await words(), home)
+  await go('Projects', '.work')
+  assert.equal(await page.locator('.pf-card').count(), projects)
+  // These were not open before. The page stays, and one note says why.
+  for (const name of ['About', 'Contact']) await nav.getByRole('link', { name }).tap()
+  await page.locator('.pf-card').first().click()
+  await note.last().waitFor()
+  await page.waitForTimeout(700)
+  assert.equal(await note.count(), 1)
+  assert.equal(at(), '/portfolio')
+  assert.equal((await nav.locator('.current').innerText()).trim(), 'Projects')
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('loading')), false)
+  // With the connection everything opens again, with its styles.
+  await web.setOffline(false)
+  await go('About', '.about-page')
+  await page.waitForLoadState('networkidle')
+  assert.notEqual(await page.locator('.layers, .skills, main ul').first().evaluate(list => getComputedStyle(list).listStyleType), 'disc')
+  assert.ok((await words()).length > 1500)
+})
+
+test('content that is missing after a page change is said, not left out', async t => {
+  const page = await visit(t, '/contact', 1280, { disableGL: true }), nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const failing = /_payload\.json|\/api\/(content|projects)/
+  await page.route(failing, route => route.fulfill({ status: 503, json: {} }))
+  await nav.getByRole('link', { name: 'About' }).click()
+  await page.getByText('The server could not answer').waitFor()
+  assert.equal(new URL(page.url()).pathname, '/about')
+  await page.unroute(failing)
   await page.getByRole('link', { name: 'Try again' }).click()
-  await page.locator('.study h1').waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Kannan' }).waitFor()
+})
+
+test('in the window of an app, a press on Resume that seems to do nothing is explained', async t => {
+  const phone = 'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36'
+  const press = async page => {
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    // As in such a window: the link leads nowhere.
+    await page.evaluate(() => document.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault() }))
+    await page.locator('header a[href*="resume" i]:visible').first().click()
+    await page.waitForTimeout(1900)
+    return page.locator('.toast-item', { hasText: 'open this page in your browser' }).count()
+  }
+  assert.equal(await press(await visit(t, '/about', 390, { disableGL: true, userAgent: phone })), 1)
+  assert.equal(await press(await visit(t, '/about', 390, { disableGL: true, userAgent: phone.replace('; wv', '').replace('Version/4.0 ', '') })), 0)
 })
 
 test('the pictures of a case study have their place before they arrive, and are shown whole', async t => {

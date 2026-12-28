@@ -59,12 +59,24 @@ export function refusalPage(status: number) {
 
 export const createContactLimiter = () => createLimiter(5, 600_000)
 
-export function contactNotification(input: ContactMessage, recipient: string) {
+/** A message has arrived when the admin has it or when the email went out. The visitor only has to try again when both failed. */
+export async function deliver(store: () => PromiseLike<unknown>, tell: (stored: boolean) => Promise<boolean>) {
+  let stored = true
+  try { await store() } catch (error) {
+    stored = false
+    // The error itself repeats the whole message, so only its cause goes into the log.
+    console.error('Contact message not stored:', String((error as Error).cause ?? (error as Error).name))
+  }
+  if (!await tell(stored) && !stored) throw createError({ statusCode: 503, statusMessage: 'Message not accepted' })
+}
+
+export function contactNotification(input: ContactMessage, recipient: string, stored = true) {
   return {
     from: 'Portfolio Contact <onboarding@resend.dev>',
     to: recipient,
     replyTo: input.email,
     subject: 'Portfolio Contact: ' + (input.subject || 'New message from ' + input.name),
-    text: ['Name: ' + input.name, 'Email: ' + input.email, 'Subject: ' + input.subject, '', input.message].join('\n'),
+    text: ['Name: ' + input.name, 'Email: ' + input.email, 'Subject: ' + input.subject, '', input.message,
+      ...stored ? [] : ['', 'The website could not save this message. This email is the only copy.']].join('\n'),
   }
 }

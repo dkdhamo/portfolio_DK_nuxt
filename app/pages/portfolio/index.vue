@@ -12,11 +12,7 @@
           </nav>
         </template>
       </SiteBlocks>
-      <div v-if="error" role="alert">
-        <p>Projects are temporarily unavailable.</p>
-        <button type="button" :disabled="status === 'pending'" @click="refresh()">Try again</button>
-      </div>
-      <p v-else-if="!projectList.length">No projects are available yet.</p>
+      <p v-if="!projectList.length">No projects are available yet.</p>
     </header>
     <p class="sr-only" role="status">{{ filtered.length === 1 ? '1 project' : filtered.length + ' projects' }} in {{ active }}</p>
     <ul class="collection">
@@ -54,8 +50,8 @@ const BASE = SITE_URL
 const { data: home } = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => home.value?.world.enabled ?? true))
 const route = useRoute()
-const { data, error, refresh, status } = await useFetch('/api/projects', { key: 'projects' })
-if (import.meta.server && error.value) setResponseStatus(503)
+const { data } = await useFetch('/api/projects', piece('projects'))
+needs('projects')
 const projectList = computed(() => (data.value ?? []).map(p => {
   const meta = projectMeta(p.slug, p.projectType, p.presentation)
   return { ...p, ...meta, sky: modelSky(meta.model), flow: walkthrough(p.slug, p.presentation) }
@@ -136,10 +132,9 @@ useHead({
 h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 12vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; }
 .lede { max-width: 56ch; margin: 18px 0 0; font-size: 1.125rem; line-height: 1.55; color: #e3e2da; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 0; padding: 4px; background: #ffffff14; border-radius: 11px; width: fit-content; }
-nav a, button { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; padding: 0 18px; font-size: 1rem; font-weight: 600; color: var(--paper); text-decoration: none; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; padding: 0 18px; font-size: 1rem; font-weight: 600; color: var(--paper); text-decoration: none; }
 nav a:not([aria-current]):hover { background: #ffffff1a; }
 nav [aria-current] { color: #14201e; background: var(--paper); }
-button { background: var(--brand); border: 0; color: #1a0f07; cursor: pointer; }
 .collection { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(330px, 30%), 1fr)); gap: 14px; }
 .lead { grid-column: 1 / -1; }
 .pf-card { height: 100%; display: flex; flex-direction: column; background: var(--sky); color: var(--paper); border-radius: 16px; overflow: hidden; text-decoration: none; }

@@ -54,7 +54,7 @@ if (import.meta.client) {
   const stop = [useRouter().beforeEach(to => { next.value = to.path }), useNuxtApp().hook('page:loading:end', () => { next.value = undefined })]
   onBeforeUnmount(() => { for (const end of stop) end() })
 }
-const { data: profile } = await useFetch('/api/content/personal', { key: 'personal' })
+const { data: profile } = await useFetch('/api/content/personal', piece('personal'))
 /** A new page starts at its top, also for the keyboard. The project filter changes only the end of the address, so the focus stays there. */
 watch(() => route.path, () => {
   if (!route.hash) document.getElementById('main')?.focus({ preventScroll: true })

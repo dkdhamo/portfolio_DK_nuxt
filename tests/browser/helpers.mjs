@@ -5,12 +5,11 @@ import { chromium } from 'playwright-core'
 export const base = new URL(process.env.PORTFOLIO_URL || 'http://127.0.0.1:3011')
 assert.ok(base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname))
 let browser
-before(async () => {
-  browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || undefined,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  })
+const launch = () => chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
+before(async () => { browser = await launch() })
 after(async () => browser?.close())
 
 export async function visit(t, path, width, { disableGL, world, init, ...options } = {}) {
@@ -45,7 +44,15 @@ export async function visit(t, path, width, { disableGL, world, init, ...options
       }
     })
   }
-  const response = await page.goto(new URL(path, base).href)
+  const address = new URL(path, base).href
+  const response = await page.goto(address).catch(async error => {
+    // This says which side stands still. The next test gets a new browser, because a stuck one opens no page any more.
+    const answer = await fetch(address, { signal: AbortSignal.timeout(10_000) }).then(answer => answer.status, () => 'nothing')
+    const stuck = browser
+    browser = await launch()
+    stuck.close().catch(() => {})
+    throw new Error(`${error.message}\nWithout a browser the site answers: ${answer}`)
+  })
   assert.equal(response.status(), 200)
   await page.evaluate(() => document.fonts.ready)
   return page

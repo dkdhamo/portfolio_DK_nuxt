@@ -135,9 +135,10 @@ test('phone: a glide that breaks off still arrives, and nothing pulls the page b
   const page = await visit(t, '/', 390, phone(390, 760, { disableGL: true }))
   await ready(page)
   await page.locator('.where').tap()
+  // The push comes with the first step of the glide. Asked for later, it could come after the arrival on a busy computer.
+  const pushed = page.evaluate(() => new Promise(done => addEventListener('scroll', () => { scrollBy({ top: 240, behavior: 'instant' }); done() }, { once: true })))
   await page.locator('#stop-list a[href="#projects"]').tap()
-  await page.waitForFunction(() => scrollY > 0)
-  await page.evaluate(() => scrollBy({ top: 240, behavior: 'instant' }))
+  await pushed
   await page.waitForTimeout(1200)
   assert.ok(Math.abs(await away(page, 'projects')) < 3, 'the page stands ' + await away(page, 'projects') + ' px away')
   // Screen readers move the page without touch, wheel or keys. 3D starts after that.

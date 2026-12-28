@@ -6,8 +6,8 @@ import { upgradeHome } from '../../shared/home'
 import { markTile } from '../../shared/mark'
 
 /** The published colours, or the standard ones while the database cannot answer. */
-export async function publishedTheme() {
-  const latest = await useDb().select({ content: homepageVersions.content }).from(homepageVersions).orderBy(desc(homepageVersions.revision)).limit(1).get().catch(() => undefined)
+export async function publishedTheme(event: H3Event) {
+  const latest = await orSubstitute(event, useDb().select({ content: homepageVersions.content }).from(homepageVersions).orderBy(desc(homepageVersions.revision)).limit(1).get())
   return upgradeHome(latest?.content).theme
 }
 /** The picture library is loaded only here, so the vector icon and the install file work without it. */
@@ -36,7 +36,8 @@ export function icoFile(pictures: { size: number; data: Buffer }[]) {
 
 /** Icons follow the theme that is published in the admin. Visitors get a cached copy, renewed within an hour. */
 export function sendBrand(event: H3Event, type: string, body: string | Buffer) {
-  setResponseHeaders(event, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=604800' })
+  setResponseHeader(event, 'Content-Type', type)
+  cacheReal(event, 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=604800')
   return body
 }
 /** Sends a drawn icon, or leads to the vector icon when it cannot be drawn. */
@@ -45,8 +46,8 @@ async function drawn(event: H3Event, type: string, draw: () => Promise<Buffer>) 
   catch (error) { console.error('Icon not drawn:', error); return sendRedirect(event, '/favicon.svg') }
 }
 export const brandIcon = (event: H3Event, size: number, corner?: number) =>
-  drawn(event, 'image/png', async () => png(await publishedTheme(), size, corner))
+  drawn(event, 'image/png', async () => png(await publishedTheme(event), size, corner))
 export const favicon = (event: H3Event) => drawn(event, 'image/x-icon', async () => {
-  const theme = await publishedTheme()
+  const theme = await publishedTheme(event)
   return icoFile(await Promise.all([32, 48].map(async size => ({ size, data: await png(theme, size) }))))
 })

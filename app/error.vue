@@ -4,7 +4,7 @@
       <div>
         <h1>{{ missing ? 'This request has nowhere to go' : 'Something broke on the way' }}</h1>
         <p v-if="missing">There is no page at <code>{{ path }}</code>. It may have moved, or the link has a typo.</p>
-        <p v-else-if="offline">Your device has no connection to the internet right now. Try again when it is back.</p>
+        <p v-else-if="offline">Your device has no connection to the internet right now. This page opens by itself when it is back.</p>
         <p v-else>The server could not answer. Try again in a moment.</p>
         <nav aria-label="Where to go next">
           <a v-if="!missing" class="main" :href="path">Try again</a>
@@ -22,6 +22,7 @@
 const props = defineProps<{ error: { statusCode?: number; url?: string } | null }>()
 const missing = computed(() => props.error?.statusCode === 404)
 const offline = import.meta.client && !navigator.onLine
+if (offline) addEventListener('online', () => location.assign(path), { once: true })
 // The server renders this page at an internal address, so the requested one comes from the error.
 const path = (props.error?.url || useRequestURL().pathname).split('?')[0]!
 useHead({ title: () => missing.value ? 'Page not found | Dhamodhara Kannan (DK)' : 'Temporarily unavailable | Dhamodhara Kannan (DK)', meta: [{ name: 'robots', content: 'noindex' }] })

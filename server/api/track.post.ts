@@ -67,6 +67,7 @@ export default defineEventHandler(async (event) => {
 
   const db = useDb()
 
+  // A visit that cannot be counted is no error, and what is known about it does not belong into the log.
   await db.insert(analyticsEvents).values({
     eventType,
     path,
@@ -99,7 +100,7 @@ export default defineEventHandler(async (event) => {
     touchPoints: clampInt(body.touchPoints, 0, 32),
     loadTimeMs: clampInt(body.loadTimeMs, 0, 600000),
     createdAt: new Date(),
-  })
+  }).catch(() => console.warn('Visit not counted'))
 
   // Opportunistic pruning — cheaper than a scheduled job for a site this
   // size, and keeps the table from growing without bound.

@@ -12,6 +12,8 @@ let nextId = 0
 export function useToast() {
   function show(message: string, type: ToastType = 'info', duration = 4000) {
     const id = ++nextId
+    // The same words twice say nothing new.
+    toasts.value = toasts.value.filter(toast => toast.message !== message)
     toasts.value.push({ id, message, type })
     setTimeout(() => remove(id), duration)
   }

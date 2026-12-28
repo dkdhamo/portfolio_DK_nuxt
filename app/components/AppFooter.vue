@@ -21,7 +21,7 @@ import { resumeUrl } from '#shared/resume'
 
 const { copy, links } = useSiteLayout()
 const route = useRoute()
-const { data } = await useFetch('/api/content/personal', { key: 'personal' })
+const { data } = await useFetch('/api/content/personal', piece('personal'))
 const info = computed(() => data.value?.info)
 const today = useToday()
 </script>

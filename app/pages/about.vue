@@ -102,10 +102,11 @@ const BASE = SITE_URL
 const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const [personalData, skillsFetch, experienceFetch] = await Promise.all([
-  useFetch('/api/content/personal', { key: 'personal' }),
-  useFetch('/api/content/skills', { key: 'skills' }),
-  useFetch('/api/content/experience', { key: 'experience' }),
+  useFetch('/api/content/personal', piece('personal')),
+  useFetch('/api/content/skills', piece('skills')),
+  useFetch('/api/content/experience', piece('experience')),
 ])
+needs('skills', 'experience')
 
 const info = computed(() => personalData.data.value?.info)
 const fullName = computed(() => [info.value?.firstName, info.value?.lastName].filter(Boolean).join(' ') || 'Dhamodhara Kannan')
