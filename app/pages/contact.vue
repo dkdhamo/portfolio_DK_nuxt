@@ -60,7 +60,7 @@
               </template>
           </SiteBlocks>
           <div class="trap" aria-hidden="true"><label for="contact-website">Leave this empty</label><input id="contact-website" v-model="trap" name="website" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" /></div>
-          <button type="submit" :disabled="sending || sent" class="send" @pointerdown="pressed = $event.timeStamp" :class="{ sending, sent }">{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path :d="sent ? 'M4 10.5l4 4L16 6' : 'M3 10h13M11 5l5 5-5 5'" /></svg></button>
+          <button type="submit" :disabled="sending || sent" class="send" @pointerdown="pressed = $event.timeStamp" :class="{ sending, sent }"><span>{{ sending ? 'Sending…' : sent ? 'Message sent' : copy.send }}</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path :d="sent ? 'M4 10.5l4 4L16 6' : 'M3 10h13M11 5l5 5-5 5'" /></svg></button>
           <p class="receipt" role="status">{{ receipt }}</p>
         </form>
       </template>

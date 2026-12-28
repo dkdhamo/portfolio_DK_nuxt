@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs'
 import { defaultHome, homeProblems, upgradeHome, validHome } from '../shared/home'
 import { contrast, themePresets, themeProblems, validLinks } from '../shared/site'
 import { entryProblems, pdfProblem, profileProblems, projectProblems, validProject, webLink } from '../shared/publishing'
-import { bundledResume } from '../shared/resume'
 
 test('every offered theme is readable and unreadable colours are refused', () => {
   assert.equal(Math.round(contrast('#000000', '#ffffff')), 21)
@@ -45,7 +44,7 @@ test('problems name the field that needs attention', () => {
 test('only complete, plain PDFs are accepted', () => {
   const pdf = (body: string) => new TextEncoder().encode(body)
   assert.equal(pdfProblem(pdf('%PDF-1.7\n1 0 obj\n%%EOF'), 1000), '')
-  assert.equal(pdfProblem(readFileSync('public' + bundledResume), 3 * 1048576), '')
+  assert.equal(pdfProblem(readFileSync('server/assets/resume.pdf'), 3 * 1048576), '')
   for (const body of ['', '<html>%%EOF', '%PDF-1.7 cut', '%PDF-1.7 /JavaScript (x) %%EOF', '%PDF-1.7 /Launch %%EOF', '%PDF-1.7 ' + 'x'.repeat(1000) + '%%EOF'])
     assert.ok(pdfProblem(pdf(body), 1000), body.slice(0, 30))
   assert.ok(webLink('/api/files/3.pdf', true))

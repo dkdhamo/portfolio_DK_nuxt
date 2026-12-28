@@ -14,8 +14,8 @@
           <template v-else-if="lookup.running">Looking it up…</template><template v-else>Pick a question or ask your own. The assistant chooses the tool.</template></p>
       </div>
       <div v-if="lookup.done && question && (fact || !reply.known)" class="onward">
-        <NuxtLink v-if="fact" class="handoff" prefetch-on="interaction" :to="fact.to" :external="outside" :target="outside ? '_blank' : undefined" :data-track="fact.track">{{ fact.link }}&nbsp;<span aria-hidden="true">{{ outside ? '↗' : '→' }}</span></NuxtLink>
-        <button type="button" class="handoff" @click="handOver(question)">{{ fact ? 'Ask me yourself' : 'Send this question to me instead' }}&nbsp;<span aria-hidden="true">→</span></button>
+        <NuxtLink v-if="fact" class="handoff" prefetch-on="interaction" :to="fact.to" :external="outside" :target="outside ? '_blank' : undefined" :data-track="fact.track"><span>{{ fact.link }}</span>&nbsp;<span aria-hidden="true">{{ outside ? '↗' : '→' }}</span></NuxtLink>
+        <button type="button" class="handoff" @click="handOver(question)"><span>{{ fact ? 'Ask me yourself' : 'Send this question to me instead' }}</span>&nbsp;<span aria-hidden="true">→</span></button>
       </div>
       <label v-if="lookup.asked && lookup.tool === 'builds'">Sample build record
         <select v-model="build"><option v-for="(item, i) in home.builds" :key="i" :value="i">{{ item.state }}</option></select>

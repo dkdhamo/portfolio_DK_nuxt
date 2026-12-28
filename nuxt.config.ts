@@ -1,7 +1,7 @@
 import { defineEventHandler } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { directLocalRequest } from './server/database/local-access'
-import { formerResumes } from './shared/resume'
+import { formerResumes, guessedResumes } from './shared/resume'
 
 // Nitro proxies dev requests to its worker. Verify the original socket before
 // proxying and replace any client-provided marker with a per-run value.
@@ -180,7 +180,7 @@ export default defineNuxtConfig({
       '/projects':      { redirect: { to: '/portfolio', statusCode: 308 } },
       '/projects/**':   { redirect: { to: '/portfolio/**', statusCode: 308 } },
       '/work':          { redirect: { to: '/portfolio', statusCode: 308 } },
-      ...Object.fromEntries(['/cv', ...formerResumes].map(old => [old, { redirect: { to: '/resume', statusCode: 307 as const } }])),
+      ...Object.fromEntries([...guessedResumes, ...formerResumes].map(old => [old, { redirect: { to: '/resume', statusCode: 307 as const } }])),
     },
   },
 })

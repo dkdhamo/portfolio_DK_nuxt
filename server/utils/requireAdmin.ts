@@ -3,6 +3,14 @@ import { allowedAdmin, validWrite } from '../database/admin-policy'
 
 const windows = new Map<string, { until: number; count: number }>()
 
+/**
+ * Whether the owner makes this request, for answers that also exist for visitors.
+ * Without the cookie nobody is asked: looking for a session would start one, and visitors get no cookie.
+ */
+export async function signedIn(event: H3Event) {
+  return !!getCookie(event, 'nuxt-session') && !!(await getUserSession(event)).user
+}
+
 export async function requireAdmin(event: H3Event) {
   const session = await requireUserSession(event)
   const { adminGithubLogin } = useRuntimeConfig(event)

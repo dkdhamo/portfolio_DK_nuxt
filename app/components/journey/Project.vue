@@ -5,7 +5,7 @@
     <p>{{ project.summary }}</p>
     <div v-if="flow" class="walk">
       <ol aria-hidden="true"><li v-for="(stage, i) in flow.stages" :key="i" :class="{ lit: i === flow.trace[step]!.stage }">{{ stage.label }}</li></ol>
-      <p aria-live="polite" aria-atomic="true"><small>Step {{ step + 1 }} of {{ flow.trace.length }}</small>{{ flow.trace[step]!.event }}</p>
+      <p aria-live="polite" aria-atomic="true"><small>Step {{ step + 1 }} of {{ flow.trace.length }}</small><span>{{ flow.trace[step]!.event }}</span></p>
     </div>
     <div class="moves">
       <button v-if="flow" type="button" class="main" @click="journey.step(project.slug, flow.trace.length)">{{ step === flow.trace.length - 1 ? 'Start again' : 'Next step' }}</button>

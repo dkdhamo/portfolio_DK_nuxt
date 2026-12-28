@@ -9,7 +9,7 @@
                 <div class="intro">
                   <div class="words">
                     <p v-if="info?.currentRole" class="role">{{ info.currentRole }}</p>
-                    <h1>{{ fullName }} <span>(DK)</span></h1>
+                    <h1 translate="no">{{ fullName }} <span>(DK)</span></h1>
                     <p class="bio">{{ info?.bio }}</p>
                     <p v-if="info?.focus && !info.bio?.includes(info.focus)">{{ info.focus }}</p>
                     <div class="moves">
@@ -49,7 +49,7 @@
               <ul class="groups">
                 <li v-for="(group, i) in skillGroups" :key="group.category" :class="{ on: active === i }">
                   <h3><button type="button" :aria-pressed="active === i" @click="choose(i)">{{ group.category }}</button></h3>
-                  <p>{{ group.items.map(skill => skill.name).join(', ') }}</p>
+                  <p translate="no">{{ group.items.map(skill => skill.name).join(', ') }}</p>
                 </li>
               </ul>
             </div>
@@ -66,7 +66,7 @@
                 <ol>
                   <li v-for="entry in workList" :key="entry.id">
                     <time>{{ entry.year }}</time>
-                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p>
+                    <div><h3>{{ entry.title }}</h3><p class="place" translate="no">{{ entry.company }}</p>
                       <p v-if="entry.lead">{{ entry.lead }}</p>
                       <ul v-if="entry.points.length" class="points"><li v-for="point in entry.points" :key="point">{{ point }}</li></ul></div>
                   </li>
@@ -79,7 +79,7 @@
                 <ol>
                   <li v-for="entry in eduList" :key="entry.id">
                     <time>{{ entry.year }}</time>
-                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
+                    <div><h3>{{ entry.title }}</h3><p class="place" translate="no">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
                   </li>
                 </ol>
               </section>

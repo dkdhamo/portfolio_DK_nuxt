@@ -11,7 +11,7 @@
         <span>{{ item.overlap.length ? 'Shares: ' + item.overlap.join(', ') : 'No shared words' }}</span>
       </li>
     </ol>
-    <p ref="reply" class="reply" role="status"><template v-if="found.best">{{ found.best.text }} <small>Source: {{ found.best.title }}</small></template><template v-else>No passage matches, so there is no answer. Guessing would be worse.</template></p>
+    <p ref="reply" class="reply" role="status"><template v-if="found.best"><span>{{ found.best.text }}</span> <small>Source: {{ found.best.title }}</small></template><template v-else>No passage matches, so there is no answer. Guessing would be worse.</template></p>
     <small>This small demo compares words in your browser. The project compares meaning with embeddings.</small>
   </div>
 </template>

@@ -400,7 +400,8 @@ test('short, guessed and former addresses lead to the right place', async t => {
   const [status, current, type] = await go('/resume')
   assert.equal(status, 200)
   assert.match(type, /application\/pdf/)
-  for (const path of ['/cv', '/assets/resume/DK_resume.pdf', '/assets/resume/DK_resume_fullstack.pdf']) assert.deepEqual((await go(path)).slice(0, 2), [200, current], path)
+  // The last one is an uploaded resume that was deleted since. People still have its address.
+  for (const path of ['/cv', '/resume.pdf', '/assets/resume/DK_resume.pdf', '/assets/resume/DK_resume_fullstack.pdf', '/api/files/999999.pdf']) assert.deepEqual((await go(path)).slice(0, 2), [200, current], path)
 })
 
 test('capital letters in an address lead to the page', async t => {
@@ -626,6 +627,58 @@ test('the contact form has a field that only robots can find', async t => {
   await page.locator('.send').click()
   await page.locator('button.sent').waitFor()
   assert.equal(body.website, '')
+})
+
+/** What the translator of Chrome does: every piece of text becomes an element, also text that comes later. */
+const translate = page => page.evaluate(() => {
+  const swap = text => {
+    if (!/\p{L}/u.test(text.data) || text.parentElement?.closest('script, style, svg, font, [translate=no]')) return
+    const font = document.createElement('font')
+    font.textContent = text.data
+    text.replaceWith(font)
+  }
+  const walk = root => {
+    if (root.nodeType === 3) return swap(root)
+    const texts = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) texts.push(walker.currentNode)
+    texts.forEach(swap)
+  }
+  walk(document.body)
+  new MutationObserver(list => list.forEach(change => change.addedNodes.forEach(node => node.isConnected && walk(node)))).observe(document.body, { childList: true, subtree: true })
+})
+test('texts still change after the browser has translated the page', async t => {
+  const page = await visit(t, '/', 1280, { disableGL: true, reducedMotion: 'reduce' })
+  const open = async path => {
+    await page.goto(new URL(path, page.url()).href, { waitUntil: 'load' })
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    await translate(page)
+  }
+  await open('/')
+  assert.equal(await page.locator(':is(h1, .tools, .skills dd) font').count(), 0, 'names and technologies stay as they are')
+  const ask = async text => { await page.locator('#ask').fill(text); await page.locator('#ask').press('Enter') }
+  await ask('Do you know Kafka?')
+  await page.locator('.onward button', { hasText: 'Ask me yourself' }).waitFor()
+  await ask('What is your resume?')
+  await page.locator('.onward a', { hasText: 'Open the resume' }).waitFor()
+  await ask('zzz qqq')
+  await page.locator('.onward button', { hasText: 'Send this question to me instead' }).waitFor()
+  const scene = page.locator('.stop:has(.walk)').first()
+  if (await scene.count()) {
+    const event = scene.locator('.walk p span'), before = await event.innerText()
+    await scene.getByRole('button', { name: 'Next step' }).click()
+    await page.waitForFunction(([node, text]) => node.innerText !== text, [await event.elementHandle(), before])
+  }
+  await open('/portfolio/rag-knowledge-assistant')
+  const reply = page.locator('.lab .reply'), first = await reply.innerText()
+  await page.locator('.lab .tries button').first().click()
+  await page.waitForFunction(([node, text]) => node.innerText !== text && !node.innerText.startsWith(text.slice(0, 20)), [await reply.elementHandle(), first])
+  await open('/contact')
+  await page.locator('#contact-name').fill('Test visitor')
+  await page.locator('#contact-email').fill('visitor@example.invalid')
+  await page.locator('#contact-message').fill('A local preview message for the contact form.')
+  await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
+  await page.locator('.send').click()
+  await page.locator('.send', { hasText: 'Message sent' }).waitFor()
 })
 
 test('icons and the install file use the published colours', async t => {

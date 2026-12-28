@@ -31,7 +31,7 @@
                 <SiteBlocks group="details">
                   <template #summary><p v-if="item.summary">{{ item.summary }}</p></template>
                   <template #path><ol v-if="item.flow" class="pathway" aria-label="System stages"><li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li></ol></template>
-                  <template #technology><p v-if="item.tools" class="stack-list">{{ item.tools }}</p></template>
+                  <template #technology><p v-if="item.tools" class="stack-list" translate="no">{{ item.tools }}</p></template>
                 </SiteBlocks>
                 <span class="read">Read the case study <span aria-hidden="true">→</span></span>
               </div>

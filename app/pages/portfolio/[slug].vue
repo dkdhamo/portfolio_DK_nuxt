@@ -8,7 +8,7 @@
         <dl>
           <div><dt>Type</dt><dd>{{ workedOn(study.context, project.employer) }}</dd></div>
           <div v-if="project.year"><dt>Year</dt><dd>{{ project.year }}</dd></div>
-          <div v-if="project.tools"><dt>Built with</dt><dd>{{ project.tools }}</dd></div>
+          <div v-if="project.tools"><dt>Built with</dt><dd translate="no">{{ project.tools }}</dd></div>
         </dl>
         <div class="links">
           <a v-if="isLiveLink && project.previewUrl" class="main" :href="project.previewUrl" target="_blank" rel="noopener" :data-track="'live_demo:' + slug">View live <span aria-hidden="true">↗</span></a>

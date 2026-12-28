@@ -16,6 +16,7 @@
     </form>
     <div class="admin-card">
       <h2>Your resumes</h2>
+      <p>Visitors can open only the one in use. If somebody saved the address of another one, it leads to the one in use.</p>
       <ul>
         <li v-for="file in choices" :key="file.url">
           <span><a :href="file.url" target="_blank" rel="noopener">{{ file.name }}</a><small>{{ file.note }}</small></span>

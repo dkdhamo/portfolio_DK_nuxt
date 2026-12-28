@@ -61,13 +61,13 @@ test('configured CV and safe fallback', () => {
   for (const bad of [null, 123, '  ', ...formerResumes, '//example.invalid', 'invalid', 'https://', 'https://two words.invalid']) {
     assert.equal(resumeUrl(bad), bundledResume)
   }
-  for (const circle of ['/resume', '/cv/', '/resume?from=mail', 'https://www.dkthecoder.online/resume', 'http://dkthecoder.online/cv', 'https://some-name.vercel.app/resume',
+  for (const circle of ['/resume', '/cv/', '/resume.pdf', '/resume?from=mail', 'https://www.dkthecoder.online/resume', 'http://dkthecoder.online/cv', 'https://some-name.vercel.app/resume',
     'https://www.dkthecoder.online/assets/resume/DK_resume_fullstack.pdf', ...formerResumes]) {
     assert.ok(leadsBack(circle), circle)
     assert.equal(resumeUrl(circle), bundledResume)
   }
   // Real files, and pages with the same name on another site, stay as they are.
-  for (const fine of [bundledResume, '/api/files/4.pdf', '/resume.pdf', 'https://example.invalid/resume', 'https://www.dkthecoder.online.invalid/resume', 'https://www.dkthecoder.online/api/files/4.pdf']) {
+  for (const fine of [bundledResume, '/api/files/4.pdf', '/resume-2027.pdf', 'https://example.invalid/resume', 'https://www.dkthecoder.online.invalid/resume', 'https://www.dkthecoder.online/api/files/4.pdf']) {
     assert.ok(!leadsBack(fine), fine)
     assert.equal(resumeUrl(fine), fine)
   }

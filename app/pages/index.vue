@@ -8,7 +8,7 @@
           <template #portrait><img v-if="photo" class="face" :src="photo" alt="" width="72" height="72" /></template>
           <template #introduction>
             <p class="role">{{ role }}<span v-if="years || employer"><template v-if="years">{{ years }}+ years<i> of experience</i>{{ employer ? ', ' : '' }}</template>{{ employer }}</span></p>
-            <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
+            <h1 id="intro-title" translate="no">{{ firstName }} {{ lastName }}</h1>
             <p class="lead">{{ tagline }}</p>
             <form v-if="names.includes('ai')" class="request" method="dialog" @submit.prevent="launch">
               <label for="request">{{ copy.ask }}</label>
@@ -22,7 +22,7 @@
               </SiteBlocks>
               <a :href="resume" target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a>
             </div>
-            <ul class="tools" aria-label="Main technologies"><li v-for="tool in home.technologies" :key="tool">{{ tool }}</li></ul>
+            <ul class="tools" aria-label="Main technologies" translate="no"><li v-for="tool in home.technologies" :key="tool">{{ tool }}</li></ul>
           </template>
         </SiteBlocks>
       </JourneyStop>
