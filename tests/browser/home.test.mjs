@@ -4,6 +4,8 @@ import { canLose3D, checkWidth, visit } from './helpers.mjs'
 
 const no3D = { disableGL: true }
 const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
+/** "Send it" leads to the first stop after the start. The admin decides which one that is. */
+const arrived = page => page.waitForFunction(() => document.querySelector('.trace .here a')?.hash === '#' + document.querySelectorAll('.stop')[1].id)
 
 test('name, role, work and contact are readable without scripts', async t => {
   const page = await visit(t, '/', 320, { javaScriptEnabled: false })
@@ -24,7 +26,7 @@ test('a typed question travels to the assistant and gets a sourced answer', asyn
   page.on('request', request => sent.push(request.url() + (request.postData() ?? '')))
   await page.locator('#request').fill('Where can I check a build canary?')
   await page.locator('#request').press('Enter')
-  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await arrived(page)
   await show(page, 'ai')
   const answer = page.locator('.answer')
   await answer.getByText('Source:').waitFor()
@@ -121,6 +123,8 @@ test('each demonstration leads to its own case study', async t => {
 
 test('each project scene follows a request to its result and can be skipped', async t => {
   const page = await visit(t, '/', 1366, { ...no3D, reducedMotion: 'reduce' })
+  const { layout } = await page.evaluate(async () => (await fetch('/api/content/home')).json())
+  if (layout.blocks.homepage.hidden.includes('scenes')) return t.skip('the admin hides the project scenes')
   const scenes = page.locator('.stop[id^=project-]')
   assert.ok(await scenes.count() >= 3)
   // A project that another stop already shows is not repeated.
@@ -240,7 +244,7 @@ test('the trace bar links to every stop and reduced motion jumps without animati
   const page = await visit(t, '/', 1280, { ...no3D, reducedMotion: 'reduce' })
   const links = page.locator('.trace a')
   assert.equal(await links.count(), await page.locator('.stop').count())
-  await links.nth(5).click()
+  await page.locator('.trace a[href="#projects"]').click()
   await page.waitForFunction(() => document.querySelector('.trace [aria-current]')?.getAttribute('href') === '#projects')
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
   await page.waitForFunction(() => !document.getAnimations().some(item => item.playState === 'running'))
@@ -274,10 +278,54 @@ test('a question about the person is answered from the site, with its source, an
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.locator('#request').fill('What is your favourite pizza?')
   await page.locator('#request').press('Enter')
-  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await arrived(page)
   await show(page, 'ai')
   await answer.getByRole('button', { name: 'Send this question to me instead' }).waitFor()
   assert.equal(await answer.locator('a.handoff').count(), 0)
+})
+
+test('on a phone every press shows its result, and a typed question its answer', async t => {
+  const page = await visit(t, '/', 390, { ...no3D, reducedMotion: 'reduce', viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true })
+  /** The part of the page between the scene, which stays at the top, and the navigation at the bottom. */
+  const seen = (stop, part) => page.waitForFunction(([stop, part]) => {
+    const box = document.querySelector('#' + stop + ' ' + part).getBoundingClientRect(), bar = document.querySelector('.masthead nav').getBoundingClientRect()
+    return box.height && box.top >= document.querySelector('#' + stop + ' .view').getBoundingClientRect().bottom && box.bottom <= bar.top
+  }, [stop, part])
+  /** Brings a control just above the navigation, or just below the scene. */
+  const place = (control, low) => control.evaluate((node, low) => {
+    for (let i = 0; i < 2; i++) {
+      const box = node.getBoundingClientRect(), scene = node.closest('.stop').querySelector('.view').getBoundingClientRect()
+      scrollBy({ top: low ? box.bottom + 6 - document.querySelector('.masthead nav').getBoundingClientRect().top : box.top - 6 - scene.bottom, behavior: 'instant' })
+    }
+  }, low)
+  await page.locator('#request').fill('Do you know Kafka?')
+  await page.locator('#request').press('Enter')
+  await arrived(page)
+  // The focus goes along, so the keyboard of the phone closes.
+  const next = await page.evaluate(() => document.activeElement.id)
+  assert.equal(next, await page.locator('.stop').nth(1).getAttribute('id'))
+  if (next === 'ai') await seen('ai', '.answer')
+  else {
+    // Someone who scrolls to the answer later keeps their place.
+    await show(page, 'ai')
+    const y = await page.evaluate(() => scrollY)
+    await page.locator('.answer').getByText('Source:').waitFor()
+    assert.equal(await page.evaluate(() => scrollY), y)
+  }
+  for (const [stop, control, result] of [['ai', '.questions button:first-child', '.answer'], ['ai', '.questions button:last-child', '.answer'], ['search', '.main', '.fates'], ['workers', '.main', '.result'], ['tests', '.switch button:last-child', '.result']]) {
+    const button = page.locator('#' + stop + ' ' + control)
+    await place(button, true)
+    await button.tap()
+    await seen(stop, result)
+  }
+  // The project that was open closes above the pressed one, which stays under the finger.
+  for (const low of [true, false]) {
+    const project = page.locator('.picks li').nth(low ? 4 : 5).locator('button')
+    await place(project, low)
+    await project.tap()
+    await seen('projects', '.picks .open button')
+    await seen('projects', '.picks .open p')
+  }
 })
 
 test('a request sent before the scripts arrive is not lost', async t => {
@@ -291,7 +339,7 @@ test('a request sent before the scripts arrive is not lost', async t => {
   await page.locator('#request').press('Enter')
   assert.equal(new URL(page.url()).search, '')
   release()
-  await page.waitForFunction(() => document.querySelector('.trace .here a')?.textContent.includes('Search'))
+  await arrived(page)
   assert.equal(await page.locator('#request').inputValue(), 'Where can I check a build canary?')
 })
 

@@ -65,6 +65,12 @@ useHead({
   width: min(var(--measure), 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
+/* On a tall screen a short page still reaches the bottom, so the footer does not float in the middle. */
+@media screen and (min-width: 900px) {
+  .public-site { display: flex; flex-direction: column; }
+  .public-site > main { flex: 1 0 auto; }
+  .public-site > main:has(> .contact-page, > .lost) { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
 .public-site :is(a, button, summary):focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 4px;
@@ -72,7 +78,7 @@ useHead({
 .public-site .skip-link { position: fixed; z-index: 100; inset: 12px auto auto 12px; background: var(--paper); color: #111; padding: 12px 20px; clip-path: inset(50%); }
 .public-site .skip-link:focus { clip-path: none; }
 .public-site main:focus { outline: none; }
-.public-site :is(input, textarea, summary, button, [id]):focus-visible { scroll-margin-block: 24px 112px; }
+.public-site :is(input, textarea, summary, button, [id]:where(:not(.stop))):focus-visible { scroll-margin-block: 24px 112px; }
 .public-site { --motion: cubic-bezier(.2,.72,.24,1); }
 .by-touch { display: none; }
 @media (pointer: coarse) {

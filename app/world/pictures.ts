@@ -33,6 +33,8 @@ function stop(name: string, content: Content, phone = false): Picture {
     make() {
       applyTheme()
       const { object, view, labels, update } = stationOf(name, content)
+      // Labels follow the state of the scene.
+      update(0, 0, null)
       return {
         object, view: { ...view, size: view.size * zoom },
         labels: labels.map(label => ({ text: label.text(), at: label.at, strong: label.strong })),
@@ -46,7 +48,9 @@ function stop(name: string, content: Content, phone = false): Picture {
 export function pictures(settings: Pick<Content, 'projects' | 'roles' | 'scenes'> & { limit: number; values: number; people: number; tested: number }) {
   const list: Record<string, Picture> = {}
   const content: Content = {
-    projects: settings.projects, roles: settings.roles, scenes: settings.scenes, step: () => 0, idle: false, chosen: () => 0,
+    projects: settings.projects, roles: settings.roles, scenes: settings.scenes, step: () => 0, idle: false,
+    // Between two projects, so none stands in front and no name is drawn. Their order is the choice of the admin.
+    chosen: () => .5,
     bulk: new BulkSearch(settings.limit, settings.values), pool: new WorkerPool(), crowd: new Crowd(settings.people, settings.tested), lookup: new Lookup(),
   }
   for (const name of [...Object.keys(stations), ...Object.keys(content.scenes)]) {

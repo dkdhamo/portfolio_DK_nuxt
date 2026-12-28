@@ -25,12 +25,16 @@ img, svg { vertical-align: middle; }
   }
   .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .onward, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
   .public-site .stop .note { display: none !important; }
+  /* The small search in a case study is only useful on a screen. */
+  .public-site .story section:has(> .lab) { display: none !important; }
   /* These buttons are headings, so they stay as text. */
   .public-site :is(.groups, .picks) button { display: block !important; min-height: 0 !important; padding: 0 !important; }
   .public-site :is(.about-page, .study, .journey, .contact-page) { margin: 0 !important; }
   .public-site :is(.who, .skills, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
   .public-site :is(.inner, .work, .story, .gallery, .contact-page, .panel, p) { max-width: none !important; }
   .public-site :is(.skills .inner, .architecture .inner, .study > header, .contact-page, .collection, .pf-card, .stop, .story section) { display: block !important; min-height: 0 !important; }
+  /* Round corners would cut the first letter now that the text starts at the edge. */
+  .public-site :is(.pf-card, .outcome) { border-radius: 0 !important; overflow: visible !important; }
   .public-site .panel { width: auto !important; min-height: 0 !important; }
   .public-site :is(.impact, .skills, .path, .architecture, .story, .gallery, .stop, .path section, .story section, .collection > li) { margin-top: 8mm !important; }
   .public-site h1 { font-size: 25pt !important; }
@@ -41,7 +45,7 @@ img, svg { vertical-align: middle; }
   .public-site .groups li { margin-top: 3mm; }
   .public-site .story p { margin-top: 2mm !important; }
   .public-site .picks button small { margin-left: 3mm; }
-  .public-site :is(h1, h2, h3) { break-after: avoid; }
+  .public-site :is(h1, h2, h3) { break-after: avoid; max-width: none !important; }
   .public-site :is(li, dl > div, .gallery img, .portrait) { break-inside: avoid; }
   .public-site .who .intro { grid-template-columns: 1fr 34mm !important; }
   .public-site .portrait { width: 34mm !important; order: 0 !important; justify-self: end !important; }

@@ -165,7 +165,7 @@ p { font-size: 1rem; line-height: 1.55; color: #ebe9e0; margin: 12px 0 0; }
   .lead .pf-card { flex-direction: column; align-items: stretch; }
   .lead .art { width: 100%; aspect-ratio: 8 / 5; }
   .lead .copy { padding-block: 8px 28px; }
-  nav a { padding-inline: 13px; }
+  nav a { padding-inline: clamp(8px, 10vw - 24px, 13px); }
 }
 /* Phones: shorter cards, so more projects are in reach. The case study has the rest. */
 @media (max-width: 599px) {

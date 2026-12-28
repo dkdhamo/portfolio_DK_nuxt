@@ -5,7 +5,7 @@
     <div class="questions" role="group" aria-label="Questions to ask">
       <button v-for="item in questions" :key="item" type="button" :aria-pressed="item === question" @click="send(item)">{{ item }}</button>
     </div>
-    <div class="answer">
+    <div ref="box" class="answer">
       <ol aria-hidden="true"><li v-for="(name, i) in route" :key="i" :class="{ lit: lookup.asked && lookup.step >= i }">{{ name }}</li></ol>
       <p role="status"><template v-if="lookup.done && lookup.tool === 'signals'"><span v-for="(item, i) in home.findings" :key="i" class="finding" :class="{ last: i === home.findings.length - 1 }"><b>{{ item.source }}</b> {{ item.text }}</span></template>
         <template v-else-if="lookup.done"><strong>{{ reply.text }}</strong><small>{{ reply.source }}</small></template>
@@ -41,6 +41,9 @@ const published = inject(publishedKey)
 const stories = computed(() => props.home.stories.filter(story => !story.to.startsWith('/portfolio/') || published?.value.has(story.to.slice(11))))
 const question = ref('')
 const build = ref(0)
+const box = ref<HTMLElement>()
+/** Whether the visitor waits for this answer. Someone who only scrolls past keeps their place. */
+let waits = false
 /** Shows that the assistant also knows the person behind this site. */
 const ownQuestion = computed(() => { const job = currentJob(props.facts.jobs); return job ? [`What did you build at ${companyOf(job.company)}?`] : [] })
 const questions = computed(() => [...new Set([...(props.sent ? [props.sent] : []), testQuestion, buildQuestion, props.home.passages[0]!.question, ...ownQuestion.value])].slice(0, 4))
@@ -54,17 +57,27 @@ const reply = computed(() => {
   return best ? { text: best.text, source: `Source: “${best.title}” in the sample guide`, known: true }
     : { text: 'No document matches, so the assistant does not guess.', source: 'Ask about my work, a skill, or how to undo a release.', known: false }
 })
-function send(text: string) {
+function send(text: string, pressed = true) {
   question.value = text
+  waits = pressed
   const tool = fact.value ? 'documents' : chooseTool(text)
   journey.ask(tool)
   const found = tool !== 'documents' || !!retrieve(text, props.home.passages).best
   Object.assign(journey.deeds, { question: text, answeredBy: fact.value ? 'Answered from this site' : found ? 'Answered from ' + { builds: 'a build record', documents: 'a document', signals: 'test data' }[tool] : 'No document matched' })
+  if (pressed) journey.show(box.value)
 }
+// The answer is longer than the line it replaces.
+watch(() => lookup.done, done => { if (done && waits) journey.show(box.value) })
 /** The 3D tools use the same questions as the buttons. */
 function useTool(index: number) { send([buildQuestion, props.home.passages[0]!.question, testQuestion][index]!) }
 defineExpose({ useTool })
 // The question typed at the start is answered when the visitor arrives here.
-watch(journey.current, name => { if (name === 'ai' && props.sent && question.value !== props.sent && !lookup.asked) send(props.sent) })
+watch(journey.current, name => {
+  if (name !== 'ai' || !props.sent || question.value === props.sent || lookup.asked) return
+  // "Send it" brings the visitor straight here when this is the first stop.
+  const brought = journey.heading === 'ai'
+  send(props.sent, false)
+  waits = brought
+})
 watch(() => props.sent, () => { lookup.asked = 0; lookup.position = 0; question.value = '' })
 </script>

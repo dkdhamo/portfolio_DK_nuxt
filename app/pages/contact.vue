@@ -238,8 +238,8 @@ async function submitForm() {
     errors.email = ''
     errors.subject = ''
     errors.message = ''
-    await nextTick()
-    paper.value?.querySelector('.receipt')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    closeKeyboard()
+    reveal(paper.value?.querySelector('.receipt'))
   } catch (error) {
     refuse()
     const status = (error as { statusCode?: number }).statusCode

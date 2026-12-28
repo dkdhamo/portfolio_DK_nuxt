@@ -224,7 +224,7 @@ p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; m
 .impact { margin-top: clamp(36px, 5vw, 64px); }
 .impact h2 { font-size: 1.375rem; }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px clamp(20px, 3vw, 44px); margin: 20px 0 0; }
-dt { font-size: clamp(1.5rem, 2.3vw, 2.05rem); font-weight: 690; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.1; }
+dt { font-size: clamp(1.5rem, 2.2vw, 1.95rem); font-weight: 690; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.1; }
 dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 
 .skills { background: var(--sky-tests); padding-block: clamp(44px, 5vw, 76px); }
@@ -266,6 +266,11 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
   .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
   /* Wide enough for two dates in one line. With much larger text the work itself keeps its room. */
   .path li { grid-template-columns: min(11.5rem, 34%) minmax(0, 1fr); }
+}
+/* On a phone held sideways the model stays in view beside its list. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) {
+  .skills .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .skills .scene-view { position: sticky; top: 16px; width: 100%; margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { .groups li { transition: background-color .2s; } .moves a { transition: background-color .15s, border-color .15s; } }
 </style>

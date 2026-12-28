@@ -74,6 +74,8 @@ export function createJourney(settings: WorldSettings) {
       wake()
     },
     choose(index: number) { chosen.value = index; wake() },
+    /** Shows the result of a press. On phones the scene or the bottom bar can cover it. */
+    show(result?: Element | null) { this.heading = ''; reveal(result) },
   }
 }
 export type ProjectStop = { slug: string; /** The name its still picture is saved under. */ origin: string; title: string; summary: string; employer?: string; meta: ProjectMeta; flow?: Walkthrough }

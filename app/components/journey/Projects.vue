@@ -1,9 +1,9 @@
 <template>
   <JourneyStop name="projects" hint="Drag to browse. Click the front model to open it.">
     <h2 id="projects-title">{{ copy.work }}</h2>
-    <ul class="picks">
+    <ul ref="list" class="picks">
       <li v-for="(project, i) in projects" :key="project.slug" :class="{ open: i === journey.chosen.value }">
-        <button type="button" :aria-expanded="i === journey.chosen.value" @click="journey.choose(i)">
+        <button type="button" :aria-expanded="i === journey.chosen.value" @click="open(i, $event)">
           {{ project.title }}<small>{{ project.employer || project.meta.context }}</small>
         </button>
         <div v-show="i === journey.chosen.value">
@@ -22,4 +22,18 @@ import type { ProjectMeta } from '#shared/projectMeta'
 defineProps<{ projects: { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta }[]; total: number }>()
 const { copy } = useSiteLayout()
 const journey = useJourney()
+const list = ref<HTMLElement>()
+let pressed = false
+/** The project that was open closes. Below the scene of a phone, that would pull the pressed line up behind it, so it stays under the finger. */
+async function open(index: number, event: Event) {
+  const line = event.currentTarget as HTMLElement, before = line.getBoundingClientRect().top
+  pressed = true
+  journey.choose(index)
+  await nextTick()
+  pressed = false
+  if (getComputedStyle(line).getPropertyValue('--band')) scrollBy({ top: line.getBoundingClientRect().top - before, behavior: 'instant' })
+  journey.show(line.parentElement)
+}
+// The scene can choose a project too.
+watch(journey.chosen, index => { if (!pressed) journey.show(list.value?.children[index]) })
 </script>

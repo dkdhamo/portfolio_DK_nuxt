@@ -1,6 +1,6 @@
 <template>
   <div class="lab">
-    <form @submit.prevent="search(text)">
+    <form @submit.prevent="closeKeyboard(); search(text)">
       <label for="lab-question">Ask the sample guide</label>
       <div><input id="lab-question" v-model="text" type="search" maxlength="120" autocomplete="off" /><button type="submit">Search</button></div>
     </form>
@@ -11,7 +11,7 @@
         <span>{{ item.overlap.length ? 'Shares: ' + item.overlap.join(', ') : 'No shared words' }}</span>
       </li>
     </ol>
-    <p class="reply" role="status"><template v-if="found.best">{{ found.best.text }} <small>Source: {{ found.best.title }}</small></template><template v-else>No passage matches, so there is no answer. Guessing would be worse.</template></p>
+    <p ref="reply" class="reply" role="status"><template v-if="found.best">{{ found.best.text }} <small>Source: {{ found.best.title }}</small></template><template v-else>No passage matches, so there is no answer. Guessing would be worse.</template></p>
     <small>This small demo compares words in your browser. The project compares meaning with embeddings.</small>
   </div>
 </template>
@@ -23,7 +23,8 @@ const text = ref(props.passages[0]!.question)
 const asked = ref(text.value)
 const samples = computed(() => [props.passages[1]!.question, 'What is the weather?'])
 const found = computed(() => retrieve(asked.value, props.passages))
-function search(question: string) { text.value = asked.value = question }
+const reply = ref<HTMLElement>()
+function search(question: string) { text.value = asked.value = question; reveal(reply.value) }
 </script>
 
 <style scoped>
@@ -44,7 +45,7 @@ meter::-webkit-meter-bar { background: #e3e0d6; border: 0; border-radius: 4px; h
 meter::-webkit-meter-optimum-value { background: #6d7a75; border-radius: 4px; }
 .best meter::-webkit-meter-optimum-value { background: var(--brand-deep); }
 meter::-moz-meter-bar { background: #6d7a75; }
-.lab .reply { padding: 14px 16px; background: #ece8dc; border-radius: 8px; font-weight: 600; }
+.lab .reply { scroll-margin-block: 24px; padding: 14px 16px; background: #ece8dc; border-radius: 8px; font-weight: 600; }
 .reply small { display: block; font-weight: 450; }
 .lab small { color: #4c5753; font-size: .875rem; }
 .lab > small { display: block; margin-top: 14px; }

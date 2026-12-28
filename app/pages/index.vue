@@ -135,8 +135,12 @@ function launch() {
 }
 function go(name?: string) {
   if (!name) return
+  const stop = document.getElementById(name)
+  if (!stop) return
   journey.heading = name
-  document.getElementById(name)?.scrollIntoView({ behavior: journey.reduced.value ? 'auto' : 'smooth' })
+  stop.scrollIntoView({ behavior: journey.reduced.value ? 'auto' : 'smooth' })
+  // The focus goes along. This closes a phone's keyboard, and the Tab key and screen readers continue at that stop.
+  stop.focus({ preventScroll: true })
 }
 const asker = ref<{ useTool: (index: number) => void }[] | { useTool: (index: number) => void }>()
 function act({ name, value = 0 }: Act) {

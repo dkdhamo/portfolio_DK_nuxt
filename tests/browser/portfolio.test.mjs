@@ -412,8 +412,10 @@ test('every page opened counts once, and moving inside a page does not count', a
     // The page before this test begins may report late.
     if (body.eventType === 'pageview' && body.path !== '/contact') { views.push([body.path, body.loadTimeMs]); from.push(body.referrer) }
   })
+  const counted = async number => { for (let i = 0; i < 80 && views.length < number; i++) await page.waitForTimeout(100) }
   await page.goto(new URL('/', page.url()).href, { waitUntil: 'load' })
-  await page.waitForTimeout(400)
+  await counted(1)
+  await page.waitForTimeout(300)
   assert.deepEqual(views.map(view => view[0]), ['/'])
   assert.ok(views[0][1] > 0, 'the first view knows its load time')
   await page.evaluate(() => { location.hash = '#projects' })
@@ -424,6 +426,7 @@ test('every page opened counts once, and moving inside a page does not count', a
   await page.waitForFunction(() => location.search)
   await page.locator('.masthead nav a[href="/about"]').click()
   await page.waitForURL('**/about')
+  await counted(3)
   await page.waitForTimeout(300)
   assert.deepEqual(views, [views[0], ['/portfolio', undefined], ['/about', undefined]])
   // Only the first view may name another site.
@@ -451,6 +454,20 @@ test('a contact form sent before the scripts arrive goes out by itself, and earl
   await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
   await page.waitForTimeout(200)
   assert.deepEqual(await page.locator('#contact-name, #contact-email, #contact-message').evaluateAll(nodes => nodes.map(node => node.value)), ['Test Person', 'test@example.invalid', 'Hello from the browser test'])
+})
+
+test('very wide, tall and narrow windows keep one left edge, the footer at the bottom and whole words', async t => {
+  const page = await visit(t, '/portfolio/rag-knowledge-assistant', 1920, { disableGL: true })
+  const left = part => page.locator(part).first().evaluate(item => Math.round(item.getBoundingClientRect().left))
+  const edge = await left('.masthead .wordmark')
+  for (const part of ['.cs-back', '.cs-next__link .model-view']) assert.ok(Math.abs(await left(part) - edge) <= 2, part + ' starts below the logo')
+  await page.setViewportSize({ width: 1280, height: 2400 })
+  await page.goto(new URL('/contact', page.url()).href, { waitUntil: 'load' })
+  const gap = await page.locator('footer').last().evaluate(footer => Math.round(innerHeight - footer.getBoundingClientRect().bottom))
+  assert.ok(Math.abs(gap) <= 1, 'below the footer: ' + gap)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(new URL('/portfolio/rag-knowledge-assistant', page.url()).href, { waitUntil: 'load' })
+  assert.deepEqual(await page.locator('.stages button').evaluateAll(list => list.filter(button => button.scrollWidth > button.clientWidth || button.offsetHeight > 60).map(button => button.textContent)), [])
 })
 
 test('printed pages are plain text on white, without controls', async t => {

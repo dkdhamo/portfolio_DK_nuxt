@@ -46,7 +46,7 @@
       </section>
       <section class="admin-card">
         <h2>Extra links</h2>
-        <p>Shown next to LinkedIn and GitHub on the homepage, About and Contact. Those two are in <NuxtLink to="/admin/personal">Profile</NuxtLink>.</p>
+        <p>Shown next to LinkedIn and GitHub on the homepage, About, Contact and in the footer. Those two are in <NuxtLink to="/admin/personal">Profile</NuxtLink>.</p>
         <fieldset v-for="(link, i) in draft.links" :key="i">
           <legend>Link {{ i + 1 }}</legend>
           <div class="order">

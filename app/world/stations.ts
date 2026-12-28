@@ -338,10 +338,12 @@ function projects({ projects: list, chosen, idle }: Content): Station {
       goal += Math.round((turn - goal) / full) * full
       const next = ease(turn, goal, dt, 5)
       let moving = next !== turn
+      // The still picture has no project in front, so there all of them are larger.
+      const others = Number.isInteger(chosen()) ? .5 : .76
       turn = wheel.rotation.y = next
       models.forEach((model, i) => {
         const active = i === chosen(), hovered = pointer?.userData.act?.value === i
-        const size = ease(model.object.scale.x, active ? 1.12 : hovered ? .62 : .5, dt, 7)
+        const size = ease(model.object.scale.x, active ? 1.12 : hovered ? .62 : others, dt, 7)
         moving ||= size !== model.object.scale.x
         model.object.scale.setScalar(size)
         model.move?.(active || hovered ? 1 : 0, time)

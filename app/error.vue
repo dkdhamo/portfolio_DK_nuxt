@@ -26,7 +26,7 @@ useHead({ title: () => missing.value ? 'Page not found | Dhamodhara Kannan (DK)'
 </script>
 
 <style scoped>
-.lost { box-sizing: border-box; background: var(--sky-workers); margin-top: -75px; min-height: min(100svh, 860px); padding: 110px var(--gutter) 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; overflow-wrap: anywhere; }
+.lost { box-sizing: border-box; background: var(--sky-workers); margin-top: -75px; min-height: min(100svh, 860px); padding: 110px max(var(--gutter), (100% - 1440px) / 2 + var(--gutter)) 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 60px); align-items: center; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2.1rem, 4.6vw, 4rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1.02; margin: 0; text-wrap: balance; }
 p { font-size: 1.125rem; line-height: 1.58; color: #ece6ee; margin: 20px 0 0; max-width: 46ch; }
 code { font: inherit; font-weight: 650; color: #fff; }
@@ -38,4 +38,6 @@ nav .main:hover { background: var(--brand-light); }
 small { font-size: .9375rem; color: #ece6ee; }
 .still { width: 100%; aspect-ratio: 4 / 3; }
 @media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } .still { order: -1; max-width: 420px; } }
+/* A phone held sideways shows the picture beside the words, not instead of them. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) { .lost { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-content: center; padding-bottom: 24px; } .still { order: 0; } h1 { font-size: 1.9rem; } p { margin-top: 10px; font-size: 1rem; line-height: 1.5; } nav { margin: 16px 0 12px; } }
 </style>

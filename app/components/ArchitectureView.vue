@@ -21,9 +21,9 @@
           </div>
         </div>
         <div class="stages" role="group" aria-label="Parts of the system">
-          <button v-for="(stage, i) in flow.stages" :key="stage.label" type="button" :aria-pressed="active === i" @click="select(i)">{{ stage.label }}</button>
+          <button v-for="(stage, i) in flow.stages" :key="stage.label" type="button" :aria-pressed="active === i" @click="select(i); reveal(details)">{{ stage.label }}</button>
         </div>
-        <div class="details">
+        <div ref="details" class="details">
           <p v-for="(stage, i) in flow.stages" :key="stage.label" :class="{ selected: i === active }"><strong>{{ stage.label }}. </strong>{{ stage.detail }}</p>
         </div>
         <p class="constraint"><b>Trade-off</b> {{ flow.consideration }}</p>
@@ -39,6 +39,7 @@ import type { ProjectModel } from '#shared/projectMeta'
 const props = defineProps<{ flow: Walkthrough; model: ProjectModel }>()
 const surface = ref<HTMLCanvasElement>()
 const tags = ref<HTMLElement>()
+const details = ref<HTMLElement>()
 const active = ref(0)
 const cursor = ref(0)
 const walk = { active: 0, from: 0, progress: 1 }
@@ -87,10 +88,12 @@ button { min-height: 46px; padding: 0 16px; border-radius: 7px; font: inherit; f
 .advance .next:hover { background: var(--brand-light); }
 .advance button:disabled { opacity: .45; cursor: default; }
 .stages { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff1c; margin: 18px 0 0; }
-.stages button { flex: 1; padding: 0 6px; border: 0; background: none; color: var(--paper); font-size: .9375rem; }
+/* Each name gets the room it needs, so long ones stay whole on narrow phones. */
+.stages button { flex: 1 1 auto; padding: 0 4px; border: 0; background: none; color: var(--paper); font-size: min(.9375rem, 4.4vw); }
 .stages button:not([aria-pressed=true]):hover { background: #ffffff1a; }
 .stages [aria-pressed=true] { background: var(--paper); color: #14201e; }
 p { font-size: 1.0625rem; line-height: 1.58; color: #e9e6dc; margin: 16px 0 0; }
+.details { scroll-margin-block: 24px 12px; }
 .constraint { border-top: 1px solid #ffffff38; padding-top: 16px; font-size: 1rem; }
 .constraint b { color: var(--paper); }
 @media (scripting: enabled) { .details p:not(.selected), .details strong { display: none; } .details { min-height: 7em; } }
@@ -100,5 +103,11 @@ p { font-size: 1.0625rem; line-height: 1.58; color: #e9e6dc; margin: 16px 0 0; }
   .model { margin-inline: calc(-.6 * var(--gutter)); }
   .details { min-height: 0; }
 }
-@media (prefers-reduced-motion: no-preference) { .playback i { transition: transform .42s var(--motion); } button { transition: background-color .15s; } }
+/* On a phone held sideways the model stays in view beside its steps. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) {
+  .inner { grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr); gap: 16px 28px; align-items: start; }
+  .model { position: sticky; top: 16px; margin: 0; }
+  .stages button { font-size: .875rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .playback i { transition: transform .42s var(--motion); } .advance button { transition: background-color .15s; } }
 </style>

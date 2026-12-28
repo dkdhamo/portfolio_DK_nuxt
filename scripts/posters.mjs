@@ -25,7 +25,8 @@ const names = await page.evaluate(async only => {
   const [home, projects, entries] = await Promise.all(['/api/content/home', '/api/projects', '/api/content/experience'].map(get))
   const list = pictures.pictures({
     ...home.world, scenes: pictures.builtIn(),
-    projects: projects.map(project => ({ title: project.title, model: pictures.modelOf(project) })),
+    // The homepage shows the first six.
+    projects: projects.slice(0, 6).map(project => ({ title: project.title, model: pictures.modelOf(project) })),
     roles: entries.map(entry => entry.type === 'education' ? 'Degree' : entry.company.split(/[,—–]/)[0].trim() || entry.title),
   })
   // White parts multiplied by the accent colour look like the live ones. Not quite white, because other parts are white too.
@@ -43,6 +44,8 @@ const names = await page.evaluate(async only => {
     view.wake()
     await frames(4)
     const font = strong => `${strong ? 700 : 500} ${strong ? text * 1.13 : text}px "DK Archivo"`
+    // Text on a canvas does not wait for its font, and the development server can replace the style sheet at any time.
+    for (const strong of [false, true]) if (!(await document.fonts.load(font(strong))).length) throw new Error('The font of the labels is missing. Run the script again.')
     const ruler = document.createElement('canvas').getContext('2d')
     // Labels give each other room, like on the page.
     const labels = keepApart([...tags.children].filter(tag => tag.textContent).map(tag => {
