@@ -111,7 +111,8 @@ export class Lookup {
   ask(tool: Tool) { this.tool = tool; this.position = 0; this.running = true; this.asked++ }
   tick(ms: number) {
     if (!this.running) return
-    this.position = Math.min(4, this.position + ms / 620)
+    // The first question shows the way. The next ones take half the time.
+    this.position = Math.min(4, this.position + ms / (this.asked > 1 ? 310 : 620))
     if (this.position >= 4) this.running = false
   }
   finish() { this.position = 4; this.running = false }

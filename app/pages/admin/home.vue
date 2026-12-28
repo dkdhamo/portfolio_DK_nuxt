@@ -9,6 +9,7 @@
       <section class="admin-card">
         <h2>Introduction</h2>
         <p><NuxtLink to="/admin/personal">Edit name, role and introduction →</NuxtLink></p>
+        <p>The first screen lists these technologies. The shortest name is also the example question in the field there.</p>
         <button type="button" class="admin-btn admin-btn-secondary" :disabled="draft.technologies.length >= 6" @click="draft.technologies.push('')">Add technology</button>
         <div class="tech">
           <div v-for="(_, i) in draft.technologies" :key="i">

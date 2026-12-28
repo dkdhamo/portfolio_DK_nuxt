@@ -18,6 +18,11 @@ test('a saved layout keeps its choices when slots are added or removed',()=>{
   assert.ok(layout.blocks.homepage.order.includes('tests'))
   assert.ok(validLayout(normalizeLayout(null)))
 })
+test('a text that was never edited takes the new wording, an edited one stays',()=>{
+  const read=(ask:string)=>normalizeLayout({blocks:{},copy:{ask}}).copy.ask
+  assert.equal(read('Send a request through my work'),initialLayout().copy.ask)
+  assert.equal(read('Ask me something'),'Ask me something')
+})
 test('a footer saved before it had links gets them between its two lines',()=>{
   const saved={blocks:{...initialLayout().blocks,footer:{order:['identity','copyright'],hidden:['copyright']}},copy:{}}
   const layout=normalizeLayout(saved)

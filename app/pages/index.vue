@@ -10,9 +10,9 @@
             <p class="role">{{ role }}<span v-if="years || employer"><template v-if="years">{{ years }}+ years<i> of experience</i>{{ employer ? ', ' : '' }}</template>{{ employer }}</span></p>
             <h1 id="intro-title">{{ firstName }} {{ lastName }}</h1>
             <p class="lead">{{ tagline }}</p>
-            <form class="request" method="dialog" @submit.prevent="launch">
+            <form v-if="names.includes('ai')" class="request" method="dialog" @submit.prevent="launch">
               <label for="request">{{ copy.ask }}</label>
-              <div><input id="request" v-model="question" type="text" maxlength="120" autocomplete="off" :placeholder="home.passages[0]?.question" />
+              <div><input id="request" v-model="question" type="text" maxlength="120" autocomplete="off" enterkeyhint="send" :placeholder="example" />
                 <button type="submit">{{ copy.launch }}</button></div>
             </form>
             <div class="moves">
@@ -48,7 +48,7 @@ import { originOf, projectMeta } from '#shared/projectMeta'
 import { projectScenes, stepAt } from '#shared/scenes'
 import { walkthrough } from '#shared/architecture'
 import { defaultHome, type Homepage } from '#shared/home'
-import type { Facts } from '#shared/answers'
+import { answerAbout, type Facts } from '#shared/answers'
 import type { Act } from '~/world/stations'
 import { createJourney, journeyKey, publishedKey, stopsKey, type ProjectStop } from '~/composables/useJourney'
 
@@ -91,8 +91,9 @@ const scenes = computed(() => Object.fromEntries(
     .filter(item => item.shown).map(item => ['project-' + item.project, allProjects.value.find(project => project.slug === item.project)!])))
 /** The assistant answers questions about DK from these texts only. */
 const facts = computed<Facts>(() => ({
-  tagline: tagline.value, city: info.value?.city ?? '', email: info.value?.contactEmail ?? '', openTo: copy.value.replyNote,
-  jobs: entries.value, main: home.value.technologies, skills: (skillsFetch.data.value ?? []).map(skill => skill.name), projects: projectsFetch.data.value ?? [],
+  name: fullName.value, role: role.value, tagline: tagline.value, city: info.value?.city ?? '', email: info.value?.contactEmail ?? '', phone: info.value?.phone ?? '',
+  links: [{ name: 'LinkedIn', url: info.value?.linkedinUrl ?? '' }, { name: 'GitHub', url: info.value?.githubUrl ?? '' }], openTo: copy.value.replyNote,
+  jobs: entries.value, results: data.value?.highlights ?? [], main: home.value.technologies, skills: skillsFetch.data.value ?? [], projects: projectsFetch.data.value ?? [],
 }))
 const image = useImage()
 const photo = computed(() => {
@@ -124,13 +125,20 @@ const content = computed(() => ({
 }))
 
 const question = ref('')
+/** What an empty field sends: a skill that the assistant knows. A short name also fits on a small phone. */
+const example = computed(() => [...home.value.technologies].sort((a, b) => a.length - b.length).map(tool => `Do you know ${tool}?`).find(text => answerAbout(text, facts.value)) ?? home.value.passages[0]?.question ?? '')
 const sent = ref('')
 const early = useEarlyText({ question: '#request' })
 onMounted(() => { if (early.question) question.value = early.question })
-function launch() {
-  sent.value = question.value.trim() || home.value.passages[0]?.question || ''
-  journey.words.value = sent.value
-  go(names.value[1])
+async function launch() {
+  const answers = names.value.includes('ai'), typed = question.value.trim(), text = answers ? typed || example.value : ''
+  journey.words.value = text
+  // The same question can be sent again.
+  sent.value = ''
+  // A typed question leads to its answer, an empty field to the first stop.
+  go(answers && typed ? 'ai' : names.value[1])
+  await nextTick()
+  sent.value = text
 }
 function go(name?: string) {
   if (!name) return

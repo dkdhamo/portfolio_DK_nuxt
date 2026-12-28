@@ -42,6 +42,9 @@ test('a lookup reaches one tool and returns', () => {
   const lookup = new Lookup(); lookup.ask('documents')
   const steps = new Set<number>(); while (lookup.running) { steps.add(lookup.step); lookup.tick(100) }
   assert.deepEqual([...steps], [0, 1, 2, 3]); assert.equal(lookup.step, 4)
+  // The first question shows the way. The next one does not make a visitor wait as long.
+  const time = () => { let ms = 0; lookup.ask('documents'); while (lookup.running) { lookup.tick(10); ms += 10 } return ms }
+  assert.ok(time() < 1300); lookup.asked = 0; assert.ok(time() > 2400)
   assert.equal(chooseTool('Did build 42 pass?'), 'builds')
   assert.equal(chooseTool('How do I undo a release?'), 'documents')
   assert.equal(chooseTool('Why did a test fail?'), 'documents')

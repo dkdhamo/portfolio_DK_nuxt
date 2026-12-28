@@ -20,7 +20,12 @@ export async function visit(t, path, width, { disableGL, world, init, ...options
   page.on('console', event => {
     if (/hydration.*mismatch/i.test(event.text())) errors.push(event.text())
   })
+  // Some commands have no time limit. When the page has died, they would wait for its answer forever.
+  const giveUp = reason => { errors.push(reason); page.close().catch(() => {}) }
+  page.on('crash', () => giveUp('the page crashed'))
+  const limit = setTimeout(giveUp, 240_000, 'the test stood still')
   t.after(async () => {
+    clearTimeout(limit)
     await page.close()
     assert.deepEqual(errors, [])
   })

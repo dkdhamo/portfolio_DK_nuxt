@@ -4,7 +4,7 @@ Full-stack software engineer in Chennai. Live at **[www.dkthecoder.online](https
 
 [![The homepage: my DK mark as a 3D model on a round plate](public/img/share/home.jpg)](https://www.dkthecoder.online)
 
-On this site the visitor is a request. You type a question, and scrolling carries it through 3D scenes. Each scene shows one result from my work: a search that grew from 4,096 to about 2 million values, event workers that stop and recover, an exam with 2,000 people online at once.
+On this site the visitor is a request. You type a question and the assistant answers it from the texts of this site. Scrolling carries your request through 3D scenes. Each scene shows one result from my work: a search that grew from 4,096 to about 2 million values, event workers that stop and recover, an exam with 2,000 people online at once.
 
 ## What is inside
 
@@ -319,7 +319,7 @@ The visitor is a request that travels through 3D stops, each showing one result 
 
 - `shared/journey.ts` holds the text and numbers of the stops, and `shared/sims.ts` the small simulations. The page, the 3D and the tests all use the same classes.
 - `app/world/` is the 3D engine: `world.ts` for the homepage, `viewer.ts` for small scenes on other pages (one graphics context, copied to each canvas), `stations.ts`, `models.ts` and `scenery.ts` for the objects.
-- `shared/retrieval.ts` finds the sample document that answers a typed question, and `shared/answers.ts` answers questions about DK. Both only quote text of this site and say nothing when a word of the question is unknown. `tests/answers.test.ts` lists questions that must and must not get an answer.
+- `shared/retrieval.ts` finds the sample document that answers a typed question, and `shared/answers.ts` answers questions about DK. Both only quote text of this site and say nothing when a word of the question is unknown. `tests/answers.test.ts` lists questions that must and must not get an answer. The lists of words at the top of `shared/answers.ts` decide what is understood: add a word there when visitors use one that is missing, and a line to the test. Names of skills, groups, employers and projects come from the admin and need no code.
 - `app/composables/useEarlyText.ts` keeps what a visitor types before the scripts of a page arrive.
 - `server/middleware/lowercase.ts` leads addresses with capital letters, such as `/About`, to the page.
 - `app/world/tags.ts` keeps the name tags of a scene from covering each other.

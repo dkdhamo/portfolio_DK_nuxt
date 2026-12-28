@@ -4,8 +4,8 @@ import { base, canLose3D, checkWidth, visit } from './helpers.mjs'
 
 const no3D = { disableGL: true }
 const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
-/** "Send it" leads to the first stop after the start. The admin decides which one that is. */
-const arrived = page => page.waitForFunction(() => document.querySelector('.trace .here a')?.hash === '#' + document.querySelectorAll('.stop')[1].id)
+/** An empty field leads to the first stop after the start. The admin decides which one that is. A typed question leads to its answer. */
+const arrived = (page, stop) => page.waitForFunction(stop => document.querySelector('.trace .here a')?.hash === '#' + (stop ?? document.querySelectorAll('.stop')[1].id), stop)
 
 test('name, role, work and contact are readable without scripts', async t => {
   const page = await visit(t, '/', 320, { javaScriptEnabled: false })
@@ -111,8 +111,7 @@ test('a typed question travels to the assistant and gets a sourced answer', asyn
   page.on('request', request => sent.push(request.url() + (request.postData() ?? '')))
   await page.locator('#request').fill('Where can I check a build canary?')
   await page.locator('#request').press('Enter')
-  await arrived(page)
-  await show(page, 'ai')
+  await arrived(page, 'ai')
   const answer = page.locator('.answer')
   await answer.getByText('Source:').waitFor()
   assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), 'Where can I check a build canary?')
@@ -137,6 +136,7 @@ test('a question without an answer goes to the contact form and the receipt reme
   page.on('request', request => urls.push(request.url() + (request.postData() ?? '')))
   await page.locator('#request').fill('Are you free in zebra month?')
   await page.locator('#request').press('Enter')
+  await arrived(page, 'ai')
   await show(page, 'search')
   await page.getByRole('button', { name: 'Send the search' }).click()
   await page.waitForTimeout(700)
@@ -339,7 +339,7 @@ test('the trace bar links to every stop and reduced motion jumps without animati
 test('the first screen fits a small laptop window and names the current employer', async t => {
   const page = await visit(t, '/', 1366, { viewport: { width: 1366, height: 625 } })
   const bar = await page.locator('.trace').boundingBox()
-  for (const control of ['.request button', '.stop.first .moves a:last-child']) {
+  for (const control of ['#intro .request button', '.stop.first .moves a:last-child']) {
     const box = await page.locator(control).boundingBox()
     assert.ok(box.y + box.height <= bar.y, control + ' is hidden behind the bottom bar')
   }
@@ -363,10 +363,70 @@ test('a question about the person is answered from the site, with its source, an
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.locator('#request').fill('What is your favourite pizza?')
   await page.locator('#request').press('Enter')
-  await arrived(page)
-  await show(page, 'ai')
+  await arrived(page, 'ai')
   await answer.getByRole('button', { name: 'Send this question to me instead' }).waitFor()
   assert.equal(await answer.locator('a.handoff').count(), 0)
+})
+
+test('the example in the start field fits a small phone, the assistant can answer it, and a profile opens beside the page', async t => {
+  const page = await visit(t, '/', 360, { ...no3D, reducedMotion: 'reduce' }), field = page.locator('#request'), answer = page.locator('.answer')
+  const example = await field.getAttribute('placeholder')
+  const [text, room] = await field.evaluate(input => {
+    const style = getComputedStyle(input), pen = document.createElement('canvas').getContext('2d')
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    return [pen.measureText(input.placeholder).width, input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)]
+  })
+  assert.ok(text <= room, `"${example}" needs ${Math.round(text)} px and has ${Math.round(room)} px`)
+  await field.press('Enter')
+  await arrived(page)
+  await show(page, 'ai')
+  await answer.getByText('Source: my skills').waitFor()
+  assert.equal(await page.locator('.questions [aria-pressed=true]').innerText(), example)
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await field.fill('whats ur linkedin?')
+  await field.press('Enter')
+  await arrived(page, 'ai')
+  const link = answer.getByRole('link', { name: 'Open LinkedIn' })
+  await link.waitFor()
+  assert.match(await link.getAttribute('href'), /^https:\/\/www\.linkedin\.com\//)
+  assert.deepEqual([await link.getAttribute('target'), await link.getAttribute('data-track')], ['_blank', 'social:linkedin'])
+  await checkWidth(page)
+})
+
+test('more questions can be typed at the assistant, also before the scripts arrive, and the same question can be sent again', async t => {
+  let release
+  const wait = new Promise(done => { release = done })
+  const page = await visit(t, '/about', 1366, { ...no3D, reducedMotion: 'reduce' }), field = page.locator('#ask'), answer = page.locator('.answer strong'), pressed = page.locator('.questions [aria-pressed=true]')
+  await page.route(/\/_nuxt\/.*\.js/, async route => { await wait; await route.fallback() })
+  await page.goto(new URL('/', page.url()).href, { waitUntil: 'commit' })
+  // Nobody can type before the styles are there, because the page is still empty.
+  await page.waitForFunction(() => { const row = document.querySelector('#ask')?.parentElement; return row && getComputedStyle(row).display === 'flex' })
+  await field.evaluate(input => input.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await field.fill('Where do you live?')
+  await field.press('Enter')
+  release()
+  await answer.filter({ hasText: 'I am based in' }).waitFor()
+  assert.equal(await pressed.innerText(), 'Where do you live?')
+  // With a real keyboard the next question follows at once. An empty field asks its example.
+  await field.fill('Can I see your resume?')
+  await field.press('Enter')
+  await answer.filter({ hasText: 'My resume is' }).waitFor()
+  assert.equal(await field.inputValue(), '')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ask')
+  await page.keyboard.press('Enter')
+  await answer.filter({ hasText: /^Mostly / }).waitFor()
+  assert.equal(await pressed.innerText(), await field.getAttribute('placeholder'))
+  assert.equal(await page.locator('.questions button').count(), 4)
+  // From the start, twice the same question with another one in between.
+  for (const between of ['Did build 42 pass?', '']) {
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await page.locator('#request').fill('Do you know Kafka?')
+    await page.locator('#request').press('Enter')
+    await arrived(page, 'ai')
+    await answer.filter({ hasText: 'Kafka' }).waitFor()
+    if (between) { await page.getByRole('button', { name: between }).click(); await answer.filter({ hasNotText: 'Kafka' }).waitFor() }
+  }
+  await checkWidth(page)
 })
 
 test('on a phone every press shows its result, and a typed question its answer', async t => {
@@ -385,13 +445,16 @@ test('on a phone every press shows its result, and a typed question its answer',
   }, low)
   await page.locator('#request').fill('Do you know Kafka?')
   await page.locator('#request').press('Enter')
-  await arrived(page)
+  await arrived(page, 'ai')
   // The focus goes along, so the keyboard of the phone closes.
-  const next = await page.evaluate(() => document.activeElement.id)
-  assert.equal(next, await page.locator('.stop').nth(1).getAttribute('id'))
-  if (next === 'ai') await seen('ai', '.answer')
-  else {
-    // Someone who scrolls to the answer later keeps their place.
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ai')
+  await seen('ai', '.answer')
+  // An empty field starts the journey instead. Someone who scrolls to the answer later keeps their place.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.locator('#request').fill('')
+  await page.locator('#request').press('Enter')
+  await arrived(page)
+  if (await page.evaluate(() => document.activeElement.id) !== 'ai') {
     await show(page, 'ai')
     const y = await page.evaluate(() => scrollY)
     await page.locator('.answer').getByText('Source:').waitFor()
@@ -424,7 +487,7 @@ test('a request sent before the scripts arrive is not lost', async t => {
   await page.locator('#request').press('Enter')
   assert.equal(new URL(page.url()).search, '')
   release()
-  await arrived(page)
+  await arrived(page, 'ai')
   assert.equal(await page.locator('#request').inputValue(), 'Where can I check a build canary?')
 })
 
@@ -432,7 +495,7 @@ test('small windows and strong zoom leave room to read and to type', async t => 
   for (const [width, height] of [[375, 500], [320, 454], [360, 380], [320, 256]]) {
     const page = await visit(t, '/', width, { ...no3D, reducedMotion: 'reduce', viewport: { width, height } })
     await checkWidth(page)
-    for (const target of ['h1', '#request', '#search .panel button', '#connect .moves a']) {
+    for (const target of ['h1', '#request', '#search .panel button', '#ask', '#connect .moves a']) {
       const seen = await page.locator(target).first().evaluate(node => {
         node.scrollIntoView({ block: 'nearest', behavior: 'instant' })
         const area = node.getBoundingClientRect(), hit = document.elementFromPoint(area.x + Math.min(20, area.width / 2), area.y + area.height / 2)

@@ -126,7 +126,7 @@ test('phone: a link to a stop and "Send it" arrive there, also when 3D starts on
   const sent = await visit(t, '/', 390, phone(390, 760, { world: 'on' }))
   await ready(sent)
   const second = await sent.locator('.stop').nth(1).getAttribute('id')
-  await sent.locator('.request button').tap()
+  await sent.locator('#intro .request button').tap()
   await arrived(sent, second)
 })
 

@@ -68,7 +68,7 @@ const hint = computed(() => {
   if(group.value==='hero') return 'Choose whether your photo appears above or below the introduction.'
   if(group.value==='navigation') return 'The same order applies to the desktop links and mobile navigation bar.'
   if(group.value==='footer') return 'The homepage leaves out the links, because its last stop already shows them.'
-  if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene. Choose the projects inside “Project scenes” below.'
+  if(group.value==='homepage') return 'Each item is one stop of the journey, with its own 3D scene. Choose the projects inside “Project scenes” below. The question field on the first screen needs the stop with the AI tools, which answers it.'
   if(['card','details','study','story'].includes(group.value)) return 'This sets the common layout. Edit individual content and display order in Projects.'
   return 'At least one item stays visible. An item without content may be omitted. Hidden content remains public data.'
 })
