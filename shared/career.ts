@@ -1,3 +1,5 @@
+import { dayAt } from './time'
+
 export type Job = { type: string; title?: string; company: string; year: string }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -6,10 +8,11 @@ function begins(period: string) {
   const [, month = '', year] = /(?:([a-z]{3})[a-z]*\.?\s+)?((?:19|20)\d{2})/i.exec(period) ?? []
   return year ? Number(year) * 12 + Math.max(0, months.indexOf(month.toLowerCase())) : 0
 }
-/** Whole years since the first job began, for "3+ years". 0 when the dates do not tell. */
-export function yearsWorked(entries: Job[], now = new Date()) {
+/** Whole years from the first job until `day` (like 2026-12-28), for "3+ years". 0 when the dates do not tell. */
+export function yearsWorked(entries: Job[], day = dayAt(new Date())) {
   const starts = entries.filter(entry => entry.type === 'work').map(entry => begins(entry.year)).filter(Boolean)
-  return starts.length ? Math.max(0, Math.floor((now.getFullYear() * 12 + now.getMonth() - Math.min(...starts)) / 12)) : 0
+  const [year = 0, month = 1] = day.split('-').map(Number)
+  return starts.length ? Math.max(0, Math.floor((year * 12 + month - 1 - Math.min(...starts)) / 12)) : 0
 }
 
 /** "TransPerfect, Chennai" is TransPerfect. */

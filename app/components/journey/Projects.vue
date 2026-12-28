@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import type { ProjectMeta } from '#shared/projectMeta'
-defineProps<{ projects: { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta }[]; total: number }>()
+const props = defineProps<{ projects: { slug: string; title: string; summary: string; employer?: string; meta: ProjectMeta }[]; total: number }>()
 const { copy } = useSiteLayout()
 const journey = useJourney()
 const list = ref<HTMLElement>()
@@ -34,6 +34,13 @@ async function open(index: number, event: Event) {
   if (getComputedStyle(line).getPropertyValue('--band')) scrollBy({ top: line.getBoundingClientRect().top - before, behavior: 'instant' })
   journey.show(line.parentElement)
 }
+/** After Back or a reload, the project that was open is open again. The page from the server starts with the first one. */
+onMounted(async () => {
+  pressed = true
+  journey.chosen.value = Math.min(placeInHistory()?.chosen ?? 0, Math.max(0, props.projects.length - 1))
+  await nextTick()
+  pressed = false
+})
 // The scene can choose a project too.
 watch(journey.chosen, index => { if (!pressed) journey.show(list.value?.children[index]) })
 </script>

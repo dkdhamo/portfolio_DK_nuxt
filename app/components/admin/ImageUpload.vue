@@ -1,6 +1,6 @@
 <template>
   <form class="upload" @submit.prevent="upload">
-    <label>Choose an image <span class="admin-hint">JPEG, PNG or WebP, up to 2 MB</span>
+    <label>Choose an image <span class="admin-hint">JPEG, PNG or WebP. Large photos are made smaller for you.</span>
       <input ref="picker" class="admin-input" type="file" accept="image/png,image/jpeg,image/webp" @change="choose" /></label>
     <img v-if="sample" :src="sample" alt="The image you chose" />
     <label>Describe it <span class="admin-hint">read aloud to people who cannot see it</span>
@@ -20,15 +20,16 @@ function choose() {
   file = picker.value?.files?.[0]
   URL.revokeObjectURL(sample.value)
   sample.value = file ? URL.createObjectURL(file) : ''
-  studio.report(file && file.size > 2097152 ? ['This image is larger than 2 MB.'] : [])
+  studio.report([])
 }
 async function upload() {
-  const problems = [!file && 'Choose an image first.', file && file.size > 2097152 && 'This image is larger than 2 MB.', !caption.value.trim() && 'Describe the image.'].filter(Boolean) as string[]
+  const problems = [!file && 'Choose an image first.', !caption.value.trim() && 'Describe the image.'].filter(Boolean) as string[]
   if (problems.length) return studio.report(problems)
   let id = 0
   const text = caption.value.trim()
   if (!await studio.run(async () => {
-    id = (await $fetch<{ id: number }>('/api/admin/media', { method: 'POST', body: { caption: text, data: await readFile(file!) } })).id
+    const small = await shrinkPicture(file!).catch(() => { throw new StudioError('This file does not open as a picture. Choose a JPEG, PNG or WebP.') })
+    id = (await $fetch<{ id: number }>('/api/admin/media', { method: 'POST', body: { caption: text, data: await readFile(small) } })).id
   }, 'Uploaded.')) return
   picker.value!.value = caption.value = ''
   file = undefined

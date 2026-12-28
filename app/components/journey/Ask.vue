@@ -71,13 +71,13 @@ watch(() => lookup.done, done => { if (done && waits) journey.show(box.value) })
 /** The 3D tools use the same questions as the buttons. */
 function useTool(index: number) { send([buildQuestion, props.home.passages[0]!.question, testQuestion][index]!) }
 defineExpose({ useTool })
-// The question typed at the start is answered when the visitor arrives here.
+// The question typed at the start is answered when the visitor arrives here. This looks in the same moment, because an arrival also ends the way here.
 watch(journey.current, name => {
   if (name !== 'ai' || !props.sent || question.value === props.sent || lookup.asked) return
   // "Send it" brings the visitor straight here when this is the first stop.
   const brought = journey.heading === 'ai'
   send(props.sent, false)
   waits = brought
-})
+}, { flush: 'sync' })
 watch(() => props.sent, () => { lookup.asked = 0; lookup.position = 0; question.value = '' })
 </script>

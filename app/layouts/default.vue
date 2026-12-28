@@ -26,6 +26,12 @@ useHead({
   meta: [{ name: 'theme-color', content: () => site.value.theme.background }],
   link: [{ key: 'tab-icon', rel: 'icon', type: 'image/svg+xml', href: icon }],
 })
+// On a slow connection the scripts arrive late, and browsers wait for them before they go to the part named in the address.
+// So the page goes there as soon as its text has arrived. Whoever scrolls on before the scripts have arrived stays where they are.
+if (import.meta.server) useHead({ script: [
+  { key: 'acted', tagPosition: 'head', innerHTML: "for(const e of['wheel','touchmove','mousedown','keydown'])addEventListener(e,()=>{if(window.acted==null){window.acted=1;if(location.hash)history.replaceState(history.state,'',location.pathname+location.search)}},{once:!0,passive:!0})" },
+  { key: 'part', tagPosition: 'bodyClose', innerHTML: "if(location.hash&&!history.state&&!window.acted)document.getElementById(location.hash.slice(1))?.scrollIntoView()" },
+] })
 </script>
 
 <style>

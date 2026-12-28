@@ -21,7 +21,11 @@ export function useStudio() {
 }
 export type Studio = ReturnType<typeof useStudio>
 
+/** A problem found in the browser, in words for the admin. */
+export class StudioError extends Error {}
+
 function explain(error: unknown): string[] {
+  if (error instanceof StudioError) return [error.message]
   const { statusCode, data } = error as { statusCode?: number; data?: { statusMessage?: string; data?: { problems?: string[] } } }
   const problems = data?.data?.problems
   if (Array.isArray(problems) && problems.length) return problems

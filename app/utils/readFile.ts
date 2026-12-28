@@ -1,5 +1,5 @@
 /** The file's content as base64, the form the upload endpoints accept. */
-export function readFile(file: File) {
+export function readFile(file: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')

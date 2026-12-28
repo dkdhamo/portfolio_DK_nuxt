@@ -470,6 +470,19 @@ test('very wide, tall and narrow windows keep one left edge, the footer at the b
   assert.deepEqual(await page.locator('.stages button').evaluateAll(list => list.filter(button => button.scrollWidth > button.clientWidth || button.offsetHeight > 60).map(button => button.textContent)), [])
 })
 
+test('the year comes from the server, also when the clock of the visitor is ahead', async t => {
+  // A page made just before New Year and opened just after it. visit() fails when both write different words.
+  const page = await visit(t, '/', 1280, { disableGL: true, init: () => {
+    const Real = Date, ahead = 370 * 864e5
+    window.Date = class extends Real {
+      constructor(...parts) { if (parts.length) super(...parts); else super(Real.now() + ahead) }
+      static now() { return Real.now() + ahead }
+    }
+  } })
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  assert.ok((await page.locator('.site-footer').innerText()).includes(new Date(Date.now() + 330 * 6e4).toISOString().slice(0, 4)))
+})
+
 test('printed pages are plain text on white, without controls', async t => {
   for (const [path, keeps] of [['/about', /Backend\n[\s\S]*Present[\s\S]*TransPerfect/], ['/portfolio/online-exam-platform', /The challenge[\s\S]*Outcome/], ['/', /Dhamodhara Kannan[\s\S]*Online Exam Platform/]]) {
     const page = await visit(t, path, 760)

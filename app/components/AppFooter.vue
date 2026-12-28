@@ -11,7 +11,7 @@
           <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
         </ul>
       </template>
-      <template #copyright><p>&copy; {{ year }} {{ copy.copyright }}</p></template>
+      <template #copyright><p>&copy; {{ today.slice(0, 4) }} {{ copy.copyright }}</p></template>
     </SiteBlocks>
   </footer>
 </template>
@@ -23,7 +23,7 @@ const { copy, links } = useSiteLayout()
 const route = useRoute()
 const { data } = await useFetch('/api/content/personal', { key: 'personal' })
 const info = computed(() => data.value?.info)
-const year = new Date().getFullYear()
+const today = useToday()
 </script>
 
 <style scoped>

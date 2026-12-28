@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canLose3D, checkWidth, visit } from './helpers.mjs'
+import { base, canLose3D, checkWidth, visit } from './helpers.mjs'
 
 const no3D = { disableGL: true }
 const show = (page, id) => page.evaluate(id => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: 'instant' }), id)
@@ -18,6 +18,49 @@ test('name, role, work and contact are readable without scripts', async t => {
   // Controls that need scripts are not offered.
   assert.equal(await page.locator('.stop button:visible:not(.picks button)').count(), 0)
   await checkWidth(page)
+})
+
+test('a slow connection: an address with a stop opens there at once, and whoever scrolls on stays there', async t => {
+  const page = await visit(t, '/about', 390, no3D), y = () => page.evaluate(() => Math.round(scrollY)), scripts = /\/_nuxt\/.*\.js/
+  let arrive
+  const late = () => { const wait = new Promise(done => { arrive = done }); return page.route(scripts, async route => { await wait; await route.continue() }) }
+  const scrollOn = async () => {
+    await page.mouse.move(200, 500)
+    await page.mouse.wheel(0, 700)
+    await page.waitForTimeout(400)
+    const before = await y()
+    assert.equal(await page.evaluate(() => !!document.querySelector('#__nuxt').__vue_app__), false, 'the code has not arrived yet')
+    arrive()
+    await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+    await page.waitForTimeout(1200)
+    assert.ok(Math.abs(await y() - before) < 40, `the page went from ${before} to ${await y()}`)
+  }
+  await late()
+  await page.goto(new URL('/#projects', base).href, { waitUntil: 'commit' })
+  await page.waitForFunction(() => { const stop = document.getElementById('projects'); return stop && Math.abs(stop.getBoundingClientRect().top - parseFloat(getComputedStyle(stop).scrollMarginTop)) < 3 }, null, { timeout: 5000 })
+  await scrollOn()
+  await page.unroute(scripts)
+  await late()
+  await page.reload({ waitUntil: 'commit' })
+  await page.waitForFunction(() => scrollY > 1000)
+  await scrollOn()
+})
+
+test('Back and Forward between parts of the homepage return to the line the visitor left', async t => {
+  const page = await visit(t, '/', 1440, { ...no3D, reducedMotion: 'reduce' }), y = () => page.evaluate(() => Math.round(scrollY))
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const go = async stop => { await page.locator(`a[href="#${stop}"]`).filter({ visible: true }).first().click(); await page.waitForTimeout(1000); return y() }
+  const start = await go('projects')
+  await page.mouse.move(400, 500)
+  await page.mouse.wheel(0, 640)
+  await page.waitForTimeout(1000)
+  const left = await y(), goal = await go('connect')
+  assert.ok(left > start + 300 && goal > left + 1000)
+  for (const [step, place] of [['goBack', left], ['goForward', goal]]) {
+    await page[step]()
+    await page.waitForTimeout(1500)
+    assert.ok(Math.abs(await y() - place) < 3, `${step} went to ${await y()}, not to ${place}`)
+  }
 })
 
 test('a typed question travels to the assistant and gets a sourced answer', async t => {

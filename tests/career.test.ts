@@ -9,12 +9,12 @@ const jobs = [
 ]
 
 test('years of experience start with the first job, not with the degree', () => {
-  assert.equal(yearsWorked(jobs, new Date(2026, 6, 31)), 2)
-  assert.equal(yearsWorked(jobs, new Date(2026, 7, 1)), 3)
-  assert.equal(yearsWorked([{ type: 'work', company: 'X', year: '2021 – now' }], new Date(2026, 0, 1)), 5)
+  assert.equal(yearsWorked(jobs, '2026-07-31'), 2)
+  assert.equal(yearsWorked(jobs, '2026-08-01'), 3)
+  assert.equal(yearsWorked([{ type: 'work', company: 'X', year: '2021 – now' }], '2026-01-01'), 5)
   assert.equal(yearsWorked([{ type: 'work', company: 'X', year: 'since a while' }]), 0)
   assert.equal(yearsWorked([]), 0)
-  assert.equal(yearsWorked([{ type: 'work', company: 'X', year: 'Jan 2030' }], new Date(2026, 0, 1)), 0)
+  assert.equal(yearsWorked([{ type: 'work', company: 'X', year: 'Jan 2030' }], '2026-01-01'), 0)
 })
 
 test('a project names its employer only when the work history does', () => {

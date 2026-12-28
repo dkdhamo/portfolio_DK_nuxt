@@ -67,7 +67,8 @@ const lastName = computed(() => info.value?.lastName?.trim() || 'Kannan')
 const fullName = computed(() => [firstName.value, lastName.value].join(' '))
 const intro = computed(() => homepageIntro(info.value))
 const role = computed(() => intro.value.role)
-const years = computed(() => yearsWorked(entries.value))
+const today = useToday()
+const years = computed(() => yearsWorked(entries.value, today.value))
 /** "Engineer at Company, City" becomes "now at Company, City", because the role is already there. */
 const employer = computed(() => {
   const now = info.value?.currentRole?.trim() ?? ''

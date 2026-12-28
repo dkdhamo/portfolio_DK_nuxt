@@ -1,6 +1,6 @@
 /* Shared base. Pages keep their own styles in their components. */
 *, *::before, *::after { box-sizing: border-box; }
-html { overflow-x: hidden; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: 'DK Archivo', Arial, sans-serif; font-size: 1rem; line-height: 1.6; color: #fbf9f5; background: var(--page, #0d1a17); }
 button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 img, svg { vertical-align: middle; }
