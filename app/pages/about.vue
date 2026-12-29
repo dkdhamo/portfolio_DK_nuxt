@@ -20,9 +20,9 @@
                       <li v-if="info?.city">{{ info.city }}</li>
                       <li v-if="info?.contactEmail || info?.email"><a :href="'mailto:' + (info.contactEmail || info.email)">{{ info.contactEmail || info.email }}</a></li>
                       <li v-if="info?.linkedinUrl || info?.githubUrl || links.length" class="profiles">
-                        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a>
-                        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a>
-                        <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a>
+                        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn&nbsp;<span aria-hidden="true">↗</span></a>
+                        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
+                        <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }}&nbsp;<span aria-hidden="true">↗</span></a>
                       </li>
                     </ul>
                   </div>

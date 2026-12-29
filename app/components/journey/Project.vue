@@ -1,7 +1,7 @@
 <template>
   <JourneyStop :name="name" :sky="modelSky(project.meta.model)" :picture="picture" :hint="flow ? 'Click a part to send your request there.' : 'Drag to turn.'">
     <p class="kicker">{{ workedOn(project.meta.context, project.employer) }}<span>Project {{ place }} of {{ of }}</span></p>
-    <h2 :id="name + '-title'"><template v-for="(word, i) in project.title.split(' ')" :key="i"><span class="word">{{ word }}</span>{{ ' ' }}</template></h2>
+    <h2 :id="name + '-title'"><WholeWords :text="project.title" /></h2>
     <p>{{ project.summary }}</p>
     <div v-if="flow" class="walk">
       <ol aria-hidden="true"><li v-for="(stage, i) in flow.stages" :key="i" :class="{ lit: i === flow.trace[step]!.stage }">{{ stage.label }}</li></ol>

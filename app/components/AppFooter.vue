@@ -6,9 +6,9 @@
         <ul v-if="route.path !== '/'" class="onward">
           <li v-if="route.path !== '/contact'"><NuxtLink prefetch-on="interaction" to="/contact" data-track="cta_get_in_touch">Contact</NuxtLink></li>
           <li><a :href="resumeUrl(info?.cvUrl)" target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a></li>
-          <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn</a></li>
-          <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub</a></li>
-          <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
+          <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn&nbsp;<span aria-hidden="true">↗</span></a></li>
+          <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener" data-track="social:github">GitHub&nbsp;<span aria-hidden="true">↗</span></a></li>
+          <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}&nbsp;<span aria-hidden="true">↗</span></a></li>
         </ul>
       </template>
       <template #copyright><p>&copy; {{ today.slice(0, 4) }} {{ copy.copyright }}</p></template>

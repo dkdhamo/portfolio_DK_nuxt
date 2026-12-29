@@ -23,7 +23,7 @@
             <template #description>
               <div class="copy">
                 <small>{{ workedOn(item.context, item.employer) }}<template v-if="item.year">, {{ item.year }}</template></small>
-                <h2>{{ item.title }}</h2>
+                <h2><WholeWords :text="item.title" /></h2>
                 <SiteBlocks group="details">
                   <template #summary><p v-if="item.summary">{{ item.summary }}</p></template>
                   <template #path><ol v-if="item.flow" class="pathway" aria-label="System stages"><li v-for="stage in item.flow.stages" :key="stage.label">{{ stage.label }}</li></ol></template>

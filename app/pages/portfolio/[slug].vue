@@ -3,7 +3,7 @@
     <header>
       <div class="intro">
         <NuxtLink class="cs-back" :to="workLink"><span aria-hidden="true">←</span> {{ filter ? filter + ' projects' : copy.work }}</NuxtLink>
-        <h1>{{ project.title }}</h1>
+        <h1><WholeWords :text="project.title" /></h1>
         <p class="lead">{{ project.summary }}</p>
         <dl>
           <div><dt>Type</dt><dd>{{ workedOn(study.context, project.employer) }}</dd></div>
@@ -79,7 +79,7 @@
         <footer v-if="nextProject" :style="{ '--sky': modelSky(nextProject.model) }">
           <NuxtLink class="cs-next__link" :to="'/portfolio/' + nextProject.slug">
             <ModelView :model="nextProject.model" />
-            <span>Next project <i aria-hidden="true">→</i><b>{{ nextProject.title }}</b></span>
+            <span>Next project <i aria-hidden="true">→</i><b><WholeWords :text="nextProject.title" /></b></span>
           </NuxtLink>
         </footer>
       </template>

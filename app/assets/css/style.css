@@ -30,14 +30,20 @@ img, svg { vertical-align: middle; }
     color: #16211f !important; background: none !important; border-color: #c9cfcb !important; box-shadow: none !important;
     animation: none !important; transition: none !important;
   }
-  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .onward, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
+  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .onward, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
   .public-site .stop .note { display: none !important; }
+  /* Links inside the site lead nowhere on paper. The email address and the profiles stay. */
+  .public-site .stop :is(.more a, .picks a):not([href^='http']), .public-site .moves > :not([href^='mailto:']) { display: none !important; }
+  .public-site .moves { margin: 0 !important; }
+  .public-site .moves a { min-height: 0 !important; margin-top: 3mm; padding: 0 !important; border: 0 !important; }
+  /* On its own, because a browser that does not know :has() skips the whole rule. */
+  .public-site .more:not(:has([href^='http'])) { display: none !important; }
   /* The small search in a case study is only useful on a screen. */
   .public-site .story section:has(> .lab) { display: none !important; }
   /* These buttons are headings, so they stay as text. */
   .public-site :is(.groups, .picks) button { display: block !important; min-height: 0 !important; padding: 0 !important; }
   .public-site :is(.about-page, .study, .journey, .contact-page) { margin: 0 !important; }
-  .public-site :is(.who, .skills, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
+  .public-site :is(.who, .skills, .inner, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
   .public-site :is(.inner, .work, .story, .gallery, .contact-page, .panel, p) { max-width: none !important; }
   .public-site :is(.skills .inner, .architecture .inner, .study > header, .contact-page, .collection, .pf-card, .stop, .story section) { display: block !important; min-height: 0 !important; }
   /* Round corners would cut the first letter now that the text starts at the edge. */
@@ -53,6 +59,7 @@ img, svg { vertical-align: middle; }
   .public-site .story p { margin-top: 2mm !important; }
   .public-site .picks button small { margin-left: 3mm; }
   .public-site :is(h1, h2, h3) { break-after: avoid; max-width: none !important; }
+  .public-site .kicker { break-after: avoid; }
   .public-site :is(li, dl > div, .gallery img, .portrait) { break-inside: avoid; }
   .public-site .who .intro { grid-template-columns: 1fr 34mm !important; }
   .public-site .portrait { width: 34mm !important; order: 0 !important; justify-self: end !important; }
@@ -62,6 +69,8 @@ img, svg { vertical-align: middle; }
   .public-site .architecture :is(.details p, .details strong) { display: revert !important; }
   .public-site :is(.links li, .links a, .channels a, .more a) { min-height: 0 !important; }
   .public-site a { text-decoration: none !important; }
-  .public-site :is(.links, .channels) a[href^='http']::after { content: '(' attr(href) ')'; margin-left: 1.5mm; font-weight: 400; }
+  /* Arrows lead nowhere on paper. */
+  .public-site a > [aria-hidden] { display: none !important; }
+  .public-site :is(.links, .channels, .more) a[href^='http']::after { content: '(' attr(href) ')'; margin-left: 1.5mm; font-weight: 400; }
   .public-site .site-footer { margin-top: 8mm; padding: 3mm 0 0 !important; font-size: 9pt; }
 }

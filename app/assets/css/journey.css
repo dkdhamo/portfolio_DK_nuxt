@@ -159,7 +159,6 @@ body.home { margin: 0; background: var(--sky-intro); }
   .stop .picks p { margin: 0; font-size: 1rem; }
   .picks li > div { padding-bottom: 12px; }
 
-  .word { display: inline-block; max-width: 100%; }
   .stop .kicker { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0 0 12px; font-weight: 600; color: var(--paper); }
   .kicker span { font-weight: 450; color: #d5d8d2; }
   .walk { margin-top: 22px; padding: 14px 18px 16px; border-radius: 10px; background: #0000004d; }

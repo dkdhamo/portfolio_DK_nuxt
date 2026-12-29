@@ -346,6 +346,17 @@ test('every page but the first ends with ways to reach DK', async t => {
   assert.equal(await links.count(), 0)
 })
 
+test('every link that opens beside the page shows the same sign, and no other link does', async t => {
+  const page = await visit(t, '/', 1366, { disableGL: true })
+  for (const path of ['/', '/about', '/contact', '/portfolio/azure-devops-mcp-server']) {
+    await page.goto(new URL(path, base).href, { waitUntil: 'load' })
+    // The button in the header draws its arrow.
+    const links = await page.locator('a[href]').evaluateAll(list => list.filter(link => link.getClientRects().length && !link.matches('.resume-link')).map(link => [link.textContent.trim(), link.target === '_blank', link.textContent.includes('↗')]))
+    assert.ok(links.some(link => link[1]), path + ' has links that open beside it')
+    assert.deepEqual(links.filter(([, beside, sign]) => beside !== sign), [], path)
+  }
+})
+
 test('the sign-in page says why it did not work', async t => {
   for (const [end, text] of [['?error=account', /has no access/], ['?error=1', /did not finish/]]) {
     const page = await visit(t, '/admin/login' + end, 390)
@@ -728,6 +739,18 @@ test('very wide, tall and narrow windows keep one left edge, the footer at the b
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto(new URL('/portfolio/rag-knowledge-assistant', page.url()).href, { waitUntil: 'load' })
   assert.deepEqual(await page.locator('.stages button').evaluateAll(list => list.filter(button => button.scrollWidth > button.clientWidth || button.offsetHeight > 60).map(button => button.textContent)), [])
+  // A title such as "Multi-vendor E-commerce Platform" ends no line after a hyphen.
+  await page.goto(new URL('/portfolio', page.url()).href, { waitUntil: 'load' })
+  for (const width of [320, 390, 768, 1280, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert.deepEqual(await page.locator('.pf-card h2').evaluateAll(list => list.filter(title => {
+      const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT)
+      for (let text; (text = texts.nextNode());) for (const { index } of text.data.matchAll(/-(?=\S)/g)) {
+        const top = i => { const letter = document.createRange(); letter.setStart(text, i); letter.setEnd(text, i + 1); return letter.getBoundingClientRect().top }
+        if (Math.abs(top(index) - top(index + 1)) > 4) return true
+      }
+    }).map(title => title.textContent)), [], width + ' px wide')
+  }
 })
 
 test('the year comes from the server, also when the clock of the visitor is ahead', async t => {
@@ -753,6 +776,10 @@ test('printed pages are plain text on white, without controls', async t => {
       const pale = [...document.querySelectorAll('main :is(h1, h2, h3, p, li, dt, dd)')].filter(shown).filter(node => getComputedStyle(node).color !== 'rgb(22, 33, 31)')
       return { pale: pale.length, extra: [...document.querySelectorAll('.masthead, canvas, .still, form')].filter(shown).length }
     }), { pale: 0, extra: 0 }, path)
+    const edges = await page.locator('main :is(h1, h2)').evaluateAll(list => list.filter(title => title.checkVisibility()).map(title => Math.round(title.getBoundingClientRect().left)))
+    assert.equal(new Set(edges).size, 1, `${path} has one left edge on paper: ${edges}`)
+    assert.deepEqual(await page.locator('main a[href^="/"]').evaluateAll(list => list.filter(link => link.checkVisibility()).map(link => link.textContent.trim())), [], path + ' has no links that lead nowhere on paper')
+    if (!path.startsWith('/portfolio')) assert.match(await page.locator('main').innerText(), /\S+@\S+\.\S+/, path + ' says how to write to DK')
     await checkWidth(page)
   }
 })

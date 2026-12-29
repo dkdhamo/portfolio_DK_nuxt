@@ -22,7 +22,7 @@
           <a class="resume-link" :href="resumeUrl(profile?.info?.cvUrl)" target="_blank" rel="noopener">
             Resume
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2v15m-6-6 6 6 6-6M4 21h16" />
+              <path d="M6 18 18 6M8 6h10v10" />
             </svg>
           </a>
         </li>
@@ -103,7 +103,7 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
 .glyph, .quick-resume { display: none; }
 .wordmark path:last-child, .resume-link svg { transition: transform .25s ease; }
 .wordmark:hover path:last-child { transform: translate(2px,-1px); }
-.resume-link:hover svg { transform: translateY(3px); }
+.resume-link:hover svg { transform: translate(2px, -2px); }
 @media (max-width: 899px) { .masthead { min-height: 66px; } }
 @media (max-width: 599px), (max-width: 899px) and (min-height: 521px), (max-width: 1100px) and (max-aspect-ratio: 4/5) {
   .quick-resume { display: flex; margin-left: auto; align-items: center; min-height: 44px; color: var(--brand); font-size: min(.9rem, 4.6vw); }

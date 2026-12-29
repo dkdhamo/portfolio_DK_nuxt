@@ -4,7 +4,7 @@
     <ul ref="list" class="picks">
       <li v-for="(project, i) in projects" :key="project.slug" :class="{ open: i === journey.chosen.value }">
         <button type="button" :aria-expanded="i === journey.chosen.value" @click="open(i, $event)">
-          {{ project.title }}<small>{{ project.employer || project.meta.context }}</small>
+          <span><WholeWords :text="project.title" /></span><small>{{ project.employer || project.meta.context }}</small>
         </button>
         <div v-show="i === journey.chosen.value">
           <p>{{ project.summary }}</p>

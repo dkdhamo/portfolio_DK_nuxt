@@ -9,9 +9,9 @@
             <li v-if="info?.city" class="city">{{ info.city }}</li>
             <li v-if="info?.contactEmail"><a :href="'mailto:' + info.contactEmail">{{ info.contactEmail }}</a></li>
             <li v-if="info?.phone"><a :href="'tel:' + info.phone.replace(/[^+\d]/g, '')">{{ info.phone }}</a></li>
-            <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
-            <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
-            <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
+            <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn&nbsp;<span aria-hidden="true">↗</span></a></li>
+            <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">↗</span></a></li>
+            <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}&nbsp;<span aria-hidden="true">↗</span></a></li>
           </ul>
           <SceneView ref="scene" poster="scene-mail" phone :make="scenes => scenes.mailScenery(letter)" :tip="tip" @pick="writeNext" />
         </div>
