@@ -150,11 +150,32 @@ const handover = useHandover()
 /** Until this page is ready, the browser checks the form, sends it by itself and comes back to the line with the id "sent". */
 const ready = ref(false)
 const early = useEarlyText({ name: '#contact-name', email: '#contact-email', subject: '#contact-subject', message: '#contact-message' })
+const fields = Object.keys(form) as ContactField[]
+/** A half-written message waits in this tab, also after a look at another page or a reload. Only the visitor's browser has it. */
+const draft = 'dk-message', loading = !!useNuxtApp().isHydrating
+function findDraft() {
+  try {
+    // The browser has sent the form by itself, and the message has arrived.
+    if (loading && location.hash === '#sent') sessionStorage.removeItem(draft)
+    const saved = JSON.parse(sessionStorage.getItem(draft) ?? '{}')
+    for (const field of fields) if (typeof saved[field] === 'string') form[field] = saved[field].slice(0, contactLimits[field])
+  } catch { /* storage may be blocked */ }
+}
+function keepDraft() {
+  try {
+    if (fields.some(field => form[field])) sessionStorage.setItem(draft, JSON.stringify(form))
+    else sessionStorage.removeItem(draft)
+  } catch { /* storage may be blocked */ }
+}
 onMounted(() => {
   ready.value = true
+  findDraft()
   Object.assign(form, early)
-  if (handover.value && !form.message) form.message = handover.value.slice(0, contactLimits.message)
+  // A question from the homepage comes below what is there already.
+  const asked = handover.value, text = form.message.trimEnd()
+  if (!text.includes(asked)) form.message = (text ? text + '\n\n' + asked : asked).slice(0, contactLimits.message)
   handover.value = ''
+  watch(form, keepDraft, { immediate: true })
 })
 
 function validateField(field: ContactField) {
@@ -171,7 +192,7 @@ const hasErrors = computed(() => Object.values(errors).some(Boolean))
 
 type Field = keyof typeof form
 const required = ['name', 'email', 'message'] as const
-const finished = computed(() => Object.fromEntries((Object.keys(form) as Field[]).map(field =>
+const finished = computed(() => Object.fromEntries(fields.map(field =>
   [field, !!form[field].trim() && !contactError(field, form[field])])) as Record<Field, boolean>)
 const done = computed(() => required.filter(field => finished.value[field]).length)
 
@@ -228,7 +249,7 @@ const ownMail = computed(() => {
 
 async function submitForm() {
   if (sending.value || sent.value) return
-  for (const field of Object.keys(form) as ContactField[]) validateField(field)
+  for (const field of fields) validateField(field)
   if (hasErrors.value) {
     refuse()
     await nextTick()

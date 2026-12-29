@@ -33,12 +33,13 @@ useHead({
 })
 // On a slow connection the scripts arrive long after the text. Until then, these lines take care of the visitor:
 // - The page goes to the part named in the address as soon as its text is there. Browsers alone wait for the scripts. Whoever scrolls on stays there.
+//   A page that was open before (reload, Back, a rest in the background) returns to its old place instead. For that, its address loses the part.
 // - The last button pressed is kept until plugins/early.client.ts can press it. Vue marks the events that it has answered with "_vts".
 if (import.meta.server) useHead({ script: [
-  { key: 'early', tagPosition: 'head', innerHTML: "{const w=window;w.part=location.hash.slice(1);"
-    + "for(const n of['wheel','touchmove','mousedown','keydown'])addEventListener(n,()=>{if(w.acted==null){w.acted=1;if(w.part)history.replaceState(history.state,'',location.pathname+location.search)}},{once:!0,passive:!0});"
+  { key: 'early', tagPosition: 'head', innerHTML: "{const w=window,free=()=>{if(w.part)history.replaceState(history.state,'',location.pathname+location.search)};w.part=location.hash.slice(1);if(history.state){free();w.part=''}"
+    + "for(const n of['wheel','touchmove','mousedown','keydown'])addEventListener(n,()=>{if(w.acted==null){w.acted=1;free()}},{once:!0,passive:!0});"
     + "for(const n of['click','submit'])addEventListener(n,e=>{if(w.acted===0)return;w.pressed?.classList.remove('waiting');const b=!e._vts&&(e.submitter||e.target.closest?.('button[type=button]'));w.pressed=b&&b.form?.method!='post'?b:null;w.pressed?.classList.add('waiting')})}" },
-  { key: 'part', tagPosition: 'bodyClose', innerHTML: "{const e=window.part&&document.getElementById(part);if(e){e.classList.add('named');history.state||window.acted||e.scrollIntoView()}}" },
+  { key: 'part', tagPosition: 'bodyClose', innerHTML: "{const e=window.part&&document.getElementById(part);if(e){e.classList.add('named');window.acted||e.scrollIntoView()}}" },
 ] })
 </script>
 

@@ -17,6 +17,11 @@ const devEntry = defineEventHandler(({ node: { req } }) => {
  * so a shared link with a tracking tag (utm_source, ref, fbclid) opens as fast as a plain one.
  */
 const page = (...allowQuery: string[]) => ({ isr: { expiration: 60, allowQuery } })
+/**
+ * For pages that only the owner sees. The opener policy keeps windows of other sites away from them.
+ * Public pages go without it, because with it Chrome forgets where the visitor was when it closes a resting tab to save memory.
+ */
+const adminHeaders = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin' }
 
 export default defineNuxtConfig({
   devServerHandlers: [{ handler: devEntry }],
@@ -136,7 +141,6 @@ export default defineNuxtConfig({
         'x-content-type-options': 'nosniff',
         'x-frame-options': 'SAMEORIGIN',
         'referrer-policy': 'strict-origin-when-cross-origin',
-        'cross-origin-opener-policy': 'same-origin',
         'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
       } },
       // Long-lived cache for all static assets (hashed filenames mean safe to cache forever)
@@ -155,8 +159,8 @@ export default defineNuxtConfig({
       // Admin API routes are per-session and must never be cached/shared via the CDN
       '/api/_auth/**': { headers: { 'cache-control': 'private, no-store' } },
       '/auth/**': { headers: { 'cache-control': 'private, no-store' } },
-      '/admin': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
-      '/admin/**': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
+      '/admin': { headers: adminHeaders },
+      '/admin/**': { headers: adminHeaders },
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },
       // Every hit is a distinct write — a cached response would silently
       // swallow events.

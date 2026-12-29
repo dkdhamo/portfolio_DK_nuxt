@@ -70,8 +70,10 @@ export default defineNuxtPlugin(() => {
   }
 
   /** The first view waits until the page has loaded. The browser knows how long that took only after its "load" event has ended. */
-  function trackPageview(path: string) {
-    const report = () => setTimeout(() => send({ eventType: 'pageview', path, referrer: document.referrer, loadTimeMs: loadTimeMs() }))
+  function trackPageview(path: string, waited = true) {
+    // It counts when someone sees it. Chrome loads a page in advance while its address is still being typed, and a tab in the background may never be looked at.
+    if (document.hidden) return document.addEventListener('visibilitychange', () => trackPageview(path, false), { once: true })
+    const report = () => setTimeout(() => send({ eventType: 'pageview', path, referrer: document.referrer, loadTimeMs: waited ? loadTimeMs() : null }))
     if (document.readyState === 'complete') report()
     else window.addEventListener('load', report, { once: true })
   }

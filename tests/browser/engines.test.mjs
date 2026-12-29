@@ -36,6 +36,19 @@ for (const engine of [firefox, webkit]) {
     await page.locator('.masthead a[href="/contact"]').click()
     await page.locator('.send').click()
     assert.equal(await page.locator('#contact-name').getAttribute('aria-invalid'), 'true')
+
+    // A page opens again at the line where the reader was. The address names only the part where the visit began.
+    await page.goto(new URL('/portfolio/azure-devops-mcp-server#challenge', base).href, { waitUntil: 'networkidle' })
+    const place = () => page.evaluate(() => Math.round(scrollY)), start = await place()
+    await page.evaluate(() => scrollBy({ top: 300, behavior: 'instant' }))
+    await page.waitForTimeout(400)
+    const left = await place(), loaded = page.waitForEvent('load')
+    // The reload of the test tool is a new visit in Firefox.
+    await page.evaluate(() => { setTimeout(() => location.reload()) })
+    await loaded
+    await page.waitForTimeout(1500)
+    assert.ok(start > 300 && left === start + 300, `began at ${start} and read on to ${left}`)
+    assert.ok(Math.abs(await place() - left) <= 3, `${left} px, after the reload ${await place()} px`)
     assert.deepEqual(errors, [])
   })
 }

@@ -109,6 +109,12 @@ The server functions run in Mumbai (`bom1`), next to the database. `nitro.vercel
 - A message from the contact form is saved and sent by email. It has arrived when one of the two worked. When both fail, the visitor can send the text with their own email app.
 - Without a connection a visitor keeps the page they are reading, and pages they had open before open again complete (`app/plugins/offline.client.ts`).
 
+### When a visitor comes back
+Phones and laptops close tabs in the background to save memory, and load them again when the visitor returns.
+- The page opens at the same line. Chrome needs two things for that: public pages without the header `cross-origin-opener-policy` (`nuxt.config.ts` sets it only for the admin panel), and `history.scrollRestoration = 'auto'` while the page is in the background (`app/plugins/scroll.client.ts`).
+- After a reload or Back, the old place counts, not the section in the address (the early script in `app/layouts/default.vue`).
+- A half-written message stays in the session storage of the tab until it is sent (`app/pages/contact.vue`).
+
 ### Custom Domain
 In Vercel project → **Settings** → **Domains** → add your domain.  
 Then update the GitHub OAuth App callback URL to `https://your-domain.com/auth/github`.

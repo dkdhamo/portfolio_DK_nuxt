@@ -22,4 +22,11 @@ export default defineNuxtPlugin(nuxtApp => {
   router.options.scrollBehavior = withPlace(router.options.scrollBehavior)
   // Nuxt sets its own rules once more after the first page.
   nuxtApp.hook('app:mounted', () => { router.options.scrollBehavior = withPlace(router.options.scrollBehavior) })
+  // To save memory, phones and laptops close a page in the background without a word, and load it again when the visitor returns.
+  // Then only the browser knows the place, and it uses it only when this says "auto". On screen the router needs its own rule.
+  let own: ScrollRestoration | undefined
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { own = history.scrollRestoration; history.scrollRestoration = 'auto' }
+    else if (own) history.scrollRestoration = own
+  })
 })

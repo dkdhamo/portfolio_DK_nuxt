@@ -466,6 +466,23 @@ test('every page opened counts once, and moving inside a page does not count', a
   assert.deepEqual(from.slice(1).map(address => address.replace(/^https?:\/\/[^/]+/, '')), ['/', '/portfolio'])
 })
 
+test('a page counts when someone sees it, not when the browser loads it out of sight', async t => {
+  // Chrome loads a page in advance while its address is still being typed. Until the visitor comes it is hidden, like a tab in the background.
+  const page = await visit(t, '/about', 1280, { disableGL: true, init: () => {
+    let hidden = true
+    window.counted = []
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+    window.show = shown => { hidden = !shown; document.dispatchEvent(new Event('visibilitychange')) }
+    navigator.sendBeacon = (_, data) => { data.text().then(text => { const { eventType, path, loadTimeMs } = JSON.parse(text); window.counted.push([eventType, path, loadTimeMs]) }); return true }
+  } })
+  await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false && document.readyState === 'complete')
+  await page.waitForTimeout(600)
+  assert.deepEqual(await page.evaluate(() => window.counted), [])
+  for (const shown of [true, false, true]) { await page.evaluate(shown => window.show(shown), shown); await page.waitForTimeout(300) }
+  // Nobody waited for it, so it has no loading time.
+  assert.deepEqual(await page.evaluate(() => window.counted), [['pageview', '/about', null]])
+})
+
 test('a contact form sent before the scripts arrive goes out by itself, and early text stays', async t => {
   const page = await visit(t, '/contact#sent', 390, { disableGL: true })
   await page.getByText('Your message has arrived').waitFor()
@@ -510,6 +527,71 @@ test('after a form sent early, the thanks are in sight at once, below the pictur
     assert.ok(await inSight(), width + ': also after a scroll and when the scripts are there')
     assert.equal(await page.evaluate(() => Math.round(scrollY)), before)
   }
+})
+
+test('a half-written message waits for the visitor, takes a question along, and is gone once it is sent', async t => {
+  const page = await visit(t, '/contact', 390, { disableGL: true }), fields = page.locator('#contact-name, #contact-email, #contact-message')
+  const ready = () => page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+  const holds = (...texts) => page.waitForFunction(texts => { const now = [...document.querySelectorAll('#contact-name, #contact-email, #contact-message')].map(field => field.value); return texts.every((text, i) => now[i] === text) }, texts, { timeout: 5000 })
+  const go = async path => { await page.locator(`nav a[href="${path}"]`).filter({ visible: true }).first().click(); await page.waitForURL('**' + path) }
+  await ready()
+  for (const [i, text] of ['Test Person', 'test@example.invalid', 'I saw your projects.'].entries()) await fields.nth(i).fill(text)
+  // The bar at the bottom of a phone hides while a field is in use.
+  await page.locator('h1').click()
+  await go('/portfolio')
+  await go('/contact')
+  await holds('Test Person', 'test@example.invalid', 'I saw your projects.')
+  await page.reload()
+  await ready()
+  await holds('Test Person', 'test@example.invalid', 'I saw your projects.')
+  // A question that the assistant hands over comes below it, and only once.
+  await go('/')
+  for (let round = 0; round < 2; round++) {
+    await page.locator('#ask').fill('Are you free in zebra month?')
+    await page.locator('#ai .request button').click()
+    await page.getByRole('button', { name: 'Send this question to me instead' }).click()
+    await page.waitForURL('**/contact')
+    await holds('Test Person', 'test@example.invalid', 'I saw your projects.\n\nAre you free in zebra month?')
+    if (!round) { await page.goBack(); await page.locator('#ask').waitFor() }
+  }
+  await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }))
+  await page.locator('.contactform .send').click()
+  await page.getByText('Message sent').waitFor()
+  await holds('', '', '')
+  await page.reload()
+  await ready()
+  await page.waitForTimeout(300)
+  await holds('', '', '')
+})
+
+test('a page opens again where the reader was, also with a section in the address or after a rest in the background', async t => {
+  const page = await visit(t, '/portfolio/azure-devops-mcp-server', 1280, { disableGL: true }), place = () => page.evaluate(() => Math.round(scrollY))
+  const settled = async () => { await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false); await page.waitForTimeout(700) }
+  await settled()
+  await page.locator('.study-jumps a[href="#challenge"]').click()
+  await page.waitForTimeout(1200)
+  await page.evaluate(() => scrollBy({ top: 260, behavior: 'instant' }))
+  await page.waitForTimeout(300)
+  const left = await place()
+  await page.reload()
+  await settled()
+  assert.equal(await place(), left, 'after a reload')
+  await page.goto(new URL('/robots.txt', base).href)
+  await page.goBack()
+  await settled()
+  assert.equal(await place(), left, 'after Back')
+
+  // A phone closes a resting tab without a word. Then only the browser can put the page back, if this rule and the headers let it.
+  await page.locator('.masthead nav a[href="/about"]').first().click()
+  await page.waitForURL('**/about')
+  await settled()
+  const rule = hidden => page.evaluate(hidden => { Object.defineProperty(document, 'hidden', { configurable: true, value: hidden }); document.dispatchEvent(new Event('visibilitychange')); return history.scrollRestoration }, hidden)
+  assert.equal(await page.evaluate(() => history.scrollRestoration), 'manual')
+  assert.equal(await rule(true), 'auto')
+  assert.equal(await rule(false), 'manual')
+  const policy = async path => (await page.request.get(new URL(path, base).href)).headers()['cross-origin-opener-policy']
+  for (const path of ['/', '/about', '/portfolio', '/portfolio/azure-devops-mcp-server', '/contact']) assert.equal(await policy(path), undefined, path + ': Chrome forgets the place of a page with this header')
+  assert.equal(await policy('/admin/login'), 'same-origin')
 })
 
 test('a slow page change shows at once where it goes, and a fast one without a line', async t => {
