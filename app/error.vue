@@ -1,7 +1,7 @@
 <template>
   <NuxtLayout name="default">
     <section class="lost">
-      <div>
+      <div class="words">
         <h1>{{ missing ? 'This request has nowhere to go' : 'Something broke on the way' }}</h1>
         <p v-if="missing">There is no page at <code>{{ path }}</code>. It may have moved, or the link has a typo.</p>
         <p v-else-if="offline">Your device has no connection to the internet right now. This page opens by itself when it is back.</p>
@@ -40,7 +40,13 @@ nav .main { background: var(--brand); border-color: var(--brand); color: #1a0f07
 nav .main:hover { background: var(--brand-light); }
 small { font-size: .9375rem; color: #ece6ee; }
 .still { width: 100%; aspect-ratio: 4 / 3; }
-@media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } .still { order: -1; max-width: 420px; } }
+@media (max-width: 899px) { .lost { margin-top: -67px; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: 80px; } }
+/* The picture stands above the words, but comes after them in the page. Its place is free from the start, so the words do not jump when it arrives. */
+@media screen and (max-width: 599px), screen and (max-width: 899px) and (min-height: 521px) {
+  .lost::before { content: ''; aspect-ratio: 4 / 3; }
+  .lost::before, .still { grid-area: 1 / 1; width: 100%; max-width: 420px; }
+  .words { grid-area: 2 / 1; }
+}
 /* A phone held sideways shows the picture beside the words, not instead of them. */
-@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) { .lost { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-content: center; padding-bottom: 24px; } .still { order: 0; } h1 { font-size: 1.9rem; } p { margin-top: 10px; font-size: 1rem; line-height: 1.5; } nav { margin: 16px 0 12px; } }
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) { .lost { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-content: center; padding-bottom: 24px; } h1 { font-size: 1.9rem; } p { margin-top: 10px; font-size: 1rem; line-height: 1.5; } nav { margin: 16px 0 12px; } }
 </style>

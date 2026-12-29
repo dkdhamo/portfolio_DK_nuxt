@@ -18,7 +18,7 @@
             {{ item.label }}
           </NuxtLink>
         </li>
-        <li>
+        <li class="wide">
           <a class="resume-link" :href="resumeUrl(profile?.info?.cvUrl)" target="_blank" rel="noopener">
             Resume
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
@@ -114,7 +114,8 @@ ul { list-style: none; margin: 0; padding: 0; gap: clamp(22px, 3.6vw, 62px); }
     box-shadow: 0 8px 32px #0007;
   }
   ul { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
-  li:last-child, .nav-item-link::after { display: none; }
+  /* By its name: browsers know the last entry only once the whole list has arrived, and until then it would open a second row. */
+  .wide, .nav-item-link::after { display: none; }
   ul::before { content: ''; position: absolute; width: 25%; inset: 0 auto 0 0; border-radius: 18px;
     background: var(--brand); transform: translateX(calc(var(--active) * 100%)); transition: transform .28s var(--motion); }
   ul:not(:has(.current))::before { display: none; }

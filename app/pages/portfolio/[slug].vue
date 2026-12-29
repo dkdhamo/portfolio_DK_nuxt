@@ -283,8 +283,7 @@ footer { background: var(--sky); }
 .cs-next__link:is(:hover, :focus-visible) b { color: var(--brand-soft); }
 @media (max-width: 899px) {
   .study { margin-top: -67px; }
-  header { grid-template-columns: minmax(0, 1fr); padding-top: calc(67px + 14px); }
-  .hero-model { order: -1; aspect-ratio: 8 / 6; }
+  header { padding-top: calc(67px + 14px); }
   .story section { grid-template-columns: minmax(0, 1fr); }
   .story section > *, .story section > h2 { grid-area: auto; }
   .story section > h2 + p { margin-top: 14px; }
@@ -292,7 +291,7 @@ footer { background: var(--sky); }
 /* Tablets held upright, and phones held sideways. */
 @media (min-width: 600px) and (max-width: 899px) {
   header { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .hero-model { order: 0; aspect-ratio: 1; }
+  .hero-model { aspect-ratio: 1; }
   h1 { font-size: min(2.3rem, 7vw); }
   h2 { font-size: min(1.5rem, 29px); }
   .story section { grid-template-columns: min(12.25rem, 36%) minmax(0, 1fr); }
@@ -302,6 +301,13 @@ footer { background: var(--sky); }
   .cs-next__link { grid-template-columns: minmax(0, 380px) 1fr; gap: 30px; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) { .hero-model { align-self: start; aspect-ratio: 8 / 6.6; } }
+/* The model stands above the words, but comes after them in the page. Its place is free from the start, so the words do not jump when it arrives. */
+@media screen and (max-width: 599px) {
+  header { grid-template-columns: minmax(0, 1fr); }
+  header::before { content: ''; }
+  header::before, .hero-model { grid-area: 1 / 1; aspect-ratio: 8 / 6; }
+  .intro { grid-area: 2 / 1; }
+}
 @media (max-width: 599px) { h1 { font-size: min(2rem, 11.5vw); } h2 { font-size: min(1.5rem, 10.5vw); } }
 @media (max-width: 599px) { .study-jumps { column-gap: min(20px, 2.9vw); } }
 @media (max-width: 600px) { .cs-next__link { grid-template-columns: minmax(0, 1fr); gap: 0; } dl div { grid-template-columns: 1fr; gap: 0; } }

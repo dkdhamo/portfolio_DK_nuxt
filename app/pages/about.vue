@@ -253,16 +253,22 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 @media (max-width: 899px) {
   .about-page { margin-top: -67px; }
   .who { padding-top: calc(67px + 26px); }
-  .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .portrait { order: -1; justify-self: start; width: 132px; border-radius: 18px; }
+  .portrait { border-radius: 18px; }
   .skills .inner { grid-template-columns: minmax(0, 1fr); }
   .scene-view { margin-inline: calc(-.5 * var(--gutter)); }
   .path li { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
 }
+/* The photo stands above the words, but comes after them in the page. Its place is free from the start, so the words do not jump when it arrives. */
+@media screen and (max-width: 599px) {
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .intro::before { content: ''; aspect-ratio: 1; }
+  .intro::before, .portrait { grid-area: 1 / 1; justify-self: start; width: 132px; }
+  .words { grid-area: 2 / 1; }
+}
 /* Tablets held upright, and phones held sideways. */
 @media (min-width: 600px) and (max-width: 899px) {
   .intro { grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
-  .portrait { order: 0; width: 210px; justify-self: end; }
+  .portrait { width: 210px; }
   dl { grid-template-columns: 1fr 1fr; }
   .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
   /* Wide enough for two dates in one line. With much larger text the work itself keeps its room. */

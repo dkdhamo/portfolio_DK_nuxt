@@ -142,7 +142,6 @@ nav [aria-current] { color: #14201e; background: var(--paper); }
 .copy { padding: 4px clamp(20px, 2vw, 30px) 26px; display: flex; flex-direction: column; flex: 1; }
 .lead .pf-card { flex-direction: row; align-items: center; }
 .lead .art { width: 54%; aspect-ratio: 8 / 6; }
-.lead .art:not(:first-child) { order: 0; }
 .lead .copy { padding-block: 34px; }
 small { font-size: .9375rem; color: #dcdcd4; }
 h2 { font-size: min(clamp(1.3rem, 1.6vw, 1.5rem), 9vw); font-weight: 670; font-stretch: 116%; letter-spacing: -.018em; line-height: 1.14; margin: 8px 0 0; }

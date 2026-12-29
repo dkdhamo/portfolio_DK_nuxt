@@ -263,6 +263,31 @@ test('the 3D world starts on demand, takes clicks and turns off for good', async
   assert.equal(await page.locator('.journey.live').count(), 0)
 })
 
+test('only browsers that may start 3D fetch its engine ahead', async t => {
+  const engine = async page => {
+    const files = await page.evaluate(() => performance.getEntriesByType('resource').map(file => file.name).filter(name => /\/_nuxt\/.*\.js$/.test(name)))
+    const texts = await Promise.all(files.map(file => fetch(file).then(answer => answer.text())))
+    return texts.filter(text => text.includes('WebGLRenderer')).length
+  }
+  const saver = () => Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  const weak = () => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 })
+  const strong = () => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 })
+  for (const [who, options] of Object.entries({ 'the switch is off': { world: 'off' }, 'the visitor saves data': { init: saver }, 'a weak computer': { init: weak } })) {
+    const page = await visit(t, '/', 390, options)
+    // Nuxt waits for a quiet moment, two seconds at most.
+    await page.waitForTimeout(2500)
+    assert.equal(await engine(page), 0, who)
+    // The switch still brings 3D.
+    if (who !== 'a weak computer') continue
+    await page.getByRole('button', { name: '3D off' }).click()
+    await page.locator('.journey.live').waitFor()
+  }
+  const page = await visit(t, '/', 390, { init: strong })
+  await page.locator('head > link[rel=prefetch]').first().waitFor({ state: 'attached' })
+  for (let i = 0; i < 20 && !await engine(page); i++) await page.waitForTimeout(250)
+  assert.ok(await engine(page), 'it is there before the first touch')
+})
+
 test('3D takes over from the still picture without an empty moment', async t => {
   const page = await visit(t, '/', 1366, { world: 'on', init: () => new MutationObserver(() => {
     if (window.first || !document.querySelector('.journey.live')) return

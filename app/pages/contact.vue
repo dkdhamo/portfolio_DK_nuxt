@@ -339,9 +339,9 @@ form.contactform p.arrived { scroll-margin-top: 96px; }
 @media (min-width: 600px) and (max-height: 520px) {
   .contact-page { gap: 16px 28px; padding-top: calc(67px + 14px); }
   /* Sideways phones: the letter stays beside the form. */
-  .channels { position: sticky; top: 10px; display: flex; flex-direction: column; }
-  .channels .scene-view { order: 1; aspect-ratio: auto; height: 46svh; margin-top: 4px; }
-  .channels > :is(p, ul) { order: 2; }
+  .channels { position: sticky; top: 10px; display: grid; grid-template-rows: auto calc(46svh + 4px); }
+  .channels .scene-view { grid-row: 2; aspect-ratio: auto; height: 46svh; margin-top: 4px; }
+  .channels > p { grid-row: 3; } .channels > ul { grid-row: 4; }
   h1 { font-size: 2rem; } .channels > p { margin-top: 10px; font-size: 1rem; }
 }
 @media (max-width: 600px) { .contactform { grid-template-columns: minmax(0, 1fr); padding-top: 28px; } .send { width: 100%; } }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { base, canLose3D, checkWidth, visit } from './helpers.mjs'
 
@@ -917,6 +918,48 @@ test('an empty line typed in the admin starts a new paragraph on the page', asyn
     assert.ok(Math.abs(two - 3 * one) <= 2, `${path}: ${one} px, then ${two} px`)
   }
 })
+
+test('nothing jumps while a page arrives piece by piece', async t => {
+  // Hands on every answer of the site, but pages in 16 pieces, as on a slow connection. The browser draws each half-read state.
+  const slow = createServer(async (request, response) => {
+    try {
+      const answer = await fetch(new URL(request.url, base), { headers: { accept: request.headers.accept ?? '*/*' } })
+      const type = answer.headers.get('content-type') ?? '', body = Buffer.from(await answer.arrayBuffer())
+      response.writeHead(answer.status, { 'content-type': type })
+      if (!type.includes('text/html')) return response.end(body)
+      const start = body.indexOf('<body'), end = body.indexOf('__NUXT_DATA__'), size = Math.ceil((end - start) / 16)
+      response.write(body.subarray(0, start))
+      for (let at = start; at < end; at += size) {
+        response.write(body.subarray(at, Math.min(at + size, end)))
+        await new Promise(done => setTimeout(done, 35))
+      }
+      response.end(body.subarray(end))
+    } catch { response.destroy() }
+  })
+  await new Promise(done => slow.listen(0, '127.0.0.1', done))
+  t.after(() => { slow.closeAllConnections(); slow.close() })
+  const origin = 'http://127.0.0.1:' + slow.address().port
+  const page = await visit(t, '/about', 390, { world: 'off' })
+  await page.route(origin + '/**', route => route.request().method() === 'POST' ? route.fulfill({ status: 204 }) : route.continue())
+  await page.addInitScript(() => {
+    localStorage.setItem('dk-3d', 'off')
+    window.jumps = []
+    new PerformanceObserver(list => { for (const jump of list.getEntries()) window.jumps.push(jump.value) }).observe({ type: 'layout-shift', buffered: true })
+  })
+  const paths = ['/', '/portfolio', '/portfolio/azure-devops-mcp-server', '/about', '/contact', '/no-such-page']
+  for (const [width, height, some] of [[390, 664, paths], [844, 390, paths], [1366, 768, paths], [1920, 1400, ['/contact', '/no-such-page']]]) {
+    await page.setViewportSize({ width, height })
+    for (const path of some) {
+      await page.goto(origin + path)
+      await page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__?.$nuxt?.isHydrating === false)
+      await page.waitForTimeout(300)
+      const sum = await page.evaluate(() => window.jumps.reduce((all, jump) => all + jump, 0))
+      // Browsers call 0.1 the limit of a calm page.
+      assert.ok(sum < .07, `${path} at ${width} x ${height}: ${sum.toFixed(3)}`)
+    }
+  }
+})
+
 test('Back shows the page at its old place at once', async t => {
   const page = await visit(t, '/portfolio', 1280)
   await page.waitForLoadState('networkidle')
