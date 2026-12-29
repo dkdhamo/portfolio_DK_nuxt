@@ -16,7 +16,7 @@ export const groups = {
   fields: ['name','email','subject','message'],
   navigation: ['home','about','portfolio','contact'],
   connect: ['about','linkedin','github','contact'],
-  footer: ['identity','copyright'],
+  footer: ['identity','links','copyright'],
 }
 export type Group = keyof typeof groups
 export const groupNames:Record<Group,string> = {
@@ -30,7 +30,7 @@ export const fixed:Partial<Record<Group,string[]>> = {
   navigation:groups.navigation, fields:['name','email','message'], study:['story'], story:['approach'],
 }
 export const textDefaults = {
-  ask:'Send a request through my work', launch:'Send it', projects:'See my projects', contact:'Contact me',
+  ask:'Ask a question and send it through my work', launch:'Send it', projects:'See my projects', contact:'Contact me',
   work:'Projects', reply:'Your request made it. Now send one to me.',
   replyNote:'I’m open to full-stack engineering roles and interesting build problems.',
   expertise:'What I work with', experience:'Where I have worked',
@@ -43,6 +43,7 @@ export const textDefaults = {
 }
 /** Earlier defaults. A saved text that was never edited takes the new wording. */
 export const formerText:Partial<typeof textDefaults> = {
+  ask:'Send a request through my work',
   replyNote:"I'm open to full-stack engineering roles and interesting build problems.",
   talk:"Let's talk", note:"I'm open to full-stack engineering roles and interesting build problems — APIs, front ends, or AI tooling. Send a note and I'll reply within a couple of days.",
   name:'Your Name', email:'Your Email', message:'Your Message', send:'Send Message',

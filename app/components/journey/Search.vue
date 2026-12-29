@@ -3,14 +3,14 @@
     <h2 id="search-title">{{ stop.title }}</h2>
     <p>{{ stop.detail }}</p>
     <div class="dial">
-      <label for="values">Values to search <output for="values">{{ count(bulk.values) }}</output></label>
+      <label for="values">Values to search <output for="values" aria-live="off">{{ count(bulk.values) }}</output></label>
       <input id="values" type="range" min="0" max="100" :value="position" :aria-valuetext="count(bulk.values) + ' values'" @input="pick" />
     </div>
-    <dl class="fates">
+    <dl ref="results" class="fates">
       <div :class="fate.before"><dt>Before</dt><dd>{{ words[fate.before] }}</dd></div>
       <div :class="fate.after"><dt>After</dt><dd>{{ fate.after === 'done' && bulk.refused ? 'Split and answered' : words[fate.after] }}</dd></div>
     </dl>
-    <div class="moves"><button type="button" class="main" :disabled="bulk.running" @click="journey.sendSearch()">Send the search</button><JourneyStudy :slug="stop.project" /></div>
+    <div class="moves"><button type="button" class="main" :disabled="bulk.running" @click="journey.sendSearch(); journey.show(results)">Send the search</button><JourneyStudy :slug="stop.project" /></div>
     <p v-if="stop.note" class="note">{{ stop.note }}</p>
     <p class="sr-only" role="status">{{ message }}</p>
   </JourneyStop>
@@ -23,6 +23,7 @@ defineProps<{ stop: StopText }>()
 const journey = useJourney()
 const bulk = journey.bulk
 const position = ref(100)
+const results = ref<HTMLElement>()
 const count = (n: number) => n.toLocaleString('en-US')
 const words = { ready: 'Ready', sent: 'Searching…', refused: 'Refused', done: 'Answered' }
 const fate = computed<{ before: keyof typeof words; after: keyof typeof words }>(() => {

@@ -2,7 +2,7 @@ import { desc, eq, inArray, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { presentations, projects, drafts } from '../database/schema'
 import { slugify } from './slugify'
-import { projectProblems, type Presentation } from '../../shared/publishing'
+import { emptyPresentation, projectProblems, type Presentation } from '../../shared/publishing'
 
 export async function attachPresentation<T extends { id: number }>(rows: T[]) {
   const byId = new Map<number, Presentation>()
@@ -38,18 +38,24 @@ export async function publishProject(body: Record<string,any>, author: string, i
     previewUrl: previewUrl ?? '', repoUrl: repoUrl ?? '', thumbnailUrl: thumbnailUrl ?? '',
     images: JSON.stringify(images), active }
   return useDb().transaction(async tx => {
+    let former: string[] = [], saved: Presentation | undefined
     if (id) {
       const previous = await tx.select().from(projects).where(eq(projects.id,id)).get()
       if (!previous) throw createError({statusCode:404,statusMessage:'Project missing'})
       const extra = await tx.select().from(presentations).where(eq(presentations.projectId,id)).get()
+      saved = extra?.content
+      former = [...new Set([...(saved?.former ?? []), previous.slug])].filter(name => name !== slug).slice(-20)
       await tx.insert(drafts).values({scope:'project-' + id, author, saved:Date.now(),
         content:{...previous, imagesRaw:JSON.parse(previous.images).join('\n'),presentation:extra?.content ?? null}})
     }
     const [project] = id ? await tx.update(projects).set(values).where(eq(projects.id,id)).returning()
       : await tx.insert(projects).values({...values,sortOrder:sql`(SELECT coalesce(max(sort_order), 0) + 1 FROM projects)`}).returning()
     if (!project) throw createError({statusCode:409})
-    if (presentation) await tx.insert(presentations).values({projectId:project.id,content:presentation})
-      .onConflictDoUpdate({target:presentations.projectId,set:{content:presentation}})
+    // The names a project had before come from the server only.
+    const { former: _, ...content } = { ...(presentation ?? saved ?? emptyPresentation()) } as Presentation
+    if (former.length) (content as Presentation).former = former
+    if (presentation || former.length) await tx.insert(presentations).values({projectId:project.id,content})
+      .onConflictDoUpdate({target:presentations.projectId,set:{content}})
     return project
   })
 }

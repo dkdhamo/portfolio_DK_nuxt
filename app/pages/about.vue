@@ -9,7 +9,7 @@
                 <div class="intro">
                   <div class="words">
                     <p v-if="info?.currentRole" class="role">{{ info.currentRole }}</p>
-                    <h1>{{ fullName }} <span>(DK)</span></h1>
+                    <h1 translate="no">{{ fullName }} <span>(DK)</span></h1>
                     <p class="bio">{{ info?.bio }}</p>
                     <p v-if="info?.focus && !info.bio?.includes(info.focus)">{{ info.focus }}</p>
                     <div class="moves">
@@ -19,9 +19,11 @@
                     <ul class="links">
                       <li v-if="info?.city">{{ info.city }}</li>
                       <li v-if="info?.contactEmail || info?.email"><a :href="'mailto:' + (info.contactEmail || info.email)">{{ info.contactEmail || info.email }}</a></li>
-                      <li v-if="info?.linkedinUrl"><a :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn</a></li>
-                      <li v-if="info?.githubUrl"><a :href="info.githubUrl" target="_blank" rel="noopener">GitHub</a></li>
-                      <li v-for="link in links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener">{{ link.label }}</a></li>
+                      <li v-if="info?.linkedinUrl || info?.githubUrl || links.length" class="profiles">
+                        <a v-if="info?.linkedinUrl" :href="info.linkedinUrl" target="_blank" rel="noopener">LinkedIn&nbsp;<span aria-hidden="true">↗</span></a>
+                        <a v-if="info?.githubUrl" :href="info.githubUrl" target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
+                        <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }}&nbsp;<span aria-hidden="true">↗</span></a>
+                      </li>
                     </ul>
                   </div>
                   <AppProjectImage class="portrait" :src="photo" :alt="fullName + ', ' + role.toLowerCase()" :width="440" :height="440" sizes="132px 600px:210px 900px:400px" loading="eager" fetchpriority="high" :quality="78" />
@@ -41,13 +43,13 @@
       <template #skills>
         <section v-if="skillGroups.length" class="skills" aria-labelledby="skills-title">
           <div class="inner">
-            <SceneView ref="scene" poster="scene-pile" :make="scenes => scenes.pileScenery(layers, 'tests', pile)" tip="One tile per skill. Pick a layer, or drag to turn" @pick="choose" />
+            <SceneView ref="scene" poster="scene-pile" high :make="scenes => scenes.pileScenery(layers, 'tests', pile)" tip="One tile per skill. Pick a layer, or drag to turn" @pick="choose" />
             <div>
               <h2 id="skills-title">{{ copy.skills }}</h2>
               <ul class="groups">
                 <li v-for="(group, i) in skillGroups" :key="group.category" :class="{ on: active === i }">
                   <h3><button type="button" :aria-pressed="active === i" @click="choose(i)">{{ group.category }}</button></h3>
-                  <p>{{ group.items.map(skill => skill.name).join(', ') }}</p>
+                  <p translate="no">{{ group.items.map(skill => skill.name).join(', ') }}</p>
                 </li>
               </ul>
             </div>
@@ -64,7 +66,7 @@
                 <ol>
                   <li v-for="entry in workList" :key="entry.id">
                     <time>{{ entry.year }}</time>
-                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p>
+                    <div><h3>{{ entry.title }}</h3><p class="place" translate="no">{{ entry.company }}</p>
                       <p v-if="entry.lead">{{ entry.lead }}</p>
                       <ul v-if="entry.points.length" class="points"><li v-for="point in entry.points" :key="point">{{ point }}</li></ul></div>
                   </li>
@@ -77,7 +79,7 @@
                 <ol>
                   <li v-for="entry in eduList" :key="entry.id">
                     <time>{{ entry.year }}</time>
-                    <div><h3>{{ entry.title }}</h3><p class="place">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
+                    <div><h3>{{ entry.title }}</h3><p class="place" translate="no">{{ entry.company }}</p><p v-if="entry.description">{{ entry.description }}</p></div>
                   </li>
                 </ol>
               </section>
@@ -95,15 +97,16 @@ import { homepageIntro } from '#shared/intro'
 import { jobPoints } from '#shared/career'
 import { defaultHome, type Homepage } from '#shared/home'
 
-const { copy, links, seo } = useSiteLayout()
+const { copy, links, seo, share } = useSiteLayout()
 const BASE = SITE_URL
 const published = useNuxtData<Homepage>('published-home')
 provide(switch3DKey, use3D(() => (published.data.value ?? defaultHome()).world.enabled))
 const [personalData, skillsFetch, experienceFetch] = await Promise.all([
-  useFetch('/api/content/personal', { key: 'personal' }),
-  useFetch('/api/content/skills', { key: 'skills' }),
-  useFetch('/api/content/experience', { key: 'experience' }),
+  useFetch('/api/content/personal', piece('personal')),
+  useFetch('/api/content/skills', piece('skills')),
+  useFetch('/api/content/experience', piece('experience')),
 ])
+needs('skills', 'experience')
 
 const info = computed(() => personalData.data.value?.info)
 const fullName = computed(() => [info.value?.firstName, info.value?.lastName].filter(Boolean).join(' ') || 'Dhamodhara Kannan')
@@ -137,7 +140,7 @@ function choose(index: number) {
 
 const ogImage = computed(() => absoluteUrl(photo.value))
 const { seoTitle, seoDescription } = seo('about', `About Dhamodhara Kannan (DK), ${role.value}`, () => info.value?.bio ||
-  'Dhamodhara Kannan (DK) is a full-stack software engineer in Chennai who works with .NET, Node.js, React and TypeScript. Skills, experience and education.')
+  `Dhamodhara Kannan (DK), ${role.value}${info.value?.city ? ` in ${info.value.city}` : ''}. Skills, experience and education.`)
 
 useSeoMeta({
   title: seoTitle,
@@ -147,7 +150,7 @@ useSeoMeta({
     description: seoDescription.value,
     url: `${BASE}/about`,
     // The card shows the portrait that comes with the site. Another portrait is shared as it is.
-    image: photo.value === portrait ? absoluteUrl('/img/share/about.jpg') : ogImage.value,
+    image: share(photo.value === portrait ? '/img/share/about.jpg' : photo.value),
     type: 'profile',
   }),
 })
@@ -200,10 +203,11 @@ useHead({
 .who { background: var(--sky-background); padding: calc(75px + 48px) 0 clamp(40px, 5vw, 68px); }
 .intro { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 84px); align-items: center; }
 .portrait { width: min(100%, 400px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 22px; justify-self: end; display: block; }
-h1 { font-size: clamp(2.2rem, 4.8vw, 4.2rem); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
-h1 span { color: color-mix(in srgb, var(--sky-background), #fff 72%); }
-h2 { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
-h3 { font-size: 1.25rem; font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
+/* The second value of min() keeps the longest word whole when a visitor makes all text larger. */
+h1 { font-size: min(clamp(2.2rem, 4.8vw, 4.2rem), 6.9vw); font-weight: 680; font-stretch: 122%; letter-spacing: -.022em; line-height: 1; margin: 0; text-wrap: balance; }
+h1 span { color: #ffffffb8; }
+h2 { font-size: min(clamp(1.6rem, 2.8vw, 2.4rem), 11vw); font-weight: 680; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.1; margin: 0; }
+h3 { font-size: min(1.25rem, 9vw); font-weight: 670; font-stretch: 110%; line-height: 1.2; margin: 0; }
 p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; max-width: 66ch; }
 .role { margin: 0 0 12px; font-weight: 600; color: var(--paper); }
 .bio { font-size: 1.1875rem; line-height: 1.55; margin-top: 22px; }
@@ -214,12 +218,14 @@ p { font-size: 1.0625rem; line-height: 1.62; color: #e6e5dd; margin: 16px 0 0; m
 .moves .main:hover { background: var(--brand-light); border-color: var(--brand-light); }
 .links { list-style: none; display: flex; flex-wrap: wrap; gap: 0 22px; margin: 18px 0 0; padding: 0; }
 .links li { display: flex; align-items: center; min-height: 44px; }
+/* These stay together, so no single one ends up alone in a line. */
+.links .profiles { flex-wrap: wrap; column-gap: 22px; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .links a:hover { color: var(--brand-soft); }
 .impact { margin-top: clamp(36px, 5vw, 64px); }
 .impact h2 { font-size: 1.375rem; }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px clamp(20px, 3vw, 44px); margin: 20px 0 0; }
-dt { font-size: clamp(1.5rem, 2.3vw, 2.05rem); font-weight: 690; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.1; }
+dt { font-size: clamp(1.5rem, 2.2vw, 1.95rem); font-weight: 690; font-stretch: 114%; letter-spacing: -.02em; line-height: 1.1; }
 dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 
 .skills { background: var(--sky-tests); padding-block: clamp(44px, 5vw, 76px); }
@@ -243,22 +249,35 @@ dd { margin: 8px 0 0; line-height: 1.5; color: #d5dee6; }
 .path .points li { display: block; position: relative; padding: 0 0 0 20px; border: 0; font-size: 1.0625rem; line-height: 1.55; color: #e6e5dd; }
 .points li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 3px; background: var(--brand); }
 @media (scripting: none) { .groups .on { background: none; } }
+@media (max-width: 599px) { h1 { font-size: min(2.2rem, 11.8vw); } }
 @media (max-width: 899px) {
   .about-page { margin-top: -67px; }
   .who { padding-top: calc(67px + 26px); }
-  .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .portrait { order: -1; justify-self: start; width: 132px; border-radius: 18px; }
+  .portrait { border-radius: 18px; }
   .skills .inner { grid-template-columns: minmax(0, 1fr); }
   .scene-view { margin-inline: calc(-.5 * var(--gutter)); }
   .path li { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
 }
+/* The photo stands above the words, but comes after them in the page. Its place is free from the start, so the words do not jump when it arrives. */
+@media screen and (max-width: 599px) {
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .intro::before { content: ''; aspect-ratio: 1; }
+  .intro::before, .portrait { grid-area: 1 / 1; justify-self: start; width: 132px; }
+  .words { grid-area: 2 / 1; }
+}
 /* Tablets held upright, and phones held sideways. */
 @media (min-width: 600px) and (max-width: 899px) {
   .intro { grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
-  .portrait { order: 0; width: 210px; justify-self: end; }
+  .portrait { width: 210px; }
   dl { grid-template-columns: 1fr 1fr; }
   .skills .scene-view { width: min(100%, 560px); margin-inline: auto; }
-  .path li { grid-template-columns: 160px minmax(0, 1fr); }
+  /* Wide enough for two dates in one line. With much larger text the work itself keeps its room. */
+  .path li { grid-template-columns: min(11.5rem, 34%) minmax(0, 1fr); }
+}
+/* On a phone held sideways the model stays in view beside its list. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 520px) {
+  .skills .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .skills .scene-view { position: sticky; top: 16px; width: 100%; margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { .groups li { transition: background-color .2s; } .moves a { transition: background-color .15s, border-color .15s; } }
 </style>

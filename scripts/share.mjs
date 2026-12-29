@@ -1,4 +1,4 @@
-// Makes the pictures shown when a link is shared: one for the homepage, About, Contact and each project.
+// Makes the pictures shown when a link is shared: one for the homepage, Projects, About, Contact and each project.
 // Run it after adding a project or changing a model, against the development server:
 //   npm run dev:local      then      node scripts/share.mjs http://localhost:3000
 // The pictures use the colours of the theme that is saved there.
@@ -45,7 +45,7 @@ async function card({ title, line, small, slug, type, presentation, picture, pho
     const heading = page.querySelector('h1')
     for (let size = 84; size > 44; size -= 2) { heading.style.fontSize = size + 'px'; if (heading.scrollWidth <= 600 && heading.offsetHeight < 270) break }
     const art = page.querySelector('.art')
-    if (card.picture) { art.innerHTML = `<div style="position:relative;isolation:isolate;width:590px;margin:24px 0 0 6px"><img src="${card.picture}.webp" style="width:100%;display:block"><i style="position:absolute;inset:0;background:var(--brand);mix-blend-mode:multiply;mask:url(${card.picture}-tint.webp) center/contain no-repeat"></i></div>`; await art.querySelector('img').decode(); await new Promise(done => setTimeout(done, 300)); return }
+    if (card.picture) { art.innerHTML = `<div style="position:relative;isolation:isolate;overflow:hidden;width:590px;margin:24px 0 0 6px"><img src="${card.picture}.webp" style="width:100%;display:block"><i style="position:absolute;inset:0;background:var(--brand);mix-blend-mode:multiply;mask:url(${card.picture}.webp) 0 100%/100% 200% no-repeat"></i></div>`; const img = art.querySelector('img'); await img.decode(); /* The lower half of the file only marks the accent colour. */ img.parentNode.style.height = img.offsetHeight / 2 + 'px'; await new Promise(done => setTimeout(done, 300)); return }
     if (card.photo) { art.innerHTML = `<img src="${card.photo}" style="width:420px;height:420px;margin:70px 0 0 72px;border-radius:28px;object-fit:cover;display:block">`; await art.querySelector('img').decode(); return }
     const canvas = document.createElement('canvas')
     canvas.style.cssText = 'width:560px;height:560px'
@@ -58,9 +58,10 @@ async function card({ title, line, small, slug, type, presentation, picture, pho
 }
 const save = async (shot, file) => { await sharp(shot).jpeg({ quality: 84, mozjpeg: true }).toFile(file); console.log(file) }
 
-await save(await card({ title: 'Dhamodhara Kannan', small: 'dkthecoder.online', line: 'Full-stack software engineer. Search, event processing and AI tools.', picture: '/img/scenes/intro', sky: 'intro' }), out + 'home.jpg')
+await save(await card({ title: 'Dhamodhara Kannan', small: 'dkthecoder.online', line: 'Full-stack software engineer. Search, event processing and AI tools.', picture: '/img/stills/intro', sky: 'intro' }), out + 'home.jpg')
 await save(await card({ title: 'Dhamodhara Kannan', small: 'About', line: 'Full-stack software engineer in Chennai. Work history, skills and results.', photo: '/img/blog/edited_pp.jpg', sky: 'background' }), out + 'about.jpg')
-await save(await card({ title: 'Let’s talk', small: 'Contact', line: 'Dhamodhara Kannan, full-stack software engineer in Chennai', picture: '/img/scenes/scene-mail', sky: 'connect' }), out + 'contact.jpg')
+await save(await card({ title: 'Projects', small: 'Dhamodhara Kannan', line: 'Case studies: AI tools for engineers, search, event processing and web platforms.', picture: '/img/stills/projects', sky: 'projects' }), out + 'projects.jpg')
+await save(await card({ title: 'Let’s talk', small: 'Contact', line: 'Dhamodhara Kannan, full-stack software engineer in Chennai', picture: '/img/stills/scene-mail', sky: 'connect' }), out + 'contact.jpg')
 for (const project of projects) {
   await save(await card({ title: project.title, small: 'Case study', line: 'Dhamodhara Kannan, full-stack software engineer', slug: project.slug, type: project.projectType, presentation: project.presentation }), `${out}${project.slug}.jpg`)
 }

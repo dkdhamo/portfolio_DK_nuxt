@@ -1,5 +1,6 @@
 // Plain simulation state. Vue shows it as text, the 3D world shows it as machines,
 // and the tests run it directly. Nothing here touches the DOM.
+import { personal } from './retrieval'
 
 /** The same search on two paths: the old one sends everything at once, the new one splits it. */
 export class BulkSearch {
@@ -110,7 +111,8 @@ export class Lookup {
   ask(tool: Tool) { this.tool = tool; this.position = 0; this.running = true; this.asked++ }
   tick(ms: number) {
     if (!this.running) return
-    this.position = Math.min(4, this.position + ms / 620)
+    // The first question shows the way. The next ones take half the time.
+    this.position = Math.min(4, this.position + ms / (this.asked > 1 ? 310 : 620))
     if (this.position >= 4) this.running = false
   }
   finish() { this.position = 4; this.running = false }
@@ -118,9 +120,10 @@ export class Lookup {
   get done() { return this.asked > 0 && !this.running }
 }
 
-/** Load tests use the agent's signals and builds use the DevOps tool. Everything else searches the sample guide. */
+/** Load tests use the agent's signals. A named build, or one with a result to look up, uses the DevOps tool. Everything else searches the documents. */
 export function chooseTool(question: string): Tool {
+  if (personal(question)) return 'documents'
   if (/\b(load[- ]?tests?|latency|slow(er|ed)?|regress\w*|performance)\b/i.test(question)) return 'signals'
-  return /\b(build|pipeline|deploy(ed|ment)?)\b/i.test(question) && /\b(42|pass(ed)?|fail(ed)?|status|succeed(ed)?|finish(ed)?|running|did|is)\b/i.test(question)
+  return /\b(builds?|pipelines?|deployments?)\b/i.test(question) && /\b(\d+|pass(ed|es)?|fail(ed|s|ing)?|status|succeed(ed)?|finish(ed)?|running|green|red|broken?)\b/i.test(question)
     ? 'builds' : 'documents'
 }

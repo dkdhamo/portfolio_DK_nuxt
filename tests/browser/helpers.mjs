@@ -5,12 +5,11 @@ import { chromium } from 'playwright-core'
 export const base = new URL(process.env.PORTFOLIO_URL || 'http://127.0.0.1:3011')
 assert.ok(base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname))
 let browser
-before(async () => {
-  browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || undefined,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  })
+const launch = () => chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
+before(async () => { browser = await launch() })
 after(async () => browser?.close())
 
 export async function visit(t, path, width, { disableGL, world, init, ...options } = {}) {
@@ -20,7 +19,12 @@ export async function visit(t, path, width, { disableGL, world, init, ...options
   page.on('console', event => {
     if (/hydration.*mismatch/i.test(event.text())) errors.push(event.text())
   })
+  // Some commands have no time limit. When the page has died, they would wait for its answer forever.
+  const giveUp = reason => { errors.push(reason); page.close().catch(() => {}) }
+  page.on('crash', () => giveUp('the page crashed'))
+  const limit = setTimeout(giveUp, 240_000, 'the test stood still')
   t.after(async () => {
+    clearTimeout(limit)
     await page.close()
     assert.deepEqual(errors, [])
   })
@@ -40,7 +44,15 @@ export async function visit(t, path, width, { disableGL, world, init, ...options
       }
     })
   }
-  const response = await page.goto(new URL(path, base).href)
+  const address = new URL(path, base).href
+  const response = await page.goto(address).catch(async error => {
+    // This says which side stands still. The next test gets a new browser, because a stuck one opens no page any more.
+    const answer = await fetch(address, { signal: AbortSignal.timeout(10_000) }).then(answer => answer.status, () => 'nothing')
+    const stuck = browser
+    browser = await launch()
+    stuck.close().catch(() => {})
+    throw new Error(`${error.message}\nWithout a browser the site answers: ${answer}`)
+  })
   assert.equal(response.status(), 200)
   await page.evaluate(() => document.fonts.ready)
   return page
@@ -57,6 +69,8 @@ export function canLose3D() {
   window.take3D = away => { for (const one of switches) if (away) one.loseContext(); else one.restoreContext() }
 }
 
-export async function checkWidth(page) {
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+/** `innerWidth` is no measure here: on a phone it grows together with a page that is too wide. */
+export async function checkWidth(page, message) {
+  const { width } = page.viewportSize(), wide = await page.evaluate(() => document.documentElement.scrollWidth)
+  assert.ok(wide <= width, message ?? `the page is ${wide} px wide in a window of ${width} px`)
 }

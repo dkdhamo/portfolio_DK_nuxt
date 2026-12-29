@@ -4,20 +4,23 @@
     <AdminNotice :studio="studio" />
     <p v-if="error" role="alert" class="admin-alert-error">Messages could not be loaded. Reload the page and check that you are signed in.</p>
     <p v-else-if="!data?.length">No messages yet. They appear here when someone uses your contact form.</p>
+    <p v-else-if="data.length === messageLimit">These are the newest {{ messageLimit }} messages. Delete some to see older ones.</p>
     <article v-for="message in data" :key="message.id" class="admin-card" :class="{ fresh: !message.isRead }">
       <header>
         <strong>{{ message.name }}</strong> <a :href="'mailto:' + message.email">{{ message.email }}</a>
-        <time :datetime="new Date(message.createdAt).toISOString()">{{ new Date(message.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) }}</time>
+        <time :datetime="new Date(message.createdAt).toISOString()">{{ atHome(message.createdAt) }}</time>
       </header>
       <h2 v-if="message.subject">{{ message.subject }}</h2>
       <p>{{ message.message }}</p>
-      <a class="admin-btn admin-btn-primary" :href="reply(message)">Reply by email</a>
+      <a class="admin-btn admin-btn-primary" :href="reply(message)" @click="!message.isRead && mark(message)">Reply by email</a>
       <button class="admin-btn admin-btn-secondary" :disabled="studio.busy.value" @click="mark(message)">{{ message.isRead ? 'Mark as new' : 'Mark as read' }}</button>
       <button class="admin-btn admin-btn-danger" :disabled="studio.busy.value" :aria-label="'Delete message from ' + message.name" @click="remove(message)">Delete</button>
     </article>
   </section>
 </template>
 <script setup lang="ts">
+import { atHome } from '#shared/time'
+import { messageLimit } from '#shared/contact'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Messages · DK Studio' })
 const { data, refresh, error } = await useFetch('/api/admin/contacts')

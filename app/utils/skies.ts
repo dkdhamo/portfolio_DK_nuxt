@@ -1,5 +1,5 @@
 import type { ProjectModel } from '#shared/projectMeta'
-import { defaultTheme, type Theme } from '#shared/site'
+import { contrast, defaultTheme, type Theme } from '#shared/site'
 
 // Page colours of each stop, for the default theme.
 export const skies: Record<string, string> = {
@@ -36,11 +36,18 @@ export function failure(accent: string) {
 /**
  * Every colour that depends on the theme, as CSS variables. The pages, the still pictures and the 3D all read these.
  * With another page colour, each stop keeps a hint of its own colour and takes the rest from the page.
+ * The mixing happens here and not in the style sheets, because color-mix() is unknown to Safari before 16.2 and Chrome before 111.
  */
 export function themeVars({ accent, background }: Theme) {
-  const amount = background.toLowerCase() === defaultTheme.background ? 0 : .62
+  const amount = background.toLowerCase() === defaultTheme.background ? 0 : .62, white = '#ffffff', black = '#000000'
   return {
     '--brand': accent, '--page': background, '--bug': failure(accent),
+    '--brand-light': mix(accent, white, .22), '--brand-soft': mix(accent, white, .52), '--brand-deep': mix(accent, black, .22), '--brand-faint': accent + '1f',
+    // On the light boxes a nearly white button would have no edge. The border of the others shows their own colour.
+    '--brand-line': contrast(accent, '#fbf9f5') < 1.2 ? '#14201e' : 'transparent',
+    '--rule': mix(background, white, .21), '--raised': mix(background, white, .05),
+    // As three numbers, so that each place can choose how much shines through.
+    '--shade-rgb': parts(mix(background, black, .22)).join(' '),
     ...Object.fromEntries(Object.entries(skies).map(([name, sky]) => ['--sky-' + name, mix(sky, background, amount)])),
   } as Record<string, string>
 }

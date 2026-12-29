@@ -1,11 +1,5 @@
-import { eq } from 'drizzle-orm'
-import { useDb } from '../../database/client'
-import { personalInfo } from '../../database/schema'
-
+/** What visitors may see. The second email is only a fallback, so it stays on the server while there is a public one. */
 export default defineEventHandler(async () => {
-  const [info, highlights] = await Promise.all([
-    useDb().select().from(personalInfo).where(eq(personalInfo.id, 1)).get(),
-    publicEntries('highlights'),
-  ])
-  return { info, highlights }
+  const { info, highlights } = await fullProfile()
+  return { info: info && { ...info, email: info.contactEmail.trim() ? '' : info.email }, highlights }
 })

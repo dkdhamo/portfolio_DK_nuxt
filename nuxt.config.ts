@@ -1,7 +1,7 @@
 import { defineEventHandler } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { directLocalRequest } from './server/database/local-access'
-import { formerResumes } from './shared/resume'
+import { formerResumes, guessedResumes } from './shared/resume'
 
 // Nitro proxies dev requests to its worker. Verify the original socket before
 // proxying and replace any client-provided marker with a per-run value.
@@ -17,6 +17,11 @@ const devEntry = defineEventHandler(({ node: { req } }) => {
  * so a shared link with a tracking tag (utm_source, ref, fbclid) opens as fast as a plain one.
  */
 const page = (...allowQuery: string[]) => ({ isr: { expiration: 60, allowQuery } })
+/**
+ * For pages that only the owner sees. The opener policy keeps windows of other sites away from them.
+ * Public pages go without it, because with it Chrome forgets where the visitor was when it closes a resting tab to save memory.
+ */
+const adminHeaders = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin' }
 
 export default defineNuxtConfig({
   devServerHandlers: [{ handler: devEntry }],
@@ -45,7 +50,12 @@ export default defineNuxtConfig({
   // The first page brings its own data. The separate data file is only for moving between pages.
   experimental: { payloadExtraction: 'client' },
 
-  vite: { optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] } },
+  vite: {
+    optimizeDeps: { include: ['three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js'] },
+    // Browsers from spring 2022 on, for example iOS 15.4. Without this line, styles and scripts are written for the newest ones only,
+    // and in older ones the layout falls apart and nothing answers.
+    $client: { build: { target: ['chrome100', 'edge100', 'firefox100', 'safari15.4'] } },
+  },
 
   // Required by @nuxtjs/sitemap v8 to generate absolute URLs
   site: {
@@ -104,6 +114,9 @@ export default defineNuxtConfig({
     },
   },
 
+  // Only the admin asks who is signed in (app/middleware/admin-auth.global.ts). A public page is built once and kept for every visitor, so it must not know.
+  auth: { loadStrategy: 'none' },
+
   runtimeConfig: {
     session: { password: '', maxAge: 28800, cookie: { httpOnly: true, sameSite: 'lax' } },
     tursoUrl: process.env.TURSO_DATABASE_URL,
@@ -119,6 +132,8 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
+    // The functions run in Mumbai, next to the database. Vercel's default is Washington, and every question to the database crossed the ocean.
+    vercel: { functions: { regions: ['bom1'] } },
     // Gzip + Brotli compress all public assets
     compressPublicAssets: { brotli: true, gzip: true },
     routeRules: {
@@ -126,7 +141,6 @@ export default defineNuxtConfig({
         'x-content-type-options': 'nosniff',
         'x-frame-options': 'SAMEORIGIN',
         'referrer-policy': 'strict-origin-when-cross-origin',
-        'cross-origin-opener-policy': 'same-origin',
         'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
       } },
       // Long-lived cache for all static assets (hashed filenames mean safe to cache forever)
@@ -134,7 +148,7 @@ export default defineNuxtConfig({
       '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       '/img/**':   { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // These are drawn again under the same names when a scene or the theme changes.
-      '/img/scenes/**': { headers: { 'cache-control': 'public, max-age=86400' } },
+      '/img/stills/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/img/share/**': { headers: { 'cache-control': 'public, max-age=86400' } },
       '/js/**':    { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
       // API routes: short cache, revalidate in background
@@ -145,8 +159,8 @@ export default defineNuxtConfig({
       // Admin API routes are per-session and must never be cached/shared via the CDN
       '/api/_auth/**': { headers: { 'cache-control': 'private, no-store' } },
       '/auth/**': { headers: { 'cache-control': 'private, no-store' } },
-      '/admin': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
-      '/admin/**': { headers: { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY' } },
+      '/admin': { headers: adminHeaders },
+      '/admin/**': { headers: adminHeaders },
       '/api/admin/**': { headers: { 'cache-control': 'private, no-store' } },
       // Every hit is a distinct write — a cached response would silently
       // swallow events.
@@ -170,7 +184,7 @@ export default defineNuxtConfig({
       '/projects':      { redirect: { to: '/portfolio', statusCode: 308 } },
       '/projects/**':   { redirect: { to: '/portfolio/**', statusCode: 308 } },
       '/work':          { redirect: { to: '/portfolio', statusCode: 308 } },
-      ...Object.fromEntries(['/cv', ...formerResumes].map(old => [old, { redirect: { to: '/resume', statusCode: 307 as const } }])),
+      ...Object.fromEntries([...guessedResumes, ...formerResumes].map(old => [old, { redirect: { to: '/resume', statusCode: 307 as const } }])),
     },
   },
 })

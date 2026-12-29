@@ -139,6 +139,18 @@ function validSeo(seo: Homepage['seo']) {
     typeof seo.image === 'string' && seo.image.length <= 256 &&
     (!seo.image || /^\/[\w/-]+\.(?:png|jpg|jpeg|webp)$/i.test(seo.image))
 }
+/** Links, stops and scenes name projects by their web address. They follow a project that got a new one. */
+export function followProjects(home: Homepage, names: Map<string, string>): Homepage {
+  if (!names.size) return home
+  const now = (slug: string) => names.get(slug) ?? slug
+  return {
+    ...home,
+    stories: home.stories.map(story => ({ ...story, to: story.to.replace(/^\/portfolio\/([a-z0-9-]+)/, (_, slug) => '/portfolio/' + now(slug)) })),
+    stops: Object.fromEntries(Object.entries(home.stops).map(([key, stop]) => [key, { ...stop, project: now(stop.project) }])) as Homepage['stops'],
+    scenes: [...new Map(home.scenes.map(item => [now(item.project), { ...item, project: now(item.project) }])).values()],
+  }
+}
+
 export const collections = ['stories', 'expertise', 'passages', 'builds', 'findings'] as const
 
 const areas = { stories: 'AI project links', expertise: 'Skills summary', passages: 'Sample documents', builds: 'Sample build records', findings: 'Sample load test findings' }

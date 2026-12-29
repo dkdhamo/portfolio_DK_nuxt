@@ -1,7 +1,7 @@
 <template>
   <div>
     <h1 class="admin-title">Site editor</h1>
-    <p v-if="error" class="admin-alert-error" role="alert">Unable to load revisions. Check the homepage migration and your session.</p>
+    <p v-if="error" class="admin-alert-error" role="alert">The site content could not be loaded. Reload the page and check that you are signed in.</p>
     <form v-else novalidate @submit.prevent="publish">
       <AdminDraftShelf scope="home" :value="draft" @restore="restoreDraft" />
       <AdminLayoutEditor :layout="draft.layout" />
@@ -9,6 +9,7 @@
       <section class="admin-card">
         <h2>Introduction</h2>
         <p><NuxtLink to="/admin/personal">Edit name, role and introduction →</NuxtLink></p>
+        <p>The first screen lists these technologies. The shortest name is also the example question in the field there.</p>
         <button type="button" class="admin-btn admin-btn-secondary" :disabled="draft.technologies.length >= 6" @click="draft.technologies.push('')">Add technology</button>
         <div class="tech">
           <div v-for="(_, i) in draft.technologies" :key="i">
@@ -20,10 +21,10 @@
       </section>
       <details class="admin-card">
         <summary>Search and sharing</summary>
-        <p>Leave fields empty to use your profile and the DK share card.</p>
+        <p>Leave fields empty to use your profile and the DK share cards.</p>
         <label>Page title<input v-model="draft.seo.title" class="admin-input" maxlength="80" /></label>
         <label>Page description<textarea v-model="draft.seo.description" class="admin-input" rows="3" maxlength="180" /></label>
-        <AdminImageField v-model="draft.seo.image" label="Share image" hint="empty uses the DK share card" />
+        <AdminImageField v-model="draft.seo.image" label="Share image" hint="for Home, About, Projects and Contact. Empty uses the DK share cards, which say “full-stack software engineer” and “Chennai”" />
         <fieldset v-for="(name, key) in seoPages" :key="key">
           <legend>{{ name }} page</legend>
           <label>Page title<input v-model="draft.pages[key].title" class="admin-input" maxlength="80" /></label>
@@ -46,7 +47,7 @@
       </section>
       <section class="admin-card">
         <h2>Extra links</h2>
-        <p>Shown next to LinkedIn and GitHub on the homepage, About and Contact. Those two are in <NuxtLink to="/admin/personal">Profile</NuxtLink>.</p>
+        <p>Shown next to LinkedIn and GitHub on the homepage, About, Contact and in the footer. Those two are in <NuxtLink to="/admin/personal">Profile</NuxtLink>.</p>
         <fieldset v-for="(link, i) in draft.links" :key="i">
           <legend>Link {{ i + 1 }}</legend>
           <div class="order">
@@ -104,7 +105,7 @@
         <summary>Recent revisions</summary>
         <p v-if="!history?.length">Your first publish will start the history.</p>
         <div v-for="item in history" :key="item.revision" class="revision">
-          <span>#{{ item.revision }} · {{ item.author }} · {{ new Date(item.published).toISOString().slice(0, 10) }}</span>
+          <span>#{{ item.revision }} · {{ item.author }} · {{ atHome(item.published) }}</span>
           <button type="button" class="admin-btn admin-btn-secondary" @click="load(item.content)">Load into editor</button>
         </div>
       </details>
@@ -125,11 +126,13 @@
 
 <script setup lang="ts">
 import { mostPeople, stopKeys } from '#shared/journey'
+import { atHome } from '#shared/time'
 import { collections, defaults, homeProblems, upgradeHome, validHome, type Homepage } from '#shared/home'
 import { maxLinks, seoPages, themePresets, themeProblems, type Theme } from '#shared/site'
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Site editor · DK Studio' })
-const { data: projects } = await useFetch('/api/projects', { key: 'projects' })
+// The public list may be some minutes old. This one has a project as soon as it is saved.
+const { data: projects } = await useFetch('/api/admin/projects', { key: 'editor-projects', transform: list => list.filter(project => project.active).map(({ slug, title }) => ({ slug, title })) })
 const { data: history, error, refresh } = await useFetch('/api/admin/home')
 const revision = computed(() => history.value?.[0]?.revision ?? 0)
 const saved = computed(() => history.value?.[0]?.content ?? {})

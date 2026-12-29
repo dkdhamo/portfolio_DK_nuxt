@@ -26,7 +26,7 @@
       <li v-for="(project, i) in projects" :key="project.id" class="admin-card" :class="{ target: over === project.id }"
         @dragover.prevent="over = project.id" @dragleave="over = 0" @drop.prevent="drop(i)">
         <span class="grip" draggable="true" title="Drag to reorder" aria-hidden="true" @dragstart="lift($event, i)" @dragend="over = 0">⠿</span>
-        <StillPicture class="shape" :name="'model-' + meta(project).model" :width="104" :height="84" :style="{ background: modelSky(meta(project).model) }" />
+        <StillPicture class="shape" :name="'model-' + meta(project).model" :width="512" :height="384" :style="{ background: modelSky(meta(project).model) }" />
         <div class="text">
           <strong>{{ project.title }}</strong>
           <span>{{ meta(project).category }}, {{ meta(project).context }}</span>
@@ -96,7 +96,11 @@ function read(value: Record<string, any>) {
   return {
     ...Object.fromEntries(Object.entries(fields).map(([key, fallback]) => [key, value[key] ?? fallback])),
     imagesRaw: value.imagesRaw ?? images, active: !!value.active,
-    presentation: JSON.parse(JSON.stringify({ ...emptyPresentation(), flow: walkthrough(value.slug), ...value.presentation })),
+    presentation: JSON.parse(JSON.stringify({
+      ...emptyPresentation(), flow: walkthrough(value.slug, { former: value.presentation?.former }), ...value.presentation,
+      // While a new name is typed, the form still knows which project this is.
+      former: [value.slug, ...(value.presentation?.former ?? [])].filter(Boolean),
+    })),
   } as ReturnType<typeof empty>
 }
 const load = (value: Record<string, unknown>) => Object.assign(form, read(value))

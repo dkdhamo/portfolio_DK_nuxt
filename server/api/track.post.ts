@@ -33,6 +33,9 @@ export default defineEventHandler(async (event) => {
 
   enforceLimit(event, limit, 'Too many events')
 
+  // My own visits say nothing about the audience, so they do not count while I am signed in.
+  if (await signedIn(event)) return { ok: true }
+
   const body = await readJson(event, 8192).catch(() => null) as Record<string, any> | null
   if (!body || typeof body !== 'object') {
     throw createError({ statusCode: 400, message: 'Invalid payload' })
@@ -56,25 +59,21 @@ export default defineEventHandler(async (event) => {
     64,
   )
 
-  const ip =
-    getRequestHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
-    getRequestHeader(event, 'x-real-ip') ||
-    'unknown'
-
   const config = useRuntimeConfig()
   const salt = (config.analyticsSalt as string) || processSalt
 
-  const { browser, browserVersion, os, deviceType } = parseUserAgent(ua)
+  const { browser, browserVersion, os, deviceType } = parseUserAgent(ua, body.touchPoints)
   const referrer = clampStr(body.referrer, 500)
 
   const db = useDb()
 
+  // A visit that cannot be counted is no error, and what is known about it does not belong into the log.
   await db.insert(analyticsEvents).values({
     eventType,
     path,
     target: clampStr(body.target, 200),
     // The IP is used to derive this and then discarded — never stored.
-    visitorHash: dailyVisitorHash(ip, ua, salt),
+    visitorHash: dailyVisitorHash(clientAddress(event), ua, salt),
     referrer,
     referrerHost: safeHost(referrer),
     utmSource: clampStr(body.utmSource, 100),
@@ -101,7 +100,7 @@ export default defineEventHandler(async (event) => {
     touchPoints: clampInt(body.touchPoints, 0, 32),
     loadTimeMs: clampInt(body.loadTimeMs, 0, 600000),
     createdAt: new Date(),
-  })
+  }).catch(() => console.warn('Visit not counted'))
 
   // Opportunistic pruning — cheaper than a scheduled job for a site this
   // size, and keeps the table from growing without bound.

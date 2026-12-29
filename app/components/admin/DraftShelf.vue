@@ -6,13 +6,14 @@
     <div v-if="open" class="copies">
       <p v-if="!copies.length">No saved copies for this item.</p>
       <div v-for="copy in copies" :key="copy.id">
-        <span>#{{ copy.id }} · {{ copy.author }} · {{ new Date(copy.saved).toLocaleString() }}</span>
+        <span>#{{ copy.id }} · {{ copy.author }} · {{ atHome(copy.saved) }}</span>
         <button type="button" class="admin-btn admin-btn-secondary" @click="restore(copy.content)">Load copy</button>
       </div>
     </div>
   </div>
 </template>
 <script setup lang="ts">
+import { atHome } from '#shared/time'
 const props = defineProps<{ scope: string; value: object }>()
 const emit = defineEmits<{ restore: [content: Record<string,unknown>] }>()
 const status = ref('')

@@ -74,7 +74,7 @@ export const projects = sqliteTable('projects', {
 //
 // Deliberately stores no raw IP address and sets no cookie. Visitors are
 // counted via `visitorHash`, a salted hash of IP + user agent that rotates
-// at UTC midnight — enough to count unique people per day, useless for
+// at midnight in India — enough to count unique people per day, useless for
 // following anyone between days. This is the model Plausible/Fathom use and
 // is what keeps this consent-exempt in most EU readings; storing the raw IP
 // or a persistent cookie would not be.

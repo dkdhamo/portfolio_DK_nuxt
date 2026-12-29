@@ -2,44 +2,49 @@
   <section>
     <h1 class="admin-title">Resume</h1>
     <AdminNotice :studio="studio" />
-    <div class="admin-card">
-      <h2>What visitors download now</h2>
-      <p><strong>{{ name(current) }}</strong></p>
-      <a :href="current" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary">Open it ↗</a>
-    </div>
-    <form class="admin-card" novalidate @submit.prevent="upload">
-      <h2>Upload a new resume</h2>
-      <p v-if="!library?.ready" class="admin-alert-error">Uploads need one database update first. Review and run migrations/studio-library.sql. Until then you can use a link below.</p>
-      <p>A PDF up to 3 MB. Check that it has no private details, because anyone can download it.</p>
-      <label>PDF file<input ref="picker" type="file" accept="application/pdf,.pdf" class="admin-input" :disabled="!library?.ready" /></label>
-      <button class="admin-btn admin-btn-primary" :disabled="!library?.ready || studio.busy.value">{{ studio.busy.value ? 'Working…' : 'Upload and use' }}</button>
-    </form>
-    <div class="admin-card">
-      <h2>Your resumes</h2>
-      <ul>
-        <li v-for="file in choices" :key="file.url">
-          <span><a :href="file.url" target="_blank" rel="noopener">{{ file.name }}</a><small>{{ file.note }}</small></span>
-          <b v-if="file.url === current">In use</b>
-          <button v-else type="button" class="admin-btn admin-btn-secondary" :disabled="studio.busy.value" :aria-label="'Use ' + file.name + ', ' + file.note" @click="use(file.url)">Use this one</button>
-          <button v-if="file.id && file.url !== current" type="button" class="admin-btn admin-btn-danger" :disabled="studio.busy.value" :aria-label="'Delete ' + file.name + ', ' + file.note" @click="remove(file)">Delete</button>
-        </li>
-      </ul>
-    </div>
-    <form class="admin-card" novalidate @submit.prevent="use(link)">
-      <h2>Or use a link</h2>
-      <label>Address of the PDF<input v-model.trim="link" class="admin-input" maxlength="500" placeholder="https://" /></label>
-      <button class="admin-btn admin-btn-secondary" :disabled="studio.busy.value || !link">Use this link</button>
-    </form>
+    <p v-if="lost || filesLost" class="admin-alert-error" role="alert">Your resumes could not be loaded. Reload the page and check that you are signed in.</p>
+    <template v-else>
+      <div class="admin-card">
+        <h2>What visitors download now</h2>
+        <p><strong>{{ name(current) }}</strong></p>
+        <a :href="current" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary">Open it ↗</a>
+      </div>
+      <form class="admin-card" novalidate @submit.prevent="upload">
+        <h2>Upload a new resume</h2>
+        <p v-if="!library?.ready" class="admin-alert-error">Uploads need one database update first. Review and run migrations/studio-library.sql. Until then you can use a link below.</p>
+        <p>A PDF up to 3 MB. Check that it has no private details, because anyone can download it.</p>
+        <label>PDF file<input ref="picker" type="file" accept="application/pdf,.pdf" class="admin-input" :disabled="!library?.ready" /></label>
+        <button class="admin-btn admin-btn-primary" :disabled="!library?.ready || studio.busy.value">{{ studio.busy.value ? 'Working…' : 'Upload and use' }}</button>
+      </form>
+      <div class="admin-card">
+        <h2>Your resumes</h2>
+        <p>Visitors can open only the one in use. If somebody saved the address of another one, it leads to the one in use.</p>
+        <ul>
+          <li v-for="file in choices" :key="file.url">
+            <span><a :href="file.url" target="_blank" rel="noopener">{{ file.name }}</a><small>{{ file.note }}</small></span>
+            <b v-if="file.url === current">In use</b>
+            <button v-else type="button" class="admin-btn admin-btn-secondary" :disabled="studio.busy.value" :aria-label="'Use ' + file.name + ', ' + file.note" @click="use(file.url)">Use this one</button>
+            <button v-if="file.id && file.url !== current" type="button" class="admin-btn admin-btn-danger" :disabled="studio.busy.value" :aria-label="'Delete ' + file.name + ', ' + file.note" @click="remove(file)">Delete</button>
+          </li>
+        </ul>
+      </div>
+      <form class="admin-card" novalidate @submit.prevent="use(link)">
+        <h2>Or use a link</h2>
+        <label>Address of the PDF<input v-model.trim="link" class="admin-input" maxlength="500" placeholder="https://" /></label>
+        <button class="admin-btn admin-btn-secondary" :disabled="studio.busy.value || !link">Use this link</button>
+      </form>
+    </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { dayAt } from '#shared/time'
 import { bundledResume, leadsBack, resumeUrl } from '#shared/resume'
 import { pdfProblem, resumeLimit, webLink } from '#shared/publishing'
 
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Resume · DK Studio' })
-const [{ data, refresh }, { data: library, refresh: refreshFiles }] = await Promise.all([
+const [{ data, refresh, error: lost }, { data: library, refresh: refreshFiles, error: filesLost }] = await Promise.all([
   useFetch('/api/content/personal'), useFetch('/api/admin/files'),
 ])
 const studio = useStudio()
@@ -49,7 +54,7 @@ const current = computed(() => resumeUrl(data.value?.info?.cvUrl))
 const choices = computed(() => [
   ...(library.value?.files ?? []).map(file => ({
     id: file.id, url: `/api/files/${file.id}.pdf`, name: file.name,
-    note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${new Date(file.created).toISOString().slice(0, 10)}`,
+    note: `${Math.max(1, Math.round(file.size / 1024))} KB, uploaded ${dayAt(new Date(file.created))}`,
   })),
   { id: 0, url: bundledResume, name: bundledResume.split('/').pop()!, note: 'Included with the site' },
 ])

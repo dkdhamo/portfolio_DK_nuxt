@@ -22,6 +22,8 @@ export type ViewOptions = {
   canvas: HTMLCanvasElement; tags?: HTMLElement; scenery: Scenery; reduced: boolean; force: boolean
   /** The browser took 3D away before the first picture. */
   failed: () => void
+  /** The first picture is on the canvas. */
+  shown?: () => void
 }
 
 const ease = (value: number, goal: number, dt: number, speed: number) => {
@@ -74,14 +76,15 @@ function createEngine(force: boolean) {
     dispose() {
       cancelAnimationFrame(request)
       document.removeEventListener('visibilitychange', wake)
+      // The drawing area goes first. Chrome warns when parts that it is still preparing are deleted one by one.
+      renderer.forceContextLoss()
       disposeKit()
       renderer.dispose()
-      renderer.forceContextLoss()
     },
   }
 }
 
-export function createView({ canvas, tags, scenery, reduced, force, failed }: ViewOptions) {
+export function createView({ canvas, tags, scenery, reduced, force, failed, shown }: ViewOptions) {
   const shared = engine ??= createEngine(force)
   const { renderer, scene, camera } = shared
   const { object, view, labels = [] } = scenery
@@ -142,7 +145,6 @@ export function createView({ canvas, tags, scenery, reduced, force, failed }: Vi
       scene.remove(object)
       // Phones take 3D away while another app is open. The last picture stays until it comes back.
       if (renderer.getContext().isContextLost()) { if (!drawn) failed(); return false }
-      drawn = true
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
       context.clearRect(0, 0, w, h)
       // WebGL counts from the bottom, so the picture sits at the lower edge of the shared area.
@@ -153,6 +155,7 @@ export function createView({ canvas, tags, scenery, reduced, force, failed }: Vi
         spot.applyMatrix4(object.matrixWorld).project(camera)
         nodes[i]!.style.transform = `translate(${((spot.x + 1) / 2 * width).toFixed(1)}px,${((1 - spot.y) / 2 * height).toFixed(1)}px) translate(-50%,-50%)`
       })
+      if (!drawn) { drawn = true; shown?.() }
       const settled = before === [interest, spin, leanX, leanY].join()
       return !settled || !!greeting || (moving && (now - touched < 20000 || goal > 0 && !over))
     },

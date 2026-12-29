@@ -3,7 +3,7 @@
     <div class="col-md-6">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-1'">Title</label>
-        <input :id="prefix + '-1'" :value="modelValue.title" @input="set('title', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Project title" />
+        <input :id="prefix + '-1'" :value="modelValue.title" maxlength="150" @input="set('title', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Project title" />
       </div>
     </div>
     <div class="col-md-6">
@@ -23,66 +23,66 @@
 
     <div class="col-md-6">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-4'">Web address name <span class="admin-hint">/portfolio/this-part. Leave empty to use the title</span></label>
-        <input :id="prefix + '-4'" :value="modelValue.slug" @input="set('slug', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="azure-devops-mcp-server" />
+        <label class="admin-label" :for="prefix + '-4'">Web address name <span class="admin-hint">/portfolio/this-part. Leave empty to use the title. Old links lead to a new name</span></label>
+        <input :id="prefix + '-4'" :value="modelValue.slug" maxlength="90" @input="set('slug', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="azure-devops-mcp-server" />
       </div>
     </div>
     <div class="col-md-4">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-5'">Employer or client <span class="admin-hint">shown only when it starts with an employer from Experience, such as "Company, internal tool"</span></label>
-        <input :id="prefix + '-5'" :value="modelValue.client" @input="set('client', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Company, internal tooling" />
+        <input :id="prefix + '-5'" :value="modelValue.client" maxlength="5000" @input="set('client', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="Company, internal tooling" />
       </div>
     </div>
     <div class="col-md-2">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-6'">Year</label>
-        <input :id="prefix + '-6'" :value="modelValue.year" @input="set('year', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="2025" />
+        <input :id="prefix + '-6'" :value="modelValue.year" maxlength="5000" @input="set('year', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="2025" />
       </div>
     </div>
 
     <div class="col-12">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-7'">Stack</label>
-        <input :id="prefix + '-7'" :value="modelValue.tools" @input="set('tools', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="TypeScript, Node.js, Azure DevOps REST API" />
+        <input :id="prefix + '-7'" :value="modelValue.tools" maxlength="5000" @input="set('tools', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="TypeScript, Node.js, Azure DevOps REST API" />
       </div>
     </div>
 
     <div class="col-12">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-8'">Summary <span class="admin-hint">one line, shown on the work index card</span></label>
-        <input :id="prefix + '-8'" :value="modelValue.summary" @input="set('summary', ($event.target as HTMLInputElement).value)" class="admin-input" />
+        <input :id="prefix + '-8'" :value="modelValue.summary" maxlength="5000" @input="set('summary', ($event.target as HTMLInputElement).value)" class="admin-input" />
       </div>
     </div>
 
     <div class="col-12">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-9'">The problem</label>
-        <textarea :id="prefix + '-9'" :value="modelValue.problem" @input="set('problem', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="3" placeholder="What was broken, slow, or missing before this existed?"></textarea>
+        <textarea :id="prefix + '-9'" :value="modelValue.problem" maxlength="5000" @input="set('problem', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="3" placeholder="What was broken, slow, or missing before this existed?"></textarea>
       </div>
     </div>
     <div class="col-12">
       <div class="admin-form-group">
-        <label class="admin-label" :for="prefix + '-10'">What I built</label>
-        <textarea :id="prefix + '-10'" :value="modelValue.approach" @input="set('approach', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="4" placeholder="The design decisions and what you actually shipped."></textarea>
+        <label class="admin-label" :for="prefix + '-10'">What I built <span class="admin-hint">an empty line starts a new paragraph</span></label>
+        <textarea :id="prefix + '-10'" :value="modelValue.approach" maxlength="5000" @input="set('approach', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="4" placeholder="The design decisions and what you actually shipped."></textarea>
       </div>
     </div>
     <div class="col-12">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-11'">Outcome <span class="admin-hint">use anonymized outcomes and approved metrics only</span></label>
-        <textarea :id="prefix + '-11'" :value="modelValue.outcome" @input="set('outcome', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="2"></textarea>
+        <textarea :id="prefix + '-11'" :value="modelValue.outcome" maxlength="5000" @input="set('outcome', ($event.target as HTMLTextAreaElement).value)" class="admin-input" rows="2"></textarea>
       </div>
     </div>
 
     <div class="col-md-6">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-12'">Live URL <span class="admin-hint">link to the running project</span></label>
-        <input :id="prefix + '-12'" :value="modelValue.previewUrl" @input="set('previewUrl', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="https://..." />
+        <input :id="prefix + '-12'" :value="modelValue.previewUrl" maxlength="1500" @input="set('previewUrl', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="https://..." />
       </div>
     </div>
     <div class="col-md-6">
       <div class="admin-form-group">
         <label class="admin-label" :for="prefix + '-13'">Repository URL</label>
-        <input :id="prefix + '-13'" :value="modelValue.repoUrl" @input="set('repoUrl', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="https://github.com/..." />
+        <input :id="prefix + '-13'" :value="modelValue.repoUrl" maxlength="1500" @input="set('repoUrl', ($event.target as HTMLInputElement).value)" class="admin-input" placeholder="https://github.com/..." />
       </div>
     </div>
 

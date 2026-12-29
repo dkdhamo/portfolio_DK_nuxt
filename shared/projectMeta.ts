@@ -18,12 +18,16 @@ const known: Record<string, ProjectMeta> = {
   'multi-vendor-ecommerce': { category: 'Web', context: 'E-commerce', model: 'storefront' },
 }
 
-/** True when `public/img/scenes` holds a still picture of this project's homepage scene. */
+type Named = { former?: string[] } | null | undefined
+/** The name this file knows a project by. A project keeps its model, category and steps when its web address changes. */
+export const originOf = (slug: string, saved?: Named) => [slug, ...(saved?.former ?? [])].find(name => Object.hasOwn(known, name)) ?? slug
+
+/** True when `public/img/stills` holds a still picture of this project's homepage scene. */
 export const hasPicture = (slug: string, model: ProjectModel) => Object.hasOwn(known, slug) && known[slug]!.model === model
 
 /** Values saved in the admin win. The rest keeps older projects working. */
-export function projectMeta(slug: string, projectType: string, saved?: { category?: string; context?: string; model?: ProjectModel | '' } | null): ProjectMeta {
-  const base = Object.hasOwn(known, slug) ? known[slug]!
+export function projectMeta(slug: string, projectType: string, saved?: { category?: string; context?: string; model?: ProjectModel | ''; former?: string[] } | null): ProjectMeta {
+  const name = originOf(slug, saved), base = Object.hasOwn(known, name) ? known[name]!
     : { category: projectType || 'Other', context: projectType || 'Project', model: 'stack' as const }
   return {
     category: saved?.category?.trim() || base.category,

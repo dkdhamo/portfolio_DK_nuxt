@@ -2,43 +2,53 @@
   <div>
     <div class="an-header">
       <h1 class="admin-title" style="margin-bottom:0;">Analytics</h1>
-      <div class="an-range">
+      <div class="an-range" role="group" aria-label="Time to show">
         <button
           v-for="opt in ranges"
           :key="opt"
+          type="button"
           class="an-range__btn"
-          :class="{ active: days === opt }"
+          :aria-pressed="days === opt"
           @click="days = opt"
         >
-          {{ opt }}d
+          {{ opt }} days
         </button>
       </div>
     </div>
 
+    <div v-if="error" class="admin-alert-error" role="alert">
+      <p>The statistics could not be loaded, so there are no numbers here. Check that you are signed in.</p>
+      <button type="button" class="admin-btn admin-btn-secondary" :disabled="loading" @click="refresh()">Try again</button>
+    </div>
+    <div v-else class="an-body" :aria-busy="loading">
     <!-- Summary -->
     <div class="row">
       <div class="col-6 col-xl-3">
         <div class="an-tile">
-          <div class="an-tile__label">Unique visitors</div>
+          <div class="an-tile__label">Daily visitors</div>
           <div class="an-tile__value">{{ fmt(totals.visitors) }}</div>
+          <div class="an-tile__note">Someone who comes on two days counts twice</div>
         </div>
       </div>
       <div class="col-6 col-xl-3">
         <div class="an-tile">
           <div class="an-tile__label">Page views</div>
           <div class="an-tile__value">{{ fmt(totals.views) }}</div>
+          <div class="an-tile__note">Every opened page</div>
         </div>
       </div>
       <div class="col-6 col-xl-3">
         <div class="an-tile">
-          <div class="an-tile__label">Tracked clicks</div>
+          <div class="an-tile__label">Clicks</div>
           <div class="an-tile__value">{{ fmt(totals.clicks) }}</div>
+          <div class="an-tile__note">Resume, contact, case studies, other sites</div>
         </div>
       </div>
       <div class="col-6 col-xl-3">
         <div class="an-tile">
-          <div class="an-tile__label">Avg load time</div>
-          <div class="an-tile__value">{{ totals.avgLoadMs ? (totals.avgLoadMs / 1000).toFixed(2) + 's' : '—' }}</div>
+          <div class="an-tile__label">Average load time</div>
+          <div class="an-tile__value">{{ totals.avgLoadMs ? (totals.avgLoadMs / 1000).toFixed(2) + ' s' : '—' }}</div>
+          <div class="an-tile__note">On the visitors’ own devices</div>
         </div>
       </div>
     </div>
@@ -47,19 +57,17 @@
     <div class="admin-card">
       <h2 class="admin-section-title" style="margin-top:0;">
         Per day
-        <span class="admin-hint">bars are page views · line markers are unique visitors</span>
+        <span class="admin-hint">bars are page views, lines are visitors, days in Indian time</span>
       </h2>
 
-      <div v-if="!maxViews" class="an-empty">
-        No visits recorded yet in this range. Data starts collecting as soon as this is deployed.
-      </div>
+      <div v-if="!maxViews" class="an-empty">No visits in this time.</div>
 
       <div v-else class="an-chart-wrap">
         <svg
           class="an-chart"
           :viewBox="`0 0 ${chartW} ${chartH}`"
           role="img"
-          :aria-label="`Page views per day for the last ${days} days`"
+          :aria-label="`Page views per day for the last ${series.length} days. The highest day is ${busiest?.day} with ${busiest?.views} views.`"
           preserveAspectRatio="none"
         >
           <line
@@ -109,6 +117,7 @@
               <span class="an-bar__count">{{ fmt(row.count) }}</span>
             </li>
           </ul>
+          <p v-if="panel.tags" class="an-note">Do you want to see how often one of your own links is used? End it with a name, for example <code class="an-tag">?utm_source=resume</code> in your resume. Its visits are then listed as “resume”.</p>
         </div>
       </div>
     </div>
@@ -117,44 +126,23 @@
     <div class="admin-card">
       <h2 class="admin-section-title" style="margin-top:0;">
         Recent activity
-        <span class="admin-hint">latest 100 events, newest first</span>
+        <span class="admin-hint">newest first</span>
       </h2>
       <div v-if="!recent.length" class="an-empty">Nothing yet.</div>
       <div v-else class="admin-table-wrap">
-        <table class="admin-table wide">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Event</th>
-              <th>Page</th>
-              <th>Location</th>
-              <th>Device</th>
-              <th>Browser / OS</th>
-              <th>Screen</th>
-              <th>Referrer</th>
-              <th>Lang / TZ</th>
-              <th>Load</th>
-            </tr>
-          </thead>
+        <table class="admin-table">
+          <thead><tr><th>When</th><th>What</th><th>From</th><th>Device</th></tr></thead>
           <tbody>
-            <tr v-for="e in recent" :key="e.id">
-              <td data-label="When">{{ when(e.createdAt) }}</td>
-              <td data-label="Event">
-                <span class="an-pill" :class="e.eventType === 'click' ? 'an-pill--click' : ''">
-                  {{ e.eventType === 'click' ? e.target || 'click' : 'view' }}
-                </span>
-              </td>
-              <td data-label="Page">{{ e.path }}</td>
-              <td data-label="Location">{{ [e.city, e.country].filter(Boolean).join(', ') || '—' }}</td>
-              <td data-label="Device">{{ e.deviceType || '—' }}</td>
-              <td data-label="Browser / OS">{{ [e.browser, e.browserVersion].filter(Boolean).join(' ') }} / {{ e.os || '—' }}</td>
-              <td data-label="Screen">{{ e.screenWidth ? `${e.screenWidth}×${e.screenHeight}` : '—' }}</td>
-              <td data-label="Referrer">{{ e.referrerHost || 'direct' }}</td>
-              <td data-label="Lang / TZ">{{ [e.language, e.timezone].filter(Boolean).join(' · ') || '—' }}</td>
-              <td data-label="Load">{{ e.loadTimeMs ? (e.loadTimeMs / 1000).toFixed(2) + 's' : '—' }}</td>
+            <tr v-for="e in showAll ? recent : recent.slice(0, 20)" :key="e.id">
+              <td>{{ atHome(e.createdAt) }}</td>
+              <td v-if="e.eventType === 'click'"><span class="an-pill an-pill--click">Clicked</span> {{ describeClick(e.target) }}<small>on {{ e.path }}</small></td>
+              <td v-else><span class="an-pill">Opened</span> {{ e.path }}</td>
+              <td>{{ [e.city, e.country && countryName(e.country)].filter(Boolean).join(', ') || 'Unknown place' }}<small v-if="e.source">{{ e.source === 'direct' ? 'typed in or from an app' : 'through ' + e.source }}</small></td>
+              <td>{{ [e.browser, e.browserVersion, e.os && 'on ' + e.os].filter(Boolean).join(' ') || 'Unknown device' }}<small>{{ details(e) }}</small></td>
             </tr>
           </tbody>
         </table>
+        <button v-if="recent.length > 20" type="button" class="admin-btn admin-btn-secondary an-more" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Show only the latest 20' : `Show all ${recent.length}` }}</button>
       </div>
     </div>
 
@@ -162,26 +150,34 @@
       Cookie-free and no permission prompts: no cookie is set, no IP address is stored, and
       visitors are counted with a salted hash that changes every day, so the same person is
       not traceable across days. Location is city-level from the CDN, never GPS. Bots are
-      filtered out and <code>/admin</code> is never recorded.
+      filtered out, <code>/admin</code> is never recorded, and your own visits do not count
+      while you are signed in here.
     </p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { atHome } from '#shared/time'
+import { describeClick } from '#shared/activity'
+
 definePageMeta({ layout: 'admin' })
-useHead({ title: 'Analytics – Admin' })
+useHead({ title: 'Analytics · DK Studio' })
 
 const ranges = [7, 30, 90]
 const days = ref(30)
 
-const { data } = await useFetch(() => `/api/admin/analytics?days=${days.value}`, {
+const { data, error, refresh, status } = await useFetch(() => `/api/admin/analytics?days=${days.value}`, {
   watch: [days],
 })
+const loading = computed(() => status.value === 'pending')
 
 const series = computed<{ day: string; views: number; visitors: number }[]>(() => (data.value as any)?.series ?? [])
 const totals = computed(() => (data.value as any)?.totals ?? { views: 0, clicks: 0, visitors: 0, avgLoadMs: null })
 const breakdowns = computed(() => (data.value as any)?.breakdowns ?? {})
 const recent = computed(() => (data.value as any)?.recent ?? [])
+const showAll = ref(false)
+const details = (e: any) => [e.deviceType, e.screenWidth && `${e.screenWidth}×${e.screenHeight}`, e.language, e.timezone, e.loadTimeMs && `loaded in ${(e.loadTimeMs / 1000).toFixed(2)} s`].filter(Boolean).join(', ')
 
 // ── Chart geometry ────────────────────────────────────────────
 // Plain SVG rather than a charting library — this is a bar chart with one
@@ -192,6 +188,7 @@ const barGap = 4
 const barW = barStep - barGap
 const chartW = computed(() => Math.max(series.value.length * barStep, 1))
 const maxViews = computed(() => Math.max(...series.value.map((d: any) => d.views), 0))
+const busiest = computed(() => series.value.find(d => d.views === maxViews.value))
 
 function barH(v: number) {
   if (!maxViews.value) return 0
@@ -210,16 +207,17 @@ const yTicks = computed(() => {
 const panels = computed(() => [
   { title: 'Top pages', rows: breakdowns.value.pages ?? [] },
   {
-    title: 'Referrers',
+    title: 'Where visits come from',
     rows: breakdowns.value.referrers ?? [],
-    format: (v: string) => v || 'Direct / typed in',
+    format: (v: string) => v || 'Typed in, or an app that does not say',
+    tags: true,
   },
   {
     title: 'Countries',
     rows: breakdowns.value.countries ?? [],
     format: (v: string) => (v ? countryName(v) : 'Unknown'),
   },
-  { title: 'Clicked links', rows: breakdowns.value.clickTargets ?? [] },
+  { title: 'Clicked links', rows: breakdowns.value.clickTargets ?? [], format: describeClick },
   { title: 'Devices', rows: breakdowns.value.devices ?? [] },
   { title: 'Browsers', rows: breakdowns.value.browsers ?? [] },
   { title: 'Operating systems', rows: breakdowns.value.operatingSystems ?? [] },
@@ -247,15 +245,6 @@ function countryName(code: string) {
   }
 }
 
-function when(ts: number | string) {
-  const d = new Date(ts)
-  return d.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 </script>
 
 <style scoped>
@@ -269,15 +258,20 @@ function when(ts: number | string) {
 }
 .an-range { display: flex; gap: 6px; }
 .an-range__btn {
-  border: 1px solid #ddd;
+  border: 1px solid #bfd2cb;
   background: #fff;
-  color: #555;
-  border-radius: 6px;
+  color: #274b43;
+  border-radius: 8px;
+  min-height: 44px;
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
-.an-range__btn.active { background: #1a1a2e; border-color: #1a1a2e; color: #fff; }
+.an-range__btn[aria-pressed=true] { background: #12473e; border-color: #12473e; color: #fff; }
+.an-body { transition: opacity .15s; }
+.an-body[aria-busy=true] { opacity: .55; }
+.admin-alert-error p { margin: 0 0 10px; }
 
 .an-tile {
   background: #fff;
@@ -286,20 +280,18 @@ function when(ts: number | string) {
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   margin-bottom: 24px;
 }
-.an-tile__label {
-  font-size: 12px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: #52645f;
-}
-.an-tile__value { font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 4px; }
+.row > div:has(> .an-tile) { display: flex; }
+.an-tile { flex: 1; }
+.an-tile__label { font-size: 14px; font-weight: 600; color: #3a554e; }
+.an-tile__value { font-size: 28px; font-weight: 700; color: #133d36; margin-top: 4px; }
+.an-tile__note { font-size: 12px; line-height: 1.4; color: #52645f; }
 
 .an-chart-wrap { overflow-x: auto; }
 .an-chart { width: 100%; min-width: 0; height: 160px; display: block; }
 .an-chart__grid { stroke: #eee; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.an-chart__bar { fill: #1a1a2e; }
-.an-chart__bar:hover { fill: #4a4a8e; }
-.an-chart__visitors { fill: #fa5b0f; }
+.an-chart__bar { fill: #1d5a4e; }
+.an-chart__bar:hover { fill: #2f7f70; }
+.an-chart__visitors { fill: var(--brand); }
 .an-chart__axis {
   display: flex;
   justify-content: space-between;
@@ -323,7 +315,7 @@ function when(ts: number | string) {
 .an-bar__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(26, 26, 46, 0.08);
+  background: #dcebe5;
   border-radius: 4px;
 }
 .an-bar__label {
@@ -337,12 +329,12 @@ function when(ts: number | string) {
 
 .an-pill {
   display: inline-block;
-  background: #eef;
-  color: #334;
+  background: #e2f1eb;
+  color: #1d4a40;
   border-radius: 20px;
   padding: 2px 10px;
-  font-size: 11px;
-  white-space: nowrap;
+  margin-right: 4px;
+  font-size: 12px;
 }
 .an-pill--click { background: #fdece3; color: #a8410b; }
 
@@ -355,15 +347,17 @@ function when(ts: number | string) {
   margin-top: 4px;
 }
 .an-note code { background: #eee; padding: 1px 5px; border-radius: 3px; }
-.an-pill { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.an-bars + .an-note { margin: 12px 0 0; }
+.an-more { margin-top: 14px; }
 .an-note code { white-space:normal; overflow-wrap:anywhere; }
+.an-note .an-tag { white-space:nowrap; }
 .an-header { gap:8px; }
 .an-range { flex-wrap:wrap; }
 @media(max-width:640px) {
   .row { margin-inline:-6px; }
   .row > div { padding-inline:6px; }
   .an-tile { padding:12px; margin-bottom:12px; }
-  .an-tile__label { font-size:11px; letter-spacing:.4px; }
+  .an-tile__label { font-size:13px; }
   .an-tile__value { font-size:22px; }
 }
 </style>

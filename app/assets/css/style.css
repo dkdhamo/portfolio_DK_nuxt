@@ -1,14 +1,21 @@
 /* Shared base. Pages keep their own styles in their components. */
 *, *::before, *::after { box-sizing: border-box; }
-html { overflow-x: hidden; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: 'DK Archivo', Arial, sans-serif; font-size: 1rem; line-height: 1.6; color: #fbf9f5; background: var(--page, #0d1a17); }
 button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 img, svg { vertical-align: middle; }
+/* Line breaks and empty lines typed in the admin show on the page. Every other rule wins over this one. */
+:where(.public-site p, .public-site dd) { white-space: pre-line; }
+/* No single word on a last line, in browsers that know how. */
+:where(.public-site p, .public-site dd, .public-site li) { text-wrap: pretty; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--brand, #ffb400); outline-offset: 3px; border-radius: 3px; }
 
 .page-fade-enter-active, .page-fade-leave-active { transition: opacity .15s ease; }
 .page-fade-enter-from, .page-fade-leave-to { opacity: 0; }
+/* The next page is on its way, see plugins/loading.client.ts. */
+.loading::before { content: ''; position: fixed; z-index: 90; inset: 0 0 auto; border-top: 3px solid var(--brand, #137e70); transform-origin: left; animation: loading 10s cubic-bezier(0, .6, .2, 1) both; }
+@keyframes loading { from { transform: scaleX(.05); } to { transform: scaleX(.94); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -23,14 +30,24 @@ img, svg { vertical-align: middle; }
     color: #16211f !important; background: none !important; border-color: #c9cfcb !important; box-shadow: none !important;
     animation: none !important; transition: none !important;
   }
-  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .moves, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
+  .public-site :is(.masthead, .skip-link, .scroll-top-btn, nav, form, button, canvas, .still, .stage, .view, .scene-view, .model-view, .model, .trace, .stages, .cs-back, .read, .hint, .study-jumps, .cs-next__link, .main, .onward, .receipt, .next, .dial, .fates, .result, .answer, .questions, .crew, .walk) { display: none !important; }
   .public-site .stop .note { display: none !important; }
+  /* Links inside the site lead nowhere on paper. The email address and the profiles stay. */
+  .public-site .stop :is(.more a, .picks a):not([href^='http']), .public-site .moves > :not([href^='mailto:']) { display: none !important; }
+  .public-site .moves { margin: 0 !important; }
+  .public-site .moves a { min-height: 0 !important; margin-top: 3mm; padding: 0 !important; border: 0 !important; }
+  /* On its own, because a browser that does not know :has() skips the whole rule. */
+  .public-site .more:not(:has([href^='http'])) { display: none !important; }
+  /* The small search in a case study is only useful on a screen. */
+  .public-site .story section:has(> .lab) { display: none !important; }
   /* These buttons are headings, so they stay as text. */
   .public-site :is(.groups, .picks) button { display: block !important; min-height: 0 !important; padding: 0 !important; }
   .public-site :is(.about-page, .study, .journey, .contact-page) { margin: 0 !important; }
-  .public-site :is(.who, .skills, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
+  .public-site :is(.who, .skills, .inner, .path, .work, .story, .architecture, .study > header, .contact-page, .gallery, .stop, .panel, .groups li, .copy, .outcome) { padding: 0 !important; }
   .public-site :is(.inner, .work, .story, .gallery, .contact-page, .panel, p) { max-width: none !important; }
   .public-site :is(.skills .inner, .architecture .inner, .study > header, .contact-page, .collection, .pf-card, .stop, .story section) { display: block !important; min-height: 0 !important; }
+  /* Round corners would cut the first letter now that the text starts at the edge. */
+  .public-site :is(.pf-card, .outcome) { border-radius: 0 !important; overflow: visible !important; }
   .public-site .panel { width: auto !important; min-height: 0 !important; }
   .public-site :is(.impact, .skills, .path, .architecture, .story, .gallery, .stop, .path section, .story section, .collection > li) { margin-top: 8mm !important; }
   .public-site h1 { font-size: 25pt !important; }
@@ -41,16 +58,19 @@ img, svg { vertical-align: middle; }
   .public-site .groups li { margin-top: 3mm; }
   .public-site .story p { margin-top: 2mm !important; }
   .public-site .picks button small { margin-left: 3mm; }
-  .public-site :is(h1, h2, h3) { break-after: avoid; }
+  .public-site :is(h1, h2, h3) { break-after: avoid; max-width: none !important; }
+  .public-site .kicker { break-after: avoid; }
   .public-site :is(li, dl > div, .gallery img, .portrait) { break-inside: avoid; }
   .public-site .who .intro { grid-template-columns: 1fr 34mm !important; }
-  .public-site .portrait { width: 34mm !important; order: 0 !important; justify-self: end !important; }
+  .public-site .portrait { width: 34mm !important; justify-self: end !important; }
   .public-site .path ol > li { grid-template-columns: 42mm 1fr !important; padding-block: 4mm !important; }
   .public-site .points { gap: 1mm !important; margin-top: 2mm !important; }
   .public-site .points li::before { background: none; border: 4px solid #16211f; }
   .public-site .architecture :is(.details p, .details strong) { display: revert !important; }
   .public-site :is(.links li, .links a, .channels a, .more a) { min-height: 0 !important; }
   .public-site a { text-decoration: none !important; }
-  .public-site :is(.links, .channels) a[href^='http']::after { content: '(' attr(href) ')'; margin-left: 1.5mm; font-weight: 400; }
+  /* Arrows lead nowhere on paper. */
+  .public-site a > [aria-hidden] { display: none !important; }
+  .public-site :is(.links, .channels, .more) a[href^='http']::after { content: '(' attr(href) ')'; margin-left: 1.5mm; font-weight: 400; }
   .public-site .site-footer { margin-top: 8mm; padding: 3mm 0 0 !important; font-size: 9pt; }
 }

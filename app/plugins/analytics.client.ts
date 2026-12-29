@@ -9,6 +9,8 @@
  * Sends are fire-and-forget: analytics must never delay navigation or throw
  * into the page.
  */
+import { START_LOCATION } from 'vue-router'
+
 export default defineNuxtPlugin(() => {
   // Previews inside the admin are not visits.
   if (window.parent !== window) return
@@ -22,7 +24,6 @@ export default defineNuxtPlugin(() => {
     const url = new URL(window.location.href)
 
     return {
-      referrer: document.referrer || '',
       utmSource: url.searchParams.get('utm_source') || '',
       utmMedium: url.searchParams.get('utm_medium') || '',
       utmCampaign: url.searchParams.get('utm_campaign') || '',
@@ -68,17 +69,13 @@ export default defineNuxtPlugin(() => {
     }).catch(() => {})
   }
 
-  function trackPageview(path: string) {
-    // Wait for load so loadTimeMs is populated on the first view.
-    if (document.readyState === 'complete') {
-      send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() })
-    } else {
-      window.addEventListener(
-        'load',
-        () => send({ eventType: 'pageview', path, loadTimeMs: loadTimeMs() }),
-        { once: true },
-      )
-    }
+  /** The first view waits until the page has loaded. The browser knows how long that took only after its "load" event has ended. */
+  function trackPageview(path: string, waited = true) {
+    // It counts when someone sees it. Chrome loads a page in advance while its address is still being typed, and a tab in the background may never be looked at.
+    if (document.hidden) return document.addEventListener('visibilitychange', () => trackPageview(path, false), { once: true })
+    const report = () => setTimeout(() => send({ eventType: 'pageview', path, referrer: document.referrer, loadTimeMs: waited ? loadTimeMs() : null }))
+    if (document.readyState === 'complete') report()
+    else window.addEventListener('load', report, { once: true })
   }
 
   /** Work out what a click means, or null if it isn't worth recording. */
@@ -92,7 +89,7 @@ export default defineNuxtPlugin(() => {
     const href = link.getAttribute('href') || ''
     if (!href || href.startsWith('#')) return null
 
-    if (/\.pdf($|\?)/i.test(href) || href.includes('/assets/resume/')) return 'cv_download'
+    if (/\.pdf($|\?)/i.test(href) || href === '/resume') return 'cv_download'
     if (href.startsWith('mailto:')) return 'email_click'
     if (href.startsWith('tel:')) return 'phone_click'
 
@@ -114,20 +111,13 @@ export default defineNuxtPlugin(() => {
   // The admin panel is mine, not audience traffic.
   if (!isAdmin(path())) trackPageview(path())
 
-  // router.afterEach also fires for the initial route during hydration, which
-  // would double-count the very first view of every visit — the entry above
-  // already recorded it (and carries the load timing). Only report genuine
-  // client-side navigations after that.
-  let initialNavigationSeen = false
-
-  router.afterEach((to) => {
-    if (!initialNavigationSeen) {
-      initialNavigationSeen = true
-      return
-    }
-    if (isAdmin(to.path)) return
+  // Only another page is a new view. The router also reports the first page again,
+  // jumps to a part of the same page, and the filter on the projects page.
+  router.afterEach((to, from, failure) => {
+    if (failure || from === START_LOCATION || to.path === from.path || isAdmin(to.path)) return
+    // The browser keeps naming the site that led to the first page. A later page comes from the one before it.
     // Let the new page commit before recording it.
-    nextTick(() => send({ eventType: 'pageview', path: to.path }))
+    nextTick(() => send({ eventType: 'pageview', path: to.path, referrer: location.origin + from.path }))
   })
 
   document.addEventListener(

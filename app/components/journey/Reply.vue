@@ -12,11 +12,11 @@
       <small>{{ clock(total) }} on this page, most of it at {{ longest.label }}. Not saved or sent.</small>
     </div>
     <p class="more"><SiteBlocks group="connect">
-      <template #about><NuxtLink prefetch-on="interaction" to="/about">{{ copy.about }}</NuxtLink></template>
+      <template #about><NuxtLink prefetch-on="interaction" to="/about">{{ copy.about }}&nbsp;<span aria-hidden="true">→</span></NuxtLink></template>
       <template #linkedin><a v-if="linkedin" :href="linkedin" target="_blank" rel="noopener" data-track="social:linkedin">LinkedIn <span aria-hidden="true">↗</span></a></template>
       <template #github><a v-if="github" :href="github" target="_blank" rel="noopener" data-track="social:github">GitHub <span aria-hidden="true">↗</span></a></template>
     </SiteBlocks>
-      <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }} <span aria-hidden="true">↗</span></a></p>
+      <a v-for="link in links" :key="link.url" :href="link.url" target="_blank" rel="noopener">{{ link.label }}&nbsp;<span aria-hidden="true">↗</span></a></p>
   </JourneyStop>
 </template>
 

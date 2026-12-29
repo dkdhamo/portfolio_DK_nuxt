@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
-import { experience, hidden, highlights, skills } from '../database/schema'
+import { experience, hidden, highlights, personalInfo, skills } from '../database/schema'
 import { entryProblems, type EntryKind } from '../../shared/publishing'
 
 const tables = { skills, experience, highlights }
@@ -40,6 +40,15 @@ export async function publicEntries<K extends EntryKind>(kind: K) {
   return rows.filter(row => !skip.has(row.id))
 }
 
+/** The profile as it is saved, with the results visitors may see. */
+export async function fullProfile() {
+  const [info, highlights] = await Promise.all([
+    useDb().select().from(personalInfo).where(eq(personalInfo.id, 1)).get(),
+    publicEntries('highlights'),
+  ])
+  return { info, highlights }
+}
+
 const columns = { skills: ['name', 'category'], highlights: ['value', 'label'], experience: ['year', 'title', 'company', 'description', 'type'] }
 export function entryValues(kind: EntryKind, body: Record<string, unknown>) {
   const problems = entryProblems(kind, body)
@@ -47,7 +56,10 @@ export function entryValues(kind: EntryKind, body: Record<string, unknown>) {
   const fallback: Record<string, string> = { category: 'Other', type: 'work' }
   return Object.fromEntries(columns[kind].map(key => [key, String(body[key] ?? '').trim() || fallback[key] || ''])) as unknown as { name: string; category: string }
 }
-export const nextOrder = (table: Table) => sql<number>`(SELECT coalesce(max(sort_order), 0) + 1 FROM ${table})`
+/** The place of a new entry: the career is a list with the newest first, the other lists grow at the end. */
+export const placeOfNew = (kind: EntryKind) => kind === 'experience'
+  ? sql<number>`(SELECT coalesce(min(sort_order), 1) - 1 FROM ${entryTable(kind)})`
+  : sql<number>`(SELECT coalesce(max(sort_order), 0) + 1 FROM ${entryTable(kind)})`
 
 export function entryIds(body: unknown) {
   const ids = (body as { ids?: unknown } | null)?.ids

@@ -55,7 +55,7 @@ function start({ idle }: Content): Station {
   const object = group(plinth(tone), mark)
   let press = 0
   return {
-    object, tone, view: { turn: -.42, lift: .3, size: 7.8, height: 1.75 }, labels: [],
+    object, tone, view: { turn: -.42, lift: .3, size: 7.8, height: 1.5 }, labels: [],
     update(dt, time, pointer) {
       const goal = pointer ? 1 : 0
       press = ease(press, goal, dt)
@@ -338,10 +338,12 @@ function projects({ projects: list, chosen, idle }: Content): Station {
       goal += Math.round((turn - goal) / full) * full
       const next = ease(turn, goal, dt, 5)
       let moving = next !== turn
+      // The still picture has no project in front, so there all of them are larger.
+      const others = Number.isInteger(chosen()) ? .5 : .76
       turn = wheel.rotation.y = next
       models.forEach((model, i) => {
         const active = i === chosen(), hovered = pointer?.userData.act?.value === i
-        const size = ease(model.object.scale.x, active ? 1.12 : hovered ? .62 : .5, dt, 7)
+        const size = ease(model.object.scale.x, active ? 1.12 : hovered ? .62 : others, dt, 7)
         moving ||= size !== model.object.scale.x
         model.object.scale.setScalar(size)
         model.move?.(active || hovered ? 1 : 0, time)
@@ -366,7 +368,7 @@ function background({ roles }: Content): Station {
   })
   const flag = group(tube(.04, 1, ink.paper, [0, .5, 0]), box(.62, .38, .05, ink.request, [.33, .8, 0], .04, .3))
   if (steps.length) object.add(at(flag, (steps.length - 1) / 2 * width * 1.04 + .3, .76 + (steps.length - 1) * .85, -.6))
-  return { object, tone, view: { turn: -.38, lift: .42, size: 8, height: 1.35 }, labels, update: () => false }
+  return { object, tone, view: { turn: -.38, lift: .42, size: 8, height: 1.1 }, labels, update: () => false }
 }
 
 /** The visitor's capsule drops into the inbox and the flag goes up. Then the pencil starts a letter, as an invitation. */

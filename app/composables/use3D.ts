@@ -86,9 +86,15 @@ export function use3D(enabled: () => boolean = () => true, { quiet = false } = {
   onMounted(() => {
     const saved = read(preference)
     const hints = navigator as Navigator & { connection?: { saveData?: boolean } }
-    if (!enabled() || saved === 'off') return
+    // Browsers from before 2023 may not know the unit for the height of the scenes. Their pages stay with the pictures.
+    if (!CSS.supports('height', '1svh')) failed.value = true
+    const light = hints.connection?.saveData || (navigator.hardwareConcurrency || 4) <= 2
+    if (failed.value || !enabled() || saved === 'off' || (light && saved !== 'on')) {
+      // Nuxt would fetch the engine of the homepage in the next quiet moment (130 KB). This visit goes without it.
+      document.querySelector('template[data-nuxt-prefetch]')?.remove()
+      return
+    }
     force.value = saved === 'on'
-    if (saved !== 'on' && (hints.connection?.saveData || (navigator.hardwareConcurrency || 4) <= 2)) return
     // They switched it on themselves before, so there is nothing to wait for.
     if (force.value) return whenSeen(() => { wanted.value = !hung() })
     const signals = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown', 'scroll'] as const

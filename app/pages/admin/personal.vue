@@ -49,7 +49,7 @@ const parts: { title: string; portrait?: boolean; fields: Field[] }[] = [
     { key: 'title', label: 'Role', hint: 'one role, without commas', max: 100 },
     { key: 'currentRole', label: 'Current role', hint: 'above the bio on About', max: 300 },
     { key: 'focus', label: 'Focus', hint: 'introduction on the homepage and About', max: 280, rows: 3 },
-    { key: 'bio', label: 'Bio', hint: 'on About', max: 5000, rows: 6 },
+    { key: 'bio', label: 'Bio', hint: 'on About. An empty line starts a new paragraph', max: 5000, rows: 6 },
   ] },
   { title: 'Contact details', fields: [
     { key: 'contactEmail', label: 'Public email', hint: 'homepage and Contact', max: 254, type: 'email' },
@@ -61,7 +61,7 @@ const parts: { title: string; portrait?: boolean; fields: Field[] }[] = [
   ] },
 ]
 const keys = ['profileImageUrl', ...parts.flatMap(part => part.fields.map(field => field.key))]
-const { data, refresh, error } = await useFetch('/api/content/personal')
+const { data, refresh, error } = await useFetch('/api/admin/personal')
 const shown = computed(() => data.value?.highlights ?? [])
 const saved = computed(() => (data.value?.info ?? {}) as Record<string, unknown>)
 const pick = (values: Record<string, unknown>) => Object.fromEntries(keys.map(key => [key, String(values[key] ?? '')]))

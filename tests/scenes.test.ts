@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { projectScenes, stepAt, validScenes } from '../shared/scenes'
 import { defaultHome, upgradeHome, validHome } from '../shared/home'
-import { defaultStops } from '../shared/journey'
+import { defaultStops, defaultWorld, drawnSteps, outdatedStills } from '../shared/journey'
 import { visible } from '../shared/layout'
-import { walkthroughs } from '../shared/architecture'
+import { asDrawn, walkthroughs } from '../shared/architecture'
+import { careerSteps } from '../shared/career'
 
 const projects = ['a', 'online-exam-platform', 'b']
 const all = ['search', 'workers', 'tests', 'ai']
@@ -35,6 +36,21 @@ test('picking a part goes to its next step, then back to its first', () => {
   const trace = [0, 1, 2, 1, 0].map(stage => ({ stage }))
   assert.equal(stepAt(trace, 0, 1), 1); assert.equal(stepAt(trace, 1, 1), 3); assert.equal(stepAt(trace, 3, 1), 1)
 })
+test('a still picture never shows a number, employer or part that the admin has changed', () => {
+  const career = careerSteps([
+    { type: 'work', company: 'TransPerfect, Chennai', year: 'May 2025 – Present' }, { type: 'work', company: 'Codingmart Technologies, Coimbatore', year: '' },
+    { type: 'education', company: 'Sri Krishna College of Technology, Coimbatore', year: '' },
+  ])
+  assert.deepEqual(career, drawnSteps); assert.deepEqual(outdatedStills(defaultWorld, career), [])
+  assert.deepEqual(outdatedStills({ ...defaultWorld, tested: 5000, enabled: false }, career), [], 'these two are not in a picture')
+  assert.deepEqual(outdatedStills({ ...defaultWorld, limit: 2048 }, career), ['search']); assert.deepEqual(outdatedStills({ ...defaultWorld, values: 9_000_000 }, career), ['search'])
+  assert.deepEqual(outdatedStills({ ...defaultWorld, people: 3000 }, ['Next employer', ...career]), ['tests', 'background']); assert.deepEqual(outdatedStills(defaultWorld, []), ['background'])
+  for (const name of ['search', 'tests', 'background']) for (const end of ['-plain', '-plain-phone']) assert.ok(existsSync(`public/img/stills/${name}${end}.webp`), name + end)
+  const slug = 'rag-knowledge-assistant', flow = structuredClone(walkthroughs[slug]!)
+  assert.ok(asDrawn(slug, flow)); assert.ok(!asDrawn(slug)); assert.ok(!asDrawn('new-project', flow))
+  flow.stages[1].detail = 'Another text'; assert.ok(asDrawn(slug, flow))
+  flow.stages[1].label = 'Another part'; assert.ok(!asDrawn(slug, flow))
+})
 test('every built-in project scene has its still picture', () => {
-  for (const slug of Object.keys(walkthroughs)) for (const end of ['', '-tint']) assert.ok(existsSync(`public/img/scenes/project-${slug}${end}.webp`), slug + end)
+  for (const slug of Object.keys(walkthroughs)) for (const end of ['', '-phone']) assert.ok(existsSync(`public/img/stills/project-${slug}${end}.webp`), slug + end)
 })

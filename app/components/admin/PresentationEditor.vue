@@ -11,7 +11,7 @@
         <label>Category for the filter<input v-model="value.category" maxlength="24" class="admin-input" :placeholder="defaults.category" /></label>
         <label>Type of work<input v-model="value.context" maxlength="32" class="admin-input" :placeholder="defaults.context" /></label>
       </div>
-      <StillPicture role="img" aria-label="Model preview" class="shape" :name="'model-' + shown" :width="320" :height="260" :style="{ background: modelSky(shown) }" />
+      <StillPicture role="img" aria-label="Model preview" class="shape" :name="'model-' + shown" :width="512" :height="384" :style="{ background: modelSky(shown) }" />
     </div>
   </details>
   <details class="editor">
@@ -61,7 +61,7 @@ import { validFlow, type Presentation } from '#shared/publishing'
 import { moduleNames, walkthrough } from '#shared/architecture'
 import { modelNames, projectMeta } from '#shared/projectMeta'
 const props = defineProps<{ value: Presentation; slug: string; projectType: string }>()
-const defaults = computed(() => projectMeta(props.slug, props.projectType))
+const defaults = computed(() => projectMeta(props.slug, props.projectType, { former: props.value.former }))
 const shown = computed(() => props.value.model || defaults.value.model)
 const flow = computed(() => props.value.flow)
 const models = moduleNames

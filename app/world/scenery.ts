@@ -98,7 +98,7 @@ export function walkScenery(stages: { label: string; model: Module }[], toneName
   const rise = [0, 0, 0]
   return {
     object: group(base, ...tracks, ...parts, token),
-    view: { turn: 0, lift: .5, size: 8.8, height: .75 },
+    view: { turn: 0, lift: .5, size: 8.8, height: .35 },
     labels: stages.map((stage, i) => ({ text: stage.label, at: new Vector3(spots[i]!.x, 2.7, spots[i]!.z) })),
     update(dt, _, __, hovered) {
       let moving = walk.progress < 1
@@ -145,7 +145,7 @@ export function pileScenery(layers: { label: string; count: number }[], toneName
   const total = layers.length * step
   return {
     object: group(at(plinth(tone, 3.5), 0, 0, 0), ...slabs, token),
-    view: { turn: -.42, lift: .3, size: Math.max(7, total * 1.72), height: total / 2 - .12 },
+    view: { turn: -.42, lift: .3, size: Math.max(7, total * 1.72), height: total / 2 - .35 },
     labels: layers.map((layer, i) => ({ text: layer.label, at: new Vector3(-1.15, height(i), depth / 2 + .1), part: slabs[i] })),
     update(dt, _, __, hovered) {
       let moving = false
@@ -212,7 +212,7 @@ export function mailScenery(letter: Letter): Scenery {
   let strokes = letter.strokes, refusals = letter.refusals, state = letter.state
   return {
     object: group(plinth(tone, 4.1), hold, post, pen, ...bits),
-    view: { turn: -.16, lift: .3, size: 8.4, height: 1.5 },
+    view: { turn: -.16, lift: .3, size: 8.8, height: 1.3 },
     labels: [{ text: 'My inbox', at: new Vector3(slot.x - .05, .62, slot.z + .75) }],
     update(dt, time, interest, hovered) {
       const before = Object.values(now).join() + filled.join()

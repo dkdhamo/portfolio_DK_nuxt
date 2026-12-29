@@ -1,6 +1,8 @@
 import { useDb } from '../../database/client'
 import { analyticsEvents } from '../../database/schema'
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, ne, sql } from 'drizzle-orm'
+import { dayAt, homeOffset, startOfDay } from '../../../shared/time'
+import { sourceName } from '../../../shared/activity'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -8,16 +10,20 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const days = Math.min(Math.max(parseInt(String(query.days ?? '30'), 10) || 30, 1), 365)
 
-  const since = new Date()
-  since.setUTCHours(0, 0, 0, 0)
-  since.setUTCDate(since.getUTCDate() - (days - 1))
+  const since = startOfDay(new Date(), days - 1)
+
+  /** Moving from page to page inside the site is not a visit from another site. */
+  const own = safeHost('https://' + getRequestHeader(event, 'host'))
 
   const db = useDb()
   const inRange = gte(analyticsEvents.createdAt, since)
 
   // created_at is stored as a unix timestamp (seconds), so date grouping has
   // to go through SQLite's date functions rather than string slicing.
-  const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch')`
+  const day = sql<string>`date(${analyticsEvents.createdAt}, 'unixepoch', ${sql.raw(`'+${homeOffset} minutes'`)})`
+
+  /** The utm_source tag of a shared link, the site that led here, or the app that opened the page. */
+  const source = sql<string>`coalesce(nullif(${analyticsEvents.utmSource}, ''), nullif(${analyticsEvents.referrerHost}, ''), case when ${analyticsEvents.browser} like '% app' then ${analyticsEvents.browser} else '' end)`
 
   const [
     daily,
@@ -62,15 +68,14 @@ export default defineEventHandler(async (event) => {
       .orderBy(desc(sql`count(*)`))
       .limit(15),
 
-    // Empty referrerHost means the visitor typed the URL or came from a
-    // client that strips it — surfaced as "Direct" in the UI.
+    // Without all three, the visitor typed the address or came from an app that does not name itself.
     db
-      .select({ label: analyticsEvents.referrerHost, count: sql<number>`count(*)` })
+      .select({ label: source, count: sql<number>`count(*)` })
       .from(analyticsEvents)
-      .where(and(inRange, eq(analyticsEvents.eventType, 'pageview')))
-      .groupBy(analyticsEvents.referrerHost)
+      .where(and(inRange, eq(analyticsEvents.eventType, 'pageview'), ne(analyticsEvents.referrerHost, own)))
+      .groupBy(source)
       .orderBy(desc(sql`count(*)`))
-      .limit(15),
+      .limit(500),
 
     db
       .select({ label: analyticsEvents.country, count: sql<number>`count(*)` })
@@ -113,21 +118,41 @@ export default defineEventHandler(async (event) => {
       .limit(20),
 
     db
-      .select()
+      .select({
+        id: analyticsEvents.id,
+        createdAt: analyticsEvents.createdAt,
+        eventType: analyticsEvents.eventType,
+        target: analyticsEvents.target,
+        path: analyticsEvents.path,
+        source,
+        country: analyticsEvents.country,
+        city: analyticsEvents.city,
+        deviceType: analyticsEvents.deviceType,
+        browser: analyticsEvents.browser,
+        browserVersion: analyticsEvents.browserVersion,
+        os: analyticsEvents.os,
+        screenWidth: analyticsEvents.screenWidth,
+        screenHeight: analyticsEvents.screenHeight,
+        language: analyticsEvents.language,
+        timezone: analyticsEvents.timezone,
+        loadTimeMs: analyticsEvents.loadTimeMs,
+      })
       .from(analyticsEvents)
       .where(inRange)
       .orderBy(desc(analyticsEvents.createdAt))
       .limit(100),
   ])
 
+  /** A site, its short links and its app are one source. */
+  const sources = new Map<string, number>()
+  for (const { label, count } of topReferrers) sources.set(sourceName(label), (sources.get(sourceName(label)) ?? 0) + count)
+
   // SQLite only returns days that actually have rows; the chart needs a
   // continuous axis, so fill the gaps with zeroes.
   const series: { day: string; views: number; visitors: number }[] = []
   const byDay = new Map(daily.map((d) => [d.day, d]))
   for (let i = 0; i < days; i++) {
-    const d = new Date(since)
-    d.setUTCDate(d.getUTCDate() + i)
-    const key = d.toISOString().slice(0, 10)
+    const key = dayAt(new Date(since.getTime() + i * 864e5))
     const found = byDay.get(key)
     series.push({ day: key, views: found?.views ?? 0, visitors: found?.visitors ?? 0 })
   }
@@ -143,13 +168,14 @@ export default defineEventHandler(async (event) => {
     },
     breakdowns: {
       pages: topPages,
-      referrers: topReferrers,
+      referrers: [...sources].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count).slice(0, 15),
       countries: topCountries,
       browsers,
       devices,
       operatingSystems,
       clickTargets,
     },
-    recent,
+    // Within the site, the page before is not a source.
+    recent: recent.map(row => ({ ...row, source: row.eventType === 'click' || row.source === own ? '' : sourceName(row.source) || 'direct' })),
   }
 })
